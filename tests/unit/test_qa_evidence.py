@@ -8,11 +8,19 @@ from app.infrastructure.retrieval.query_rewrite import ground_qa_retrieval_query
 def test_topic_index_selects_same_evidence_for_prohibition_and_compliance():
     for body in ("Công ty giữ bản gốc CCCD", "Công ty không giữ bản gốc CCCD"):
         assert evidence.topic_articles(body) == (17,)
-    assert evidence.topic_articles("Điều 7. Kỷ luật\nĐi muộn trừ 200.000 đồng") == (127, 102, 124)
+    assert evidence.topic_articles("Điều 7. Kỷ luật\nĐi muộn trừ 200.000 đồng") == (127, 124, 102)
     assert evidence.topic_articles("Điều 8. Đào tạo\nNộp chứng chỉ và hoàn phí đào tạo") == (62, 40)
     assert evidence.topic_articles("Điều 40. Tranh chấp\nGiải quyết trong 30 ngày") == (190, 187, 188)
     assert evidence.topic_articles("Điều 2. Thử việc") == (24, 25, 26)
     assert evidence.topic_articles("Giá thuê căn hộ") == ()
+
+
+def test_topic_index_uses_every_heading_topic_and_ignores_incidental_body_words():
+    # Heading with two issues gets both; body words ("kết hôn", "khấu trừ") no longer override the heading.
+    assert evidence.topic_articles("Điều 4. Thời giờ làm việc và làm thêm giờ") == (105, 98, 107)
+    assert evidence.topic_articles("Điều 7. Ngày nghỉ\nNghỉ kết hôn 03 ngày") == (113, 111, 115)
+    assert evidence.topic_articles("Điều 7. Kỳ hạn trả lương\nKhấu trừ thuế TNCN") == (97, 95, 94)
+    assert evidence.topic_articles("Điều 14. Chấm dứt hợp đồng")[0] == 35
 
 
 def test_article_merge_removes_next_article_and_duplicate_overlap():
@@ -70,23 +78,3 @@ def test_contract_source_types_are_normalized_without_adding_uncited_sources():
     assert _verified_contract_citations([4, "4", "34", "127", None, {}], {"4", "34"}) == ["4", "34"]
     assert _verified_contract_citations([], {"4"}) == []
     assert _verified_contract_citations("4", {"4"}) == []
-
-
-def test_evidence_review_can_correct_polarity_and_falls_back_on_bad_json():
-    import asyncio
-    from app.agents.qa_agent import _review_qa_result
-    from langchain_core.messages import AIMessage
-
-    draft = {"needs_clarification": False, "answer": "Phải giữ bản chính", "cited_clauses": ["5"]}
-
-    class Model:
-        async def ainvoke(self, messages):
-            assert "không phải nghĩa vụ" in messages[-1].content
-            return AIMessage(content='{"needs_clarification": false, "answer": "Không được giữ bản chính", "cited_clauses": ["5"]}')
-
-    class BrokenModel:
-        async def ainvoke(self, messages):
-            return AIMessage(content="not json")
-
-    assert "Không được" in asyncio.run(_review_qa_result(draft, "nguồn", Model()))["answer"]
-    assert asyncio.run(_review_qa_result(draft, "nguồn", BrokenModel())) is draft

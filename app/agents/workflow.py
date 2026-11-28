@@ -52,6 +52,8 @@ class AnalysisState(TypedDict):
     skip_llm_clauses: list[str]
     # RED_FLAG_LLM_VERIFY: rule hits the judge did not confirm: {"clause": "7", "reason": "..."}.
     rule_rejected: Annotated[list[dict], operator.add]
+    # Số hiệu of the contract's own «Căn cứ» laws that passed the preamble check (run before any clause).
+    declared_basis: list[str]
 
 
 class ClauseState(TypedDict):
@@ -63,6 +65,7 @@ class ClauseState(TypedDict):
     job_context: str | None
     # RED_FLAG_LLM_VERIFY: titles of the fixed rules that fired on this Điều, else None.
     rule_hint: str | None
+    declared_basis: list[str] | None
 
 # Output schemas for the nested subgraphs. Limiting what each subgraph writes back
 # to the parent state is REQUIRED: without it, a subgraph echoes every channel it
@@ -116,6 +119,7 @@ async def _judge_clause_node(state: ClauseState) -> dict:
                 as_of_date=state.get("as_of_date"),
                 job_context=state.get("job_context"),
                 **({"rule_hint": hint} if hint else {}),
+                **({"declared_basis": state["declared_basis"]} if state.get("declared_basis") else {}),
             )
             if hint:
                 return _rule_verdict(clause, risk)
@@ -280,7 +284,7 @@ def _deterministic_node(state: AnalysisState) -> dict:
     """
     from app.agents.labor_completeness import check_labor_completeness
     from app.agents.labor_red_flags import check_labor_red_flags, skip_llm_clause_numbers
-    from app.agents.preamble_citations import check_preamble_citations
+    from app.agents.preamble_citations import review_preamble
 
     analysis = state.get("analysis")
     text = state.get("contract_text") or ""
@@ -288,12 +292,12 @@ def _deterministic_node(state: AnalysisState) -> dict:
         return {"skip_llm_clauses": []}
     as_of = _as_of_date(analysis)
     cid = state.get("contract_id")
-    risks: list[RiskItem] = []
+    # The «Căn cứ» header is verified first: its result frames every clause check that follows.
+    risks, basis = review_preamble(text, as_of_date=as_of)
     risks.extend(
         check_labor_red_flags(text, analysis, as_of_date=as_of, contract_id=cid)
     )
     risks.extend(check_labor_completeness(text, analysis, as_of_date=as_of))
-    risks.extend(check_preamble_citations(text, as_of_date=as_of))
     # RED_FLAG_LLM_VERIFY: rule hits are judged too (as candidates), so nothing is skipped.
     skip = [] if get_settings().red_flag_llm_verify else skip_llm_clause_numbers(risks)
     logger.info(
@@ -302,7 +306,7 @@ def _deterministic_node(state: AnalysisState) -> dict:
         len(risks),
         skip,
     )
-    return {"risks": risks, "skip_llm_clauses": skip}
+    return {"risks": risks, "skip_llm_clauses": skip, "declared_basis": basis}
 
 
 def _aggregate_node(state: AnalysisState) -> dict:
@@ -422,6 +426,7 @@ def _build_evaluate_subgraph():
                     "as_of_date": as_of,
                     "job_context": job_ctx,
                     "rule_hint": hints.get(str(c.clause_number)),
+                    "declared_basis": state.get("declared_basis"),
                 },
             )
             for c in to_judge

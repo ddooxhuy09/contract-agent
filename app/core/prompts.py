@@ -165,6 +165,12 @@ EXTRACTION_PROMPT = _compose(
 # CLAUSE RISK — đánh giá từng Điều
 # ═══════════════════════════════════════════════════════════════════════════
 
+# Shared by the clause judge and QA: what a law's scope means for whether it can be cited.
+_SCOPE_RULE = """\
+- Mỗi văn bản chỉ áp dụng cho đối tượng / lĩnh vực / loại công việc nêu ở tên văn bản và mục «Phạm vi áp dụng» đầu ngữ cảnh luật; hợp đồng không thuộc phạm vi đó (ngành hẹp, công việc đặc thù, loại hợp đồng khác…) thì không dùng văn bản đó làm căn cứ, dù có số liệu giống.
+- Điều kiện nằm trong phạm vi của một văn bản (vd. «thời hạn từ X đến Y tháng làm công việc Z») chỉ mô tả ai được áp dụng văn bản đó, KHÔNG phải quy định chung cho mọi hợp đồng.
+"""
+
 _CLAUSE_RISK_TASK = """\
 ## Nhiệm vụ
 Đánh giá DUY NHẤT điều khoản dưới đây, đối chiếu với trích đoạn luật (GraphRAG) đã cung cấp.
@@ -178,12 +184,16 @@ Mỗi đoạn có nhãn [doc_number | path | role].
 
 ## Quy tắc quyết định
 - Chỉ kết luận vi phạm (critical) khi có quy định bắt buộc/cấm rõ trong ngữ cảnh luật khớp vấn đề điều khoản.
-- Văn bản ngành hẹp (dầu khí, quân đội, công an,…) mà HĐ không thuộc ngành đó → không dùng làm căn cứ; nếu chỉ còn loại đó thì severity=warning + thiếu căn cứ phù hợp.
+""" + _SCOPE_RULE + """\
+- "pham_vi": một dòng cho MỖI văn bản ngoài mục «Căn cứ» mà bạn định dùng làm căn cứ hoặc đã cân nhắc; ap_dung=false nếu HĐ không thuộc phạm vi → không dùng văn bản đó trong legal_citations / evidence_paths; nếu chỉ còn văn bản ngoài phạm vi thì severity=warning + thiếu căn cứ phù hợp.
+- Văn bản nằm trong mục «Căn cứ» của HĐ (đã kiểm hiệu lực) là nền tảng; văn bản ngoài mục đó chỉ là bổ sung và phải qua kiểm tra phạm vi như trên. Luật cấp cao hơn trong «Căn cứ» luôn được ưu tiên khi mâu thuẫn.
 - Nhiều đoạn cùng chủ đề → ưu tiên cấp VBQPPL cao hơn còn hiệu lực (Bộ luật/Luật trước Thông tư); không ưu tiên theo số hiệu cụ thể.
+- «Điều N của Hợp đồng», «khoản X Điều N của Hợp đồng», «Điều này» là điều khoản của chính hợp đồng, KHÔNG phải điều luật. Đánh giá điều khoản cùng với nội dung điều được dẫn chiếu (mục «Điều khoản khác của CHÍNH hợp đồng»): không kết luận thiếu / sai một nội dung mà điều được dẫn chiếu đã quy định đúng luật; revised_clause giữ nguyên các dẫn chiếu nội bộ đó, không thay bằng số Điều luật.
+- Số Điều luật viết trong revised_clause / actions / legal_citations phải có trong ngữ cảnh luật và tên Điều phải đúng nội dung đang dẫn (vd. không dẫn Điều «Khấu trừ tiền lương» làm căn cứ cho «bồi thường thiệt hại»).
 - Thiếu luật liên quan hoặc không đủ để kết luận → severity=warning; issue nêu rõ thiếu căn cứ; không đoán.
 - legal_citations / legal_basis chỉ từ ngữ cảnh và phải khớp phạm vi áp dụng với HĐ; không có thì null/[] — chỉ doc_number hoặc “Điều N + tên luật”, không path nội bộ.
 - severity=ok → issue="" ; các field tư vấn = null/[].
-- severity≠ok → BẮT BUỘC có revised_clause = viết lại TOÀN BỘ điều khoản gốc cho đúng luật, đủ để copy thay thế nguyên văn (không chỉ một câu ngắn).
+- severity≠ok → BẮT BUỘC có revised_clause (trừ khi được yêu cầu trả lời ngắn) = viết lại TOÀN BỘ điều khoản gốc cho đúng luật, đủ để copy thay thế nguyên văn (không chỉ một câu ngắn).
 
 ## Cách viết field
 - title: tiêu đề ngắn ≤12 từ (vd. "Vi phạm quy định về làm thêm giờ") — không viết cả đoạn dài.
@@ -206,12 +216,16 @@ Toàn văn:
 Tóm tắt trích xuất (chỉ phụ trợ):
 {clause_summary}
 
+## Điều khoản khác của CHÍNH hợp đồng này được điều trên dẫn chiếu (không phải điều luật; chỉ để hiểu đủ nội dung)
+{referenced_clauses}
+
 ## Trích đoạn luật (GraphRAG)
 {legal_context}
 
 ## Output
-Chỉ một JSON object:
+Chỉ một JSON object (điền "pham_vi" TRƯỚC khi kết luận):
 {{
+  "pham_vi": [{{"doc_number": "số hiệu đúng nhãn ngữ cảnh", "ap_dung": true | false, "ly_do": "≤15 từ: HĐ có / không thuộc phạm vi vì…"}}] | [],
   "title": "tiêu đề ngắn | null nếu ok",
   "issue": "1–2 câu; rỗng nếu ok",
   "severity": "critical | warning | ok",
@@ -252,6 +266,15 @@ CLAUSE_RISK_FINDING_TYPES = """\
 - Chỉ "vi_pham" được dùng severity critical hoặc warning. Không đủ căn cứ trong ngữ cảnh luật để kết luận vi phạm thì không dùng "vi_pham".
 """
 
+# Appended on the judge's second attempt (plain braces, no .format): the first reply was unusable,
+# usually because it was cut at the output limit.
+CLAUSE_RISK_COMPACT_RETRY = """\
+## Lần trả lời trước không đọc được (thường do quá dài) — trả lời NGẮN
+- revised_clause = null (yêu cầu ngắn này thay cho yêu cầu viết lại toàn văn); actions nêu cụ thể câu / ý cần sửa.
+- Mỗi danh sách tối đa 3 mục, mỗi mục ≤20 từ; issue ≤2 câu; ly_do trong pham_vi ≤10 từ.
+- Giữ nguyên mọi quy tắc đánh giá; chỉ rút ngắn cách viết.
+"""
+
 # Appended when RED_FLAG_LLM_VERIFY is on and a fixed rule fired on this Điều. {rules} is filled by the caller.
 CLAUSE_RISK_RULE_HINT = """\
 ## Kết quả quét tự động (cần kiểm chứng)
@@ -287,6 +310,7 @@ Trả lời câu hỏi về hợp đồng / pháp lý liên quan dựa trên ng�
   Không tự thêm nghĩa vụ bồi thường, chế tài hoặc ngoại lệ nếu điều đang dẫn không quy định nội dung đó.
 - Với tiêu đề "hành vi không được làm/nghiêm cấm", các khoản liệt kê bên dưới là hành vi bị cấm,
   không phải yêu cầu phải thực hiện. Phải đọc tiêu đề cùng nội dung khoản, không đảo phủ định.
+""" + _SCOPE_RULE + """\
 - Không ghi lại mọi quy định luật trong hợp đồng không tự tạo thành vi phạm. Chỉ kết luận trái luật khi
   nội dung điều khoản mâu thuẫn quy định áp dụng. Phân biệt quyền tối thiểu của NLĐ với quyền mà NSDLĐ có thể miễn;
   đối chiếu nguyên tắc thỏa thuận có lợi hơn cho NLĐ khi có trong nguồn.
@@ -319,6 +343,15 @@ QA_SYSTEM_PROMPT = _compose(
     "Bạn là trợ lý tư vấn hợp đồng Việt Nam (GraphRAG + ngữ cảnh HĐ).",
     _QA_SYSTEM_TASK,
 )
+
+# Appended to the human message when the question asks about the whole contract (every Điều is in context).
+QA_WHOLE_CONTRACT_NOTE = """\
+## Cách trả lời câu hỏi về toàn bộ hợp đồng
+- Ngữ cảnh hợp đồng ở trên là TOÀN BỘ các Điều. Đối chiếu lần lượt từng Điều với ngữ cảnh pháp luật.
+- Kết luận "có" khi ít nhất một Điều trái quy định bắt buộc hoặc điều cấm; nêu số Điều và căn cứ cho từng Điều đó.
+- Kết luận "không" chỉ khi đã xét mọi Điều mà không thấy Điều nào trái luật.
+- Điều khoản hợp lệ, dẫn chiếu "theo quy định pháp luật" hoặc có lợi hơn cho NLĐ thì không tính là trái luật.
+"""
 
 QA_HUMAN_TEMPLATE = """\
 ## Ngữ cảnh hợp đồng

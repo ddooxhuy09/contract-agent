@@ -20,7 +20,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-from evaluation.contract_eval_v1.build import CASES, HERE, ROOT, SPLIT, V04, jl_read
+from evaluation.contract_eval_v1.build import CASES, DATA, ROOT, SPLIT, V04, jl_read
 from evaluation.contract_eval_v1.run import run_dir
 from evaluation.contract_eval_v1.verify import QUAR, check_frozen, contract_text, coverage, parser_clauses
 
@@ -398,9 +398,10 @@ def qa_metrics(rows: list[dict], cases: dict, judge: dict, cmaps: dict) -> tuple
         out["tokens_mean"] = round(mean([x["tokens"] for x in sub]) or 0, 1)
         out["latency_ms_p50"] = pct([x["total_ms"] for x in sub], 0.5)
         out["latency_ms_p95"] = pct([x["total_ms"] for x in sub], 0.95)
-        out["by_template"] = {t: mdict([x for x in js if x["template"] == t], {"correctness_norm": lambda x: None if x["correctness"] is None else x["correctness"] / 2,
-                                                                                "conclusion_match": lambda x: x["conclusion_match"]})
-                              for t in sorted({x["template"] for x in js})}
+        grp = {"correctness_norm": lambda x: None if x["correctness"] is None else x["correctness"] / 2,
+               "conclusion_match": lambda x: x["conclusion_match"]}
+        out["by_template"] = {t: mdict([x for x in js if x["template"] == t], grp) for t in sorted({x["template"] for x in js})}
+        out["by_source"] = {t: mdict([x for x in js if x["source_set"] == t], grp) for t in sorted({x["source_set"] for x in js})}
         return out
 
     return {split: summ([x for x in per if x["split"] == split]) for split in ("test", "dev")}, per
@@ -430,8 +431,8 @@ def cmd_score(args) -> None:
     rd = run_dir(args.run_dir)
     frozen = check_frozen()
     cases = {c["id"]: c for c in jl_read(CASES)}
-    ver = {r["id"]: r for r in jl_read(HERE / "verification.jsonl")}
-    vstats = json.loads((HERE / "verification_stats.json").read_text(encoding="utf-8"))
+    ver = {r["id"]: r for r in jl_read(DATA / "verification.jsonl")}
+    vstats = json.loads((DATA / "verification_stats.json").read_text(encoding="utf-8"))
     gen = jl(rd / "generation.jsonl")
     judge = {r["id"]: r for r in jl(rd / "judge.jsonl")}
     cmap_paths = {c["contract_path"] for c in cases.values() if c["contract_path"]}
@@ -631,32 +632,20 @@ def write_comparison(m: dict, N, w) -> None:
     w("")
 
 
-def write_report(m: dict, rd: Path) -> None:
-    N = Nums(m)
-    d, v = "dataset", "verification"
-    L = []
-    w = L.append
-    w("# Kết quả bộ test hợp nhất contract_eval_v1")
+def write_panel_section(m: dict, N, w, v: str) -> None:
+    w("## 2. Kiểm nhãn bằng hội đồng AI 3 phòng (không có luật sư)")
     w("")
-    w(f"Thư mục kết quả: `{m['run_dir']}`. Bộ test đóng băng (SHA-256 trong `evaluation/contract_eval_v1/FROZEN.json`); "
-      "số chính lấy trên phần **test**, chạy một lần (`test.lock`). Mọi số dưới đây sinh tự động từ `metrics.json` và "
-      "`verification_stats.json`, đã đối chiếu bằng `python -m evaluation.contract_eval_v1.score check`.")
+    w(f"- 3 tác tử Claude Opus 5.5 độc lập gán nhãn {N(v + '/panel/n_base_cases')} ca gốc từ hồ sơ ẩn nhãn; Fleiss kappa giữa 3 phòng "
+      f"**{N(v + '/panel/fleiss_kappa', 3)}**, nhất trí {N(v + '/panel/unanimous')} ca.")
+    w(f"- Nhãn hội đồng (≥2/3) khớp nhãn dựng {N(v + '/panel/agree')}/{N(v + '/panel/n_base_cases')} ca gốc "
+      f"(kappa {N(v + '/panel/kappa', 3)}); ca không khớp đưa vào quarantine trước khi đóng băng: {N(v + '/n_quarantine_base_units')} ca gốc "
+      f"({N(v + '/n_quarantine')} câu).")
+    w(f"- Hợp đồng tách được đúng Điều bơm lỗi (clause_parser): {N(v + '/parser_ok')}/{N(v + '/parser_checked')} ca gốc.")
+    w(f"- Chi tiết: `{m[v]['details']}`.")
     w("")
-    if "baseline" in m:
-        write_comparison(m, N, w)
-    w("## 1. Quy mô bộ test")
-    w("")
-    w(f"- Tổng {N(d + '/n_cases')} ca từ {N(v + '/n_base_units')} ca gốc; quarantine {N(d + '/n_quarantine')} ca; "
-      f"còn {N(d + '/n_eval')} ca dùng để chấm (test {N(d + '/by_split/test')}, dev {N(d + '/by_split/dev')}).")
-    w("- Nguồn: " + ", ".join(f"{k} {N(d + '/by_source_set/' + k)}" for k in m[d]["by_source_set"]) + ".")
-    w("- Nhãn: " + ", ".join(f"{k} {N(d + '/by_gold_label/' + k)}" for k in m[d]["by_gold_label"]) + ".")
-    w("- Độ khó: " + ", ".join(f"{k} {N(d + '/by_difficulty/' + k)}" for k in m[d]["by_difficulty"]) + ".")
-    w("- Theo luật đỏ: " + ", ".join(f"{k} {N(d + '/by_rule/' + k)}" for k in m[d]["by_rule"]) + ".")
-    w("- Template câu hỏi (injection): T1 phát hiện, T2 căn cứ, T3 tổng quát; v04 và contract_qa giữ nguyên câu hỏi (`fixed`): "
-      + ", ".join(f"{k} {N(d + '/by_template/' + k)}" for k in m[d]["by_template"]) + ".")
-    w("- Lý do quarantine (theo lớp kiểm): " + ", ".join(f"{k} {N(v + '/quarantine_by_layer/' + k)}" for k in m[v]["quarantine_by_layer"])
-      + f"; ca gốc bị loại: {', '.join(m[v]['quarantine_base_units']) or 'không có'}.")
-    w("")
+
+
+def write_v1_verification(m: dict, N, w, v: str) -> None:
     w("## 2. Tự kiểm nhãn (script + LLM kiểm chéo, không có người duyệt)")
     w("")
     w("| Lớp | Pass | Fail | Không áp dụng |")
@@ -673,17 +662,85 @@ def write_report(m: dict, rd: Path) -> None:
       f"{N(v + '/n_unmapped_ref_cases')} ca có ref không có trong kho (loại khỏi chấm truy xuất điều luật).")
     w("- Chi tiết: `evaluation/contract_eval_v1/VERIFICATION_REPORT.md`.")
     w("")
+
+
+FAMILY = {"v2_old": "6 họ luật đã có ở v1 (câu chữ mới)", "v2_new": "6 luật mới", "v2_base": "hợp đồng nền nguyên bản"}
+
+
+def write_panel_tail(w, data_rel: str, run_dir: str) -> None:
+    w("## 6. Giới hạn")
+    w("")
+    w("- Ca vẫn là văn bản tổng hợp (bơm một Điều vào hợp đồng nền do một tác tử viết độc lập), câu hỏi theo template; "
+      "không đại diện tỷ lệ đúng trên hợp đồng thực tế.")
+    w("- Người viết ca, hội đồng nhãn và mô hình sinh của hệ thống đều là LLM; **chưa có luật sư xác nhận**. Hội đồng nhất trí "
+      "tuyệt đối cho thấy ca rõ ràng về pháp lý (người viết tránh điểm còn tranh luận), không chứng minh nhãn đúng.")
+    w("- Phát hiện rủi ro đo bằng `evaluate_clause` trên Điều gold, không chạy toàn bộ workflow; QA tắt bộ nhớ dài hạn.")
+    w("- Trích dẫn QA nhận diện bằng regex «Điều N»; đoạn BLLĐ cố định (`matching_law_blurbs`) không có path nên tỷ lệ "
+      "«Điều không có trong context» bị đếm cao hơn thực tế.")
+    w("- Bộ nhỏ (48 ca phát hiện, 4 ca mỗi luật): chỉ số theo từng luật chỉ mang tính mô tả, CI rộng.")
+    w("")
+    w("## 7. Lệnh tái lập")
+    w("")
+    w("```bash")
+    w(f"export CONTRACT_EVAL_DATA={data_rel}")
+    for cmd in (f"python -m evaluation.{DATA.name}.build",
+                "python -m evaluation.contract_eval_v1.ai_panel build   # rồi 3 phòng gán nhãn, xem DECISIONS.md",
+                "python -m evaluation.contract_eval_v1.ai_panel merge",
+                f"python -m evaluation.{DATA.name}.freeze",
+                f"sh {run_dir}/run_all.sh   # index, retrieval vector, generation --system-version, judge",
+                f"python -m evaluation.contract_eval_v1.score --run-dir {run_dir} --report <báo cáo>",
+                f"python -m evaluation.contract_eval_v1.score check --run-dir {run_dir}"):
+        w(cmd)
+    w("```")
+    w("Trên host: `DATABASE_URL=postgresql://contractlens:contractlens@127.0.0.1:5434/contractlens`, `PYTHONUTF8=1`.")
+
+
+def write_report(m: dict, rd: Path) -> None:
+    N = Nums(m)
+    d, v = "dataset", "verification"
+    L = []
+    w = L.append
+    panel = m[v].get("method") == "ai_panel"  # bộ mới kiểm nhãn bằng hội đồng AI (vd. contract_eval_v2)
+    data_rel = DATA.relative_to(ROOT).as_posix()
+    w(f"# Kết quả bộ test mới {DATA.name}" if panel else "# Kết quả bộ test hợp nhất contract_eval_v1")
+    w("")
+    w(f"Thư mục kết quả: `{m['run_dir']}`. Bộ test đóng băng (SHA-256 trong `{data_rel}/FROZEN.json`); "
+      "số chính lấy trên phần **test**, chạy một lần (`test.lock`). Mọi số dưới đây sinh tự động từ `metrics.json` và "
+      "`verification_stats.json`, đã đối chiếu bằng `python -m evaluation.contract_eval_v1.score check`.")
+    w("")
+    if "baseline" in m:
+        write_comparison(m, N, w)
+    w("## 1. Quy mô bộ test")
+    w("")
+    w(f"- Tổng {N(d + '/n_cases')} ca từ {N(v + '/n_base_units')} ca gốc; quarantine {N(d + '/n_quarantine')} ca; "
+      f"còn {N(d + '/n_eval')} ca dùng để chấm (test {N(d + '/by_split/test')}, dev {N(d + '/by_split/dev')}).")
+    w("- Nguồn: " + ", ".join(f"{k} {N(d + '/by_source_set/' + k)}" for k in m[d]["by_source_set"]) + ".")
+    w("- Nhãn: " + ", ".join(f"{k} {N(d + '/by_gold_label/' + k)}" for k in m[d]["by_gold_label"]) + ".")
+    w("- Độ khó: " + ", ".join(f"{k} {N(d + '/by_difficulty/' + k)}" for k in m[d]["by_difficulty"]) + ".")
+    w("- Theo luật đỏ: " + ", ".join(f"{k} {N(d + '/by_rule/' + k)}" for k in m[d]["by_rule"]) + ".")
+    w(("- Template câu hỏi: T1 hỏi một Điều có trái luật không, T2 hỏi căn cứ, T3 hỏi cả hợp đồng có Điều nào trái luật không: " if panel else
+       "- Template câu hỏi (injection): T1 phát hiện, T2 căn cứ, T3 tổng quát; v04 và contract_qa giữ nguyên câu hỏi (`fixed`): ")
+      + ", ".join(f"{k} {N(d + '/by_template/' + k)}" for k in m[d]["by_template"]) + ".")
+    w("- Lý do quarantine (theo lớp kiểm): " + ", ".join(f"{k} {N(v + '/quarantine_by_layer/' + k)}" for k in m[v]["quarantine_by_layer"])
+      + f"; ca gốc bị loại: {', '.join(m[v]['quarantine_base_units']) or 'không có'}.")
+    w("")
+    if m[v].get("method") == "ai_panel":
+        write_panel_section(m, N, w, v)
+    else:
+        write_v1_verification(m, N, w, v)
     w("## 3. Giai đoạn A – Retrieval (trước LLM)")
     w("")
     cs = "stage_a/clause_split"
-    w("**Tách điều khoản hợp đồng** (clause_parser, không LLM):")
-    w("")
-    w("| Tập | n hợp đồng/đơn vị | Đúng toàn bộ danh sách Điều | Recall mã Điều | Khớp văn bản |")
-    w("|---|---:|---:|---:|---:|")
-    w(f"| Hợp đồng bơm lỗi | {N(cs + '/injection/n')} | {N(cs + '/injection/exact_clause_ids')} | {N(cs + '/injection/clause_id_recall')} | {N(cs + '/injection/injected_span_match')} (Điều bơm) |")
-    w(f"| v04 (7 hợp đồng) | {N(cs + '/v04/n')} | {N(cs + '/v04/exact_clause_ids')} | {N(cs + '/v04/clause_id_recall')} | {N(cs + '/v04/clause_span_match')} |")
-    w(f"| 6 DOCX gold (đơn vị Điều đã trích) | {N(cs + '/gold_docx/n')} | – | {N(cs + '/gold_docx/clause_id_found')} | {N(cs + '/gold_docx/clause_span_match')} |")
-    w("")
+    clause_split = [
+        "**Tách điều khoản hợp đồng** (clause_parser, không LLM):",
+        "",
+        "| Tập | n hợp đồng/đơn vị | Đúng toàn bộ danh sách Điều | Recall mã Điều | Khớp văn bản |",
+        "|---|---:|---:|---:|---:|",
+        f"| Hợp đồng bơm lỗi | {N(cs + '/injection/n')} | {N(cs + '/injection/exact_clause_ids')} | {N(cs + '/injection/clause_id_recall')} | {N(cs + '/injection/injected_span_match')} (Điều bơm) |",
+        f"| v04 (7 hợp đồng) | {N(cs + '/v04/n')} | {N(cs + '/v04/exact_clause_ids')} | {N(cs + '/v04/clause_id_recall')} | {N(cs + '/v04/clause_span_match')} |",
+        f"| 6 DOCX gold (đơn vị Điều đã trích) | {N(cs + '/gold_docx/n')} | – | {N(cs + '/gold_docx/clause_id_found')} | {N(cs + '/gold_docx/clause_span_match')} |",
+        ""] if not panel else []
+    L.extend(clause_split)
     for label in ("vector", "hybrid"):
         if label not in m["stage_a"]:
             continue
@@ -717,15 +774,17 @@ def write_report(m: dict, rd: Path) -> None:
         w("")
         t = f"stage_a/{label}/temporal_v04"
         tv = m["stage_a"][label]["temporal_v04"]
-        w(f"- v04 thời điểm (score_temporal_predictions.py, {N(t + '/n_cases')} câu): " + ", ".join(
-            f"{k} {N(t + '/' + k + '/value', 3)} (n={N(t + '/' + k + '/n')})" for k in tv if isinstance(tv[k], dict)) + ".")
+        if not panel:
+            w(f"- v04 thời điểm (score_temporal_predictions.py, {N(t + '/n_cases')} câu): " + ", ".join(
+                f"{k} {N(t + '/' + k + '/value', 3)} (n={N(t + '/' + k + '/n')})" for k in tv if isinstance(tv[k], dict)) + ".")
         w(f"- Ca loại khỏi chấm điều luật vì ref không có trong kho: {N(f'stage_a/{label}/excluded_unmapped')}. Độ trễ truy xuất p50 {N(f'stage_a/{label}/latency_ms_p50', 0)} ms, p95 {N(f'stage_a/{label}/latency_ms_p95', 0)} ms.")
         w("")
     z = m["zalo_locked"]
-    w("**Zalo legal retrieval (đã khóa, không chạy lại):** " + "; ".join(
-        f"{k}: R@5 {N(f'zalo_locked/{k}/recall@5', 3)}{N.ci(f'zalo_locked/{k}/recall@5_ci95', 3)}, MRR@10 {N(f'zalo_locked/{k}/mrr@10', 3)} (n={N(f'zalo_locked/{k}/n')})"
-        for k in z) + ".")
-    w("")
+    if not panel:
+        w("**Zalo legal retrieval (đã khóa, không chạy lại):** " + "; ".join(
+            f"{k}: R@5 {N(f'zalo_locked/{k}/recall@5', 3)}{N.ci(f'zalo_locked/{k}/recall@5_ci95', 3)}, MRR@10 {N(f'zalo_locked/{k}/mrr@10', 3)} (n={N(f'zalo_locked/{k}/n')})"
+            for k in z) + ".")
+        w("")
     w("## 4. Giai đoạn B – Generation (sau LLM)")
     w("")
     sb = "stage_b"
@@ -754,6 +813,14 @@ def write_report(m: dict, rd: Path) -> None:
             p = f"{dt}/per_rule/{rr}"
             w(f"| {rr} | {N(p + '/n')} | {N(p + '/precision')} | {N(p + '/recall')} | {N(p + '/f1')} |")
         w("")
+        if panel:
+            w("| Họ luật | n | TP | FP | FN | P | R | F1 |")
+            w("|---|---:|---:|---:|---:|---:|---:|---:|")
+            for s_ in m[sb]["detect"]["test"]["by_source"]:
+                p = f"{dt}/by_source/{s_}"
+                w(f"| {FAMILY.get(s_, s_)} | {N(p + '/n')} | {N(p + '/tp')} | {N(p + '/fp')} | {N(p + '/fn')} | "
+                  f"{N(p + '/precision')} | {N(p + '/recall')} | {N(p + '/f1')} |")
+            w("")
     qt = f"{sb}/qa/test"
     if m[sb]["qa"]["test"]["n_answers"]:
         w(f"**Hỏi đáp** (QaPipeline thật, mỗi câu một hội thoại mới; {N(qt + '/n_answers')} câu test, judge chấm {N(qt + '/n_judged')}):")
@@ -768,12 +835,26 @@ def write_report(m: dict, rd: Path) -> None:
         w(f"| Điều luật nêu trong câu trả lời nhưng không có trong context | {N(qt + '/cited_not_in_context_rate')} |")
         w(f"| Nguồn điều khoản hợp đồng đúng (source_clauses chứa Điều gold) | {N(qt + '/source_clause_hit')} |")
         w("")
+        if panel:
+            w("| Nhóm câu | n | Correctness (0–1) | Kết luận khớp nhãn |")
+            w("|---|---:|---:|---:|")
+            for grp, names in (("by_template", {"T1": "T1: hỏi một Điều", "T2": "T2: hỏi căn cứ", "T3": "T3: hỏi cả hợp đồng"}),
+                               ("by_source", FAMILY)):
+                for k in m[sb]["qa"]["test"][grp]:
+                    p = f"{qt}/{grp}/{k}"
+                    w(f"| {names.get(k, k)} | {N(p + '/n')} | {N(p + '/correctness_norm')}{N.ci(p + '/correctness_norm_ci95')} | "
+                      f"{N(p + '/conclusion_match')}{N.ci(p + '/conclusion_match_ci95')} |")
+            w("")
         cal = f"{sb}/judge_calibration"
-        w(f"Hiệu chuẩn judge: {N(cal + '/n')} câu trả lời tham chiếu (một nửa đúng, một nửa đảo kết luận) trên ca nhãn chắc chắn; "
-          f"đồng thuận judge–gold = **{N(cal + '/agreement')}**" + (
-              "." if (m[sb]["judge_calibration"].get("agreement") or 0) >= 0.8 else
-              " (< 0,8: số faithfulness/correctness chỉ mang tính tham khảo)."))
-        w("")
+        if panel and not m[sb]["judge_calibration"].get("n"):
+            w("Không hiệu chuẩn judge riêng trên bộ này (không có câu trả lời tham chiếu); dùng cùng judge và prompt như contract_eval_v1.")
+            w("")
+        else:
+            w(f"Hiệu chuẩn judge: {N(cal + '/n')} câu trả lời tham chiếu (một nửa đúng, một nửa đảo kết luận) trên ca nhãn chắc chắn; "
+              f"đồng thuận judge–gold = **{N(cal + '/agreement')}**" + (
+                  "." if (m[sb]["judge_calibration"].get("agreement") or 0) >= 0.8 else
+                  " (< 0,8: số faithfulness/correctness chỉ mang tính tham khảo)."))
+            w("")
     w("## 5. Phân tích lỗi theo tầng (phát hiện rủi ro, test)")
     w("")
     if m[sb]["detect"]["test"]["n"]:
@@ -789,6 +870,11 @@ def write_report(m: dict, rd: Path) -> None:
     else:
         w("Chưa có kết quả Giai đoạn B (xem mục 7).")
     w("")
+    if panel:
+        write_panel_tail(w, data_rel, m["run_dir"])
+        (ROOT / m.get("report", REPORT.relative_to(ROOT).as_posix())).write_text("\n".join(L) + "\n", encoding="utf-8")
+        (rd / "report_numbers.json").write_text(json.dumps(N.used, ensure_ascii=False, indent=1), encoding="utf-8")
+        return
     w("## 6. Giới hạn")
     w("")
     w("- Ca hợp đồng tự xây bằng **bơm lỗi** (một Điều sai trên hợp đồng nền) và câu hỏi theo template; không đại diện tỷ lệ đúng trên hợp đồng thực tế.")

@@ -21,7 +21,7 @@ import unicodedata
 import uuid
 from pathlib import Path
 
-from evaluation.contract_eval_v1.build import CASES, ROOT, SPLIT, jl_read
+from evaluation.contract_eval_v1.build import CASES, DATA, ROOT, SPLIT, jl_read
 from evaluation.contract_eval_v1.verify import QUAR, Gemini, check_frozen, contract_text
 
 RUNS = ROOT / "evaluation_results" / "runs"
@@ -33,8 +33,8 @@ def run_dir(arg: str | None) -> Path:
     if arg:
         d = Path(arg) if Path(arg).is_absolute() else ROOT / arg
     else:
-        old = sorted(RUNS.glob("contract_eval_v1_*"))
-        d = old[-1] if old else RUNS / f"contract_eval_v1_{time.strftime('%Y%m%d')}"
+        old = sorted(RUNS.glob(f"{DATA.name}_*"))
+        d = old[-1] if old else RUNS / f"{DATA.name}_{time.strftime('%Y%m%d')}"
     d.mkdir(parents=True, exist_ok=True)
     return d
 
@@ -380,7 +380,7 @@ async def qa_one(c, cid, qa, cap, provider):
 
 def other_test_lock(rd: Path) -> Path | None:
     """Khóa test mới nhất (theo thời điểm ghi trong khóa) ở thư mục run khác: phiên bản đo ngay trước."""
-    locks = [d / "test.lock" for d in RUNS.glob("contract_eval_v1_*")
+    locks = [d / "test.lock" for d in RUNS.glob(f"{DATA.name}_*")
              if d.resolve() != rd.resolve() and (d / "test.lock").exists()]
     return max(locks, key=lambda p: json.loads(p.read_text(encoding="utf-8"))["at"], default=None)
 

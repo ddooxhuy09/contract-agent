@@ -239,6 +239,28 @@ class PgLegalDocumentRepository:
                 )
                 return cur.fetchone()
 
+    def find_row_by_name_and_date(self, name: str, issue_date: date) -> tuple | None:
+        """Law cited without số hiệu: title contains ``name`` and issued on ``issue_date``."""
+        like = "%" + name.replace("%", r"\%").replace("_", r"\_") + "%"
+        with get_db() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT doc_id, doc_num, title, doc_type, status_flag, eff_flag,
+                           eff_from, eff_to, issue_date, source_url
+                    FROM legal_documents
+                    WHERE issue_date = %s AND title ILIKE %s
+                    ORDER BY
+                      CASE status_flag
+                        WHEN 1 THEN 0 WHEN 5 THEN 1 WHEN 4 THEN 2 WHEN 0 THEN 3 ELSE 9
+                      END,
+                      LENGTH(title)
+                    LIMIT 1
+                    """,
+                    (issue_date, like),
+                )
+                return cur.fetchone()
+
 
 def _upsert_part(cur, n: LegalNode, title: str, content: str, eff: tuple) -> None:
     cur.execute(

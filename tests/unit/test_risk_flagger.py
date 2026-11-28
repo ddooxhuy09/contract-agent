@@ -139,6 +139,9 @@ def test_unparsable_once_then_ok_retries(env):
     risk = rf.evaluate_clause(CLAUSE, contract_id="c1")
     assert len(env.prompts) == 2
     assert risk.issue == "Vấn đề"
+    # the retry is not the same prompt again (temperature 0 would fail identically): it asks for a short reply
+    assert "bị cắt vì quá dài" not in env.prompts[0] and "revised_clause = null" in env.prompts[1]
+    assert any("rút gọn" in n for n in risk.confidence_notes)
 
 
 def test_unparsable_twice_raises_not_clean(env):
@@ -352,3 +355,86 @@ def test_topic_anchor_replaces_context_and_enables_finding_types(env, monkeypatc
     # Governing Điều is in context, so missing-content advice is not counted as a risk even with the flag off.
     assert "Phân loại phát hiện" in env.prompts[0]
     assert risk.severity == "info" and risk.finding_type == "thieu_noi_dung"
+
+
+def _cite(num, path):
+    return LegalCitation(title=f"Điều trong {num}", summary="", doc_number=num, evidence_path=path)
+
+
+def _cite_env(env, monkeypatch, *cites):
+    monkeypatch.setattr(rf, "ground_citations", lambda *a, **k: list(cites))
+    env.llm_outputs.append(_llm(severity="critical", loai="vi_pham"))
+
+
+def test_scope_header_reaches_prompt_with_declared_tag(env):
+    env.rag = _Rag([SimpleNamespace(content="Điều 20", metadata={"doc_number": "45/2019/QH14", "title": "BLLĐ", "path": "q"}),
+                    SimpleNamespace(content="Điều 5", metadata={"doc_number": "18/2021/TT", "title": "TT thời vụ", "path": "r"})])
+    env.llm_outputs.append(_llm())
+    rf.evaluate_clause(CLAUSE, contract_id="c1", declared_basis=["45/2019/QH14"])
+    p = env.prompts[0]
+    assert "45/2019/QH14: BLLĐ [căn cứ do HĐ nêu, đã kiểm hiệu lực]" in p
+    assert "18/2021/TT: TT thời vụ [ngoài mục Căn cứ của HĐ]" in p
+
+
+def test_out_of_scope_citation_dropped_and_critical_demoted(env, monkeypatch):
+    _flags(monkeypatch, False)
+    _cite_env(env, monkeypatch, _cite("45/2019/QH14", "a"), _cite("18/2021/TT", "b"))
+    env.llm_outputs[-1] = _llm(severity="critical", pham_vi=[{"doc_number": "Thông tư 18/2021/TT", "ap_dung": False, "ly_do": "thời vụ"}])
+    risk = rf.evaluate_clause(CLAUSE, contract_id="c1", declared_basis=["45/2019/QH14"])
+    assert [c.doc_number for c in risk.legal_citations] == ["45/2019/QH14"]
+    assert risk.severity == "warning"
+    assert any("18/2021/TT" in n for n in risk.confidence_notes)
+
+
+def test_free_text_basis_not_used_when_its_law_was_dropped(env, monkeypatch):
+    _flags(monkeypatch, False)
+    _cite_env(env, monkeypatch, _cite("18/2021/TT", "b"))
+    env.llm_outputs[-1] = _llm(severity="critical", legal_basis="Thông tư 18/2021/TT",
+                               pham_vi=[{"doc_number": "18/2021/TT", "ap_dung": "false"}])  # string form too
+    risk = rf.evaluate_clause(CLAUSE, contract_id="c1")
+    assert risk.legal_citations is None and risk.legal_basis is None
+    assert risk.severity == "warning"
+
+
+def test_declared_law_is_never_dropped_by_scope_verdict(env, monkeypatch):
+    _flags(monkeypatch, False)
+    _cite_env(env, monkeypatch, _cite("45/2019/QH14", "a"))
+    env.llm_outputs[-1] = _llm(severity="critical", pham_vi=[{"doc_number": "45/2019/QH14", "ap_dung": False}])
+    risk = rf.evaluate_clause(CLAUSE, contract_id="c1", declared_basis=["45/2019/QH14"])
+    assert [c.doc_number for c in risk.legal_citations] == ["45/2019/QH14"]
+    assert risk.severity == "critical"
+
+
+def test_in_scope_verdict_changes_nothing(env, monkeypatch):
+    _flags(monkeypatch, False)
+    _cite_env(env, monkeypatch, _cite("18/2021/TT", "b"))
+    env.llm_outputs[-1] = _llm(severity="critical", pham_vi=[{"doc_number": "18/2021/TT", "ap_dung": True}])
+    risk = rf.evaluate_clause(CLAUSE, contract_id="c1")
+    assert len(risk.legal_citations) == 1 and risk.severity == "critical"
+
+
+def test_contract_ref_regex_separates_contract_from_law():
+    text = ("xử lý kỷ luật theo Điều 8 và Điều 9 của Hợp đồng; đóng bảo hiểm theo khoản 1 Điều 5 của Hợp đồng; "
+            "theo Điều 122 và Điều 123 của Bộ luật Lao động; theo Điều 20 của Bộ luật Lao động.")
+    assert rf._CONTRACT_REF.findall(text) == ["8", "9", "5"]
+
+
+def test_referenced_contract_clause_is_given_to_judge(env, monkeypatch):
+    bodies = {"6": "Điều 6. Bên A xử lý kỷ luật theo Điều 9 của Hợp đồng.",
+              "9": "Điều 9. Kỷ luật theo Điều 122 Bộ luật Lao động; không phạt tiền, cắt lương."}
+
+    class Repo:
+        def get_text_by_clause(self, contract_id, n):
+            return bodies.get(n)
+
+    monkeypatch.setattr(rf, "get_contract_chunks", lambda: Repo())
+    env.llm_outputs.append(_llm())
+    rf.evaluate_clause(Clause(clause_number="6", title="Quyền Bên A", summary="Quyền Bên A"), contract_id="c1")
+    assert "[Điều 9 của hợp đồng]\nĐiều 9. Kỷ luật theo Điều 122" in env.prompts[0]
+
+
+def test_no_contract_reference_says_none(env):
+    env.llm_outputs.append(_llm())
+    rf.evaluate_clause(CLAUSE, contract_id="c1")
+    assert "(không có)" in env.prompts[0]
+

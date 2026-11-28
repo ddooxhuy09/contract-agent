@@ -104,7 +104,7 @@ def evaluate_document_effectivity(
             verified=True,
             status_label="Hết hiệu lực",
             detail=(
-                f"{doc}: đã hết hiệu lực theo eff_to={eff_to.isoformat()} "
+                f"{doc}: đã hết hiệu lực từ ngày {eff_to.isoformat()} "
                 f"(ngày phân tích {as_of_s})."
             ),
             status_flag=sf,

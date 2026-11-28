@@ -195,3 +195,18 @@ def test_source_deep_link_forces_full_text_tab():
         build_source_deep_link("https://vbpl.vn/doc", "abc-123", "Điều 1")
         == "https://vbpl.vn/doc?tabs=toan-van#abc-123"
     )
+
+
+def test_scope_header_lists_docs_once_and_keeps_scope_excerpt():
+    from types import SimpleNamespace
+
+    from app.agents.legal_citations import scope_header
+
+    docs = [
+        SimpleNamespace(page_content="Điều 43. Đối tượng áp dụng chế độ bảo hiểm\n2. NSDLĐ phải đóng bảo hiểm", metadata={"doc_number": "84/2015/QH13", "title": "Luật ATVSLĐ"}),
+        SimpleNamespace(page_content="Điều 7. Khác", metadata={"doc_number": "84/2015/QH13", "title": "Luật ATVSLĐ"}),
+    ]
+    out = scope_header(docs, ["45/2019/QH14"])
+    assert out.count("84/2015/QH13") == 1
+    assert "[ngoài mục Căn cứ của HĐ]" in out and "Trích phạm vi: Điều 43." in out
+    assert scope_header([]) == ""

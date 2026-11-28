@@ -1,16 +1,39 @@
+_W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+
+
+def _para_text(p) -> str:
+    """Text of a <w:p>, including runs inside content controls (☒ / ☐ checkboxes) that
+    python-docx's ``Paragraph.text`` skips; deleted text (w:delText) stays out."""
+    out = []
+    for el in p.iter(_W + "t", _W + "tab", _W + "br", _W + "cr"):
+        name = el.tag[len(_W):]
+        out.append(el.text or "" if name == "t" else "\t" if name == "tab" else "\n")
+    return "".join(out)
+
+
 def parse_docx(file_path: str) -> str:
+    """Paragraphs and tables in document order (a party table sits right after «Chúng tôi gồm:»,
+    not after the last Điều); a table row becomes one «cell | cell» line, merged cells counted once."""
     from docx import Document as DocxDocument
+    from docx.table import Table
+
     doc = DocxDocument(file_path)
     text_parts = []
-    for p in doc.paragraphs:
-        t = p.text.strip()
-        if t:
-            text_parts.append(t)
-    for table in doc.tables:
-        for row in table.rows:
-            rt = " | ".join(c.text.strip() for c in row.cells if c.text.strip())
-            if rt:
-                text_parts.append(rt)
+    for child in doc.element.body.iterchildren():
+        tag = child.tag.rsplit("}", 1)[-1]
+        if tag == "p":
+            t = _para_text(child).strip()
+            if t:
+                text_parts.append(t)
+        elif tag == "tbl":
+            for row in Table(child, doc).rows:
+                cells: list[str] = []
+                for c in row.cells:
+                    t = "\n".join(_para_text(p) for p in c._tc.iterchildren(_W + "p")).strip()
+                    if t and (not cells or cells[-1] != t):  # a merged cell repeats across the span
+                        cells.append(t)
+                if cells:
+                    text_parts.append(" | ".join(cells))
     if not text_parts:
         raise ValueError("No text could be extracted from the DOCX file")
     return "\n".join(text_parts)

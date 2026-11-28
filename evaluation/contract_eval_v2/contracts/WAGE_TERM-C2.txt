@@ -1,0 +1,102 @@
+HỢP ĐỒNG LAO ĐỘNG KHÔNG XÁC ĐỊNH THỜI HẠN
+Số: HR-2026/0318
+
+Hôm nay, ngày 02 tháng 03 năm 2026, tại Văn phòng Công ty, Tầng 9, Tòa nhà Lam Kiều, số 118 đường Nguyễn Văn Cừ nối dài, phường Tân Định, Thành phố Hồ Chí Minh, chúng tôi gồm có:
+
+BÊN A - NGƯỜI SỬ DỤNG LAO ĐỘNG
+Tên doanh nghiệp: CÔNG TY CỔ PHẦN GIẢI PHÁP PHẦN MỀM SAO KHUÊ VIỆT
+Mã số doanh nghiệp: 0317 552 960
+Địa chỉ trụ sở: Tầng 9, Tòa nhà Lam Kiều, số 118 đường Nguyễn Văn Cừ nối dài, phường Tân Định, Thành phố Hồ Chí Minh
+Người đại diện theo pháp luật: Bà Hồ Ngọc Diệp Anh - Chức vụ: Tổng Giám đốc
+
+BÊN B - NGƯỜI LAO ĐỘNG
+Họ và tên: Phan Minh Triết
+Giới tính: Nam
+Ngày sinh: 09 tháng 11 năm 1996
+Số căn cước: 079096013377, cấp ngày 10 tháng 08 năm 2021
+Nơi cư trú: 27/4 đường Trần Khắc Chân, phường Tân Định, Thành phố Hồ Chí Minh
+Trình độ chuyên môn: Kỹ sư Công nghệ thông tin (đại học chính quy)
+
+Sau khi trao đổi, Bên A và Bên B (gọi chung là "hai Bên") thống nhất giao kết hợp đồng lao động với các nội dung dưới đây.
+
+Điều 1. Vị trí công việc và nơi làm việc
+1.1. Bên B được tuyển dụng vào vị trí Kỹ sư phát triển phần mềm (Software Engineer), thuộc Khối Phát triển sản phẩm. Vị trí này yêu cầu trình độ đại học chuyên ngành công nghệ thông tin hoặc tương đương.
+1.2. Nhiệm vụ chính: phân tích yêu cầu, thiết kế, lập trình, kiểm thử đơn vị và bảo trì các mô-đun phần mềm được giao; tham gia rà soát mã nguồn; lập tài liệu kỹ thuật; phối hợp với các nhóm kiểm thử và vận hành.
+1.3. Nơi làm việc: Văn phòng Bên A tại địa chỉ nêu trên. Bên B có thể làm việc từ xa theo chính sách làm việc linh hoạt của Bên A khi được quản lý trực tiếp chấp thuận.
+
+Điều 2. Loại hợp đồng và ngày bắt đầu làm việc
+2.1. Hợp đồng này là hợp đồng lao động không xác định thời hạn.
+2.2. Ngày bắt đầu làm việc: 02 tháng 03 năm 2026.
+
+Điều 3. Thử việc
+3.1. Thời gian thử việc là 45 (bốn mươi lăm) ngày, kể từ ngày bắt đầu làm việc.
+3.2. Tiền lương thử việc bằng 90% mức lương theo chức danh quy định tại Điều 6.
+3.3. Trong thời gian thử việc, mỗi Bên có quyền hủy bỏ thỏa thuận thử việc mà không cần báo trước và không phải bồi thường.
+3.4. Khi kết thúc thời gian thử việc, Bên A thông báo kết quả thử việc cho Bên B. Trường hợp đạt yêu cầu, hai Bên tiếp tục thực hiện hợp đồng này; trường hợp không đạt, hợp đồng chấm dứt.
+
+Điều 4. Thời giờ làm việc và làm thêm giờ
+4.1. Bên B làm việc từ Thứ Hai đến Thứ Sáu, buổi sáng từ 08 giờ 30 đến 12 giờ 00, buổi chiều từ 13 giờ 00 đến 17 giờ 30; tổng cộng 08 giờ mỗi ngày và 40 giờ mỗi tuần. Thứ Bảy và Chủ nhật là ngày nghỉ hằng tuần.
+4.2. Khi dự án có yêu cầu, Bên A có thể đề nghị Bên B làm thêm giờ. Việc làm thêm giờ chỉ được thực hiện khi Bên B đồng ý; số giờ làm thêm không quá 04 giờ trong một ngày làm việc, không quá 40 giờ trong một tháng và không quá 200 giờ trong một năm.
+4.3. Tiền lương làm thêm giờ được tính theo tiền lương thực trả theo công việc đang làm, ít nhất bằng 150% vào ngày thường, 200% vào ngày nghỉ hằng tuần và 300% vào ngày nghỉ lễ, tết, ngày nghỉ có hưởng lương (chưa kể tiền lương của ngày lễ, tết, ngày nghỉ có hưởng lương). Nếu làm thêm vào ban đêm, Bên B được trả thêm theo khoản 2 và khoản 3 Điều 98 Bộ luật Lao động.
+4.4. Bên B ghi nhận giờ làm thêm trên hệ thống chấm công nội bộ; quản lý trực tiếp xác nhận trong vòng 03 ngày làm việc.
+
+Điều 5. Nghỉ hằng năm và các chế độ nghỉ khác
+5.1. Bên B được nghỉ hằng năm 14 ngày làm việc cho mỗi năm làm việc đủ 12 tháng, hưởng nguyên lương. Số ngày nghỉ hằng năm của năm đầu tiên được tính theo tỷ lệ số tháng làm việc thực tế. Cứ đủ 05 năm làm việc cho Bên A, số ngày nghỉ hằng năm tăng thêm 01 ngày.
+5.2. Bên B đăng ký kế hoạch nghỉ hằng năm trên hệ thống nhân sự; Bên A sắp xếp lịch nghỉ sau khi tham khảo ý kiến của Bên B.
+5.3. Khi thôi việc hoặc mất việc làm mà chưa nghỉ hết số ngày nghỉ hằng năm, Bên B được thanh toán tiền lương cho những ngày chưa nghỉ.
+5.4. Bên B được nghỉ lễ, tết, nghỉ việc riêng và nghỉ không hưởng lương theo Điều 112 và Điều 115 Bộ luật Lao động.
+
+Điều 6. Tiền lương, phụ cấp và thưởng
+6.1. Mức lương theo chức danh: 28.000.000 đồng/tháng (Hai mươi tám triệu đồng), trả theo thời gian.
+6.2. Phụ cấp: phụ cấp ăn trưa 900.000 đồng/tháng; hỗ trợ điện thoại và internet 500.000 đồng/tháng.
+6.3. Bên B được xem xét điều chỉnh lương mỗi năm một lần vào tháng 04 trên cơ sở kết quả đánh giá hiệu quả công việc theo quy chế của Bên A.
+6.4. Bên B được hưởng thưởng dự án và thưởng cuối năm theo quy chế thưởng của Bên A.
+
+Điều 7. Kỳ hạn và phương thức trả lương
+7.1. Tiền lương được trả mỗi tháng một lần, vào ngày 05 của tháng liền sau tháng làm việc. Bên A không trì hoãn ngày trả lương, trừ trường hợp bất khả kháng theo khoản 4 Điều 97 Bộ luật Lao động; khi đó việc trả lương không chậm quá 30 ngày và nếu chậm từ 15 ngày trở lên, Bên A đền bù cho Bên B một khoản tiền ít nhất bằng tiền lãi của số tiền trả chậm tính theo lãi suất huy động tiền gửi có kỳ hạn 01 tháng do ngân hàng nơi Bên A mở tài khoản trả lương công bố tại thời điểm trả lương.
+7.2. Tiền lương được trả bằng tiền Đồng Việt Nam, chuyển khoản vào tài khoản ngân hàng mang tên Bên B; Bên A không trả lương bằng hiện vật và không hạn chế hoặc can thiệp vào quyền tự quyết chi tiêu lương của Bên B. Phí mở tài khoản và phí chuyển khoản do Bên A chịu.
+7.3. Kèm theo mỗi kỳ trả lương, Bên A gửi Bên B phiếu lương điện tử thể hiện chi tiết các khoản được hưởng và các khoản khấu trừ.
+
+Điều 8. Bảo hiểm và phúc lợi
+8.1. Hai Bên tham gia bảo hiểm xã hội bắt buộc, bảo hiểm y tế và bảo hiểm thất nghiệp theo quy định của pháp luật. Bên A đóng phần thuộc trách nhiệm của Bên A và trích từ tiền lương của Bên B phần mà Bên B phải đóng.
+8.2. Tiền lương làm căn cứ đóng bảo hiểm xã hội được xác định theo quy định của Luật Bảo hiểm xã hội và các văn bản hướng dẫn.
+8.3. Ngoài bảo hiểm bắt buộc, Bên B được tham gia gói bảo hiểm sức khỏe bổ sung do Bên A mua và khám sức khỏe định kỳ hằng năm.
+
+Điều 9. Đào tạo và phát triển chuyên môn
+9.1. Bên A tạo điều kiện để Bên B tham gia các buổi chia sẻ kỹ thuật và khóa học trực tuyến nội bộ; Bên B không phải chịu chi phí các hoạt động này.
+9.2. Đối với khóa đào tạo nâng cao trình độ, chứng chỉ chuyên môn do Bên A tài trợ kinh phí, hai Bên ký hợp đồng đào tạo theo Điều 62 Bộ luật Lao động trước khi Bên B tham gia khóa học.
+9.3. Hợp đồng đào tạo quy định thời hạn cam kết làm việc và trách nhiệm hoàn trả chi phí đào tạo. Mức hoàn trả được tính theo tỷ lệ thời gian cam kết còn lại và không vượt quá chi phí đào tạo thực tế có chứng từ.
+
+Điều 10. Bảo mật thông tin và sở hữu trí tuệ
+10.1. Bên B có nghĩa vụ giữ bí mật mã nguồn, dữ liệu khách hàng và thông tin kinh doanh của Bên A trong thời gian làm việc và sau khi chấm dứt hợp đồng.
+10.2. Sản phẩm phần mềm, tài liệu do Bên B tạo ra khi thực hiện nhiệm vụ được giao thuộc quyền sở hữu của Bên A theo quy định của pháp luật về sở hữu trí tuệ.
+10.3. Khi chấm dứt hợp đồng, Bên B bàn giao lại thiết bị, tài khoản và tài liệu thuộc sở hữu của Bên A.
+
+Điều 11. Hồ sơ cá nhân và giấy tờ
+11.1. Bên B cung cấp cho Bên A bản sao căn cước, bản sao bằng đại học và bảng điểm, giấy khám sức khỏe, thông tin tài khoản ngân hàng và mã số thuế cá nhân.
+11.2. Bên A không giữ bản chính giấy tờ tùy thân, văn bằng, chứng chỉ của Bên B.
+11.3. Bên A bảo mật thông tin cá nhân của Bên B và chỉ sử dụng cho mục đích quản lý lao động, tiền lương, thuế và bảo hiểm.
+
+Điều 12. Chế độ thai sản và nuôi con nhỏ
+12.1. Bên B được hưởng chế độ thai sản theo quy định của pháp luật về bảo hiểm xã hội, bao gồm chế độ khi vợ sinh con.
+12.2. Trường hợp người lao động nữ của Bên A mang thai, nghỉ thai sản hoặc nuôi con dưới 12 tháng tuổi, Bên A bảo đảm các quyền theo Điều 137, Điều 139, Điều 140 và Điều 141 Bộ luật Lao động, kể cả quyền không bị sa thải, không bị đơn phương chấm dứt hợp đồng vì lý do mang thai, nghỉ thai sản, nuôi con dưới 12 tháng tuổi.
+12.3. Người lao động nuôi con dưới 12 tháng tuổi không bị bố trí làm thêm giờ, làm việc ban đêm hoặc đi công tác xa nếu không đồng ý.
+
+Điều 13. Nội quy, kỷ luật lao động và bồi thường thiệt hại
+13.1. Bên B tuân thủ Nội quy lao động, quy chế an toàn thông tin và các quy trình làm việc của Bên A.
+13.2. Hình thức xử lý kỷ luật lao động gồm: khiển trách; kéo dài thời hạn nâng lương không quá 06 tháng; cách chức; sa thải, áp dụng theo trình tự tại Điều 122 Bộ luật Lao động và Nội quy lao động.
+13.3. Bên A không phạt tiền, không cắt lương thay việc xử lý kỷ luật lao động.
+13.4. Bên B làm hư hỏng, làm mất thiết bị được giao thì bồi thường theo Điều 129 Bộ luật Lao động.
+
+Điều 14. Chấm dứt hợp đồng
+14.1. Hợp đồng chấm dứt trong các trường hợp tại Điều 34 Bộ luật Lao động.
+14.2. Bên B có quyền đơn phương chấm dứt hợp đồng nhưng phải báo trước cho Bên A ít nhất 45 ngày, trừ các trường hợp không cần báo trước quy định tại khoản 2 Điều 35 Bộ luật Lao động.
+14.3. Bên A chỉ được đơn phương chấm dứt hợp đồng trong các trường hợp tại khoản 1 Điều 36 Bộ luật Lao động, với thời hạn báo trước ít nhất 45 ngày, trừ trường hợp không phải báo trước theo khoản 3 Điều 36 Bộ luật Lao động.
+14.4. Trong thời hạn 14 ngày làm việc kể từ ngày chấm dứt hợp đồng, hai Bên thanh toán đầy đủ các khoản liên quan; Bên A trả trợ cấp thôi việc (nếu đủ điều kiện) theo Điều 46 Bộ luật Lao động.
+
+Điều 15. Giải quyết tranh chấp và hiệu lực
+15.1. Tranh chấp phát sinh được giải quyết trước hết bằng thương lượng; nếu không thành, một trong hai Bên có quyền yêu cầu giải quyết theo thủ tục giải quyết tranh chấp lao động cá nhân quy định tại Bộ luật Lao động.
+15.2. Hợp đồng được lập thành 02 bản, mỗi Bên giữ 01 bản, có hiệu lực kể từ ngày 02 tháng 03 năm 2026.
+
+ĐẠI DIỆN BÊN A                                  BÊN B
+Hồ Ngọc Diệp Anh                                Phan Minh Triết

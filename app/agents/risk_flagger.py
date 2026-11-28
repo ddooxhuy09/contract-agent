@@ -9,11 +9,17 @@ from app.agents.legal_citations import (
     evidence_confidence,
     ground_citations,
     resolve_legal_citations,
+    scope_header,
 )
 from app.agents.llm_client import DEFAULT_PROVIDER, chat_completion
 from app.core.logging import logger
 from app.core.prompt_guard import fence, looks_like_prompt_injection
-from app.core.prompts import CLAUSE_RISK_FINDING_TYPES, CLAUSE_RISK_PROMPT, CLAUSE_RISK_RULE_HINT
+from app.core.prompts import (
+    CLAUSE_RISK_COMPACT_RETRY,
+    CLAUSE_RISK_FINDING_TYPES,
+    CLAUSE_RISK_PROMPT,
+    CLAUSE_RISK_RULE_HINT,
+)
 from app.core.settings import get_settings
 from app.infrastructure.retrieval.context import get_contract_chunks, get_graph_rag
 from app.schemas.contract import Clause, RiskItem
@@ -27,25 +33,47 @@ class JudgeUnparsable(Exception):
     """The judge LLM returned no usable JSON verdict; the clause was NOT checked."""
 
 
+def _clause_body(contract_id: str | None, clause_number: str) -> str:
+    """Stored contract_chunks body of one Điều ("" when unavailable)."""
+    if not contract_id:
+        return ""
+    repo = get_contract_chunks()
+    if repo is None:
+        return ""
+    try:
+        return (repo.get_text_by_clause(contract_id, clause_number) or "").strip()
+    except Exception as e:
+        logger.warning("Failed to load contract chunk for Điều %s: %s", clause_number, e)
+        return ""
+
+
 def _resolve_clause_text(
     clause: Clause,
     contract_id: str | None,
 ) -> str:
     """Prefer stored contract_chunks body for this Điều; fall back to extract summary."""
-    if contract_id:
-        repo = get_contract_chunks()
-        if repo is not None:
-            try:
-                body = repo.get_text_by_clause(contract_id, clause.clause_number)
-                if body and body.strip():
-                    return body.strip()
-            except Exception as e:
-                logger.warning(
-                    "Failed to load contract chunk for Điều %s: %s",
-                    clause.clause_number,
-                    e,
-                )
-    return (clause.summary or "").strip()
+    return _clause_body(contract_id, clause.clause_number) or (clause.summary or "").strip()
+
+
+# «Điều 8 và Điều 9 của Hợp đồng», «khoản 1 Điều 5 của Hợp đồng»: a reference to this contract, not to a law.
+_CONTRACT_REF = re.compile(
+    r"\bĐiều\s+(\d+)\b(?=(?:\s*(?:,|và|hoặc)\s*(?:(?:điểm\s+\w+\s+)?khoản\s+\d+\s+)?Điều\s+\d+)*"
+    r"\s*(?:(?:của|trong|tại|theo)\s+)?(?:Hợp\s*đồng|HĐ)\b)",
+    re.IGNORECASE,
+)
+_MAX_REFERENCED = 3
+_REFERENCED_CHARS = 2500
+
+
+def _referenced_clauses(clause_text: str, clause_number: str, contract_id: str | None) -> str:
+    """Bodies of the other Điều of this contract that ``clause_text`` points to, for the judge to read too."""
+    numbers = [n for n in dict.fromkeys(_CONTRACT_REF.findall(clause_text)) if n != str(clause_number)]
+    blocks = []
+    for n in numbers[:_MAX_REFERENCED]:
+        body = _clause_body(contract_id, n)
+        if body:
+            blocks.append(f"[Điều {n} của hợp đồng]\n{body[:_REFERENCED_CHARS]}")
+    return "\n\n".join(blocks)
 
 
 def _as_str_list(value: Any) -> list[str]:
@@ -194,8 +222,12 @@ def _judge(prompt: str, provider: str, clause_number: str) -> dict:
     judge could not assess is never mistaken for one it found clean.
     """
     for attempt in (1, 2):
-        result = parse_json_object(chat_completion(prompt, provider=provider))
+        # At temperature 0 the same prompt fails the same way; the usual cause is a reply cut at the
+        # output limit (a long Điều rewritten in full), so the retry asks for a short verdict.
+        result = parse_json_object(chat_completion(prompt if attempt == 1 else prompt + "\n\n" + CLAUSE_RISK_COMPACT_RETRY, provider=provider))
         if result is not None and result.get("severity") in _SEVERITIES:
+            if attempt == 2:
+                result["_compact_retry"] = True
             return result
         logger.error("Unusable clause risk output for clause %s (attempt %s/2)", clause_number, attempt)
     raise JudgeUnparsable(f"clause {clause_number}: judge output unusable after retry")
@@ -210,6 +242,7 @@ def _risk_from_judgement(
     scope_summary: str,
     as_of_date: str | None,
     finding_types: bool = False,
+    declared_basis: list[str] | None = None,
 ) -> RiskItem | None:
     """Turn the parsed LLM judgement into a RiskItem (None when the clause is fine)."""
     severity = result["severity"]
@@ -232,6 +265,8 @@ def _risk_from_judgement(
             revised = m.group(1).strip()
 
     notes: list[str] = []
+    if result.get("_compact_retry"):
+        notes.append("Câu trả lời đầy đủ không đọc được (thường do quá dài); đây là kết quả rút gọn, không có bản sửa toàn văn.")
     if revised:
         # A rewrite that still carries an illegal term, or is cut mid-sentence, is worse than none.
         problems = revised_clause_problems(clause_text, revised, check_facts=False)
@@ -260,7 +295,26 @@ def _risk_from_judgement(
     )
     if not citations:
         citations = resolve_legal_citations(result.get("legal_citations"), legal_basis_raw)
-    legal_basis = citations_to_legal_basis_line(citations) or legal_basis_raw
+    # The judge's own scope verdict is enforced: a law it says does not cover this contract is never shown
+    # as basis, and a conclusion that leaned on it is not stated as a certain violation.
+    # The judge may name a law with its type in front («Thông tư 18/2021/TT-BLĐTBXH»), hence containment.
+    out_of_scope = [
+        str(v.get("doc_number"))
+        for v in (result.get("pham_vi") if isinstance(result.get("pham_vi"), list) else [])
+        if isinstance(v, dict) and str(v.get("ap_dung")).strip().lower() == "false" and v.get("doc_number")
+    ]
+    declared = set(declared_basis or [])
+    dropped = [
+        c for c in citations
+        if c.doc_number and c.doc_number not in declared and any(c.doc_number in name for name in out_of_scope)
+    ]
+    if dropped:
+        citations = [c for c in citations if c not in dropped]
+        notes.append("Đã loại căn cứ ngoài phạm vi áp dụng: " + ", ".join(sorted({c.doc_number for c in dropped if c.doc_number})))
+        if severity == "critical":
+            severity = "warning"
+    # The model's free-text basis may name the very law just dropped, so it is no fallback then.
+    legal_basis = citations_to_legal_basis_line(citations) or (None if dropped else legal_basis_raw)
 
     # Build legacy issue text if model only returned structured reasons
     reasons = _as_str_list(result.get("reasons"))
@@ -304,10 +358,12 @@ def evaluate_clause(
     as_of_date: str | None = None,
     job_context: str | None = None,
     rule_hint: str | None = None,
+    declared_basis: list[str] | None = None,
 ) -> RiskItem | None:
     """Retrieve law relevant to THIS clause specifically, then judge compliance against it.
 
     ``rule_hint``: titles of fixed rules that fired on this Điều (RED_FLAG_LLM_VERIFY); the judge confirms or rejects.
+    ``declared_basis``: số hiệu of the contract's own «Căn cứ» laws, already checked for existence and effect.
     """
     clause_ref = f"Điều {clause.clause_number}"
     clause_text = _resolve_clause_text(clause, contract_id)
@@ -322,12 +378,14 @@ def evaluate_clause(
     legal_docs, legal_context = _retrieve_legal(clause, scope_summary, contract_type, as_of_date)
     if not legal_docs:
         return _no_grounding_risk(clause, clause_ref, clause_text)
+    legal_context = scope_header(legal_docs, declared_basis) + legal_context
 
     prompt = CLAUSE_RISK_PROMPT.format(
         clause_number=clause.clause_number,
         clause_title_suffix=f" - {clause.title}" if clause.title else "",
         clause_text=fence(clause_text[:6000]),
         clause_summary=fence((clause.summary or "")[:800]),
+        referenced_clauses=fence(_referenced_clauses(clause_text, clause.clause_number, contract_id) or "(không có)"),
         legal_context=legal_context,
     )
     # With the governing BLLĐ Điều in context, "no basis found" is reliable enough to split violations from
@@ -349,6 +407,7 @@ def evaluate_clause(
         scope_summary=scope_summary,
         as_of_date=as_of_date,
         finding_types=finding_types,
+        declared_basis=declared_basis,
     )
 
 

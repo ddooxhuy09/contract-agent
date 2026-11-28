@@ -262,6 +262,38 @@ def _doc_meta(doc: Any) -> tuple[dict, str]:
     return dict(getattr(doc, "metadata", {}) or {}), str(getattr(doc, "page_content", "") or "")
 
 
+_SCOPE_ARTICLE = re.compile(r"^\W*Điều\s+\d+\s*\.\s*(?:Phạm\s*vi|Đối\s*tượng)", re.IGNORECASE)
+
+
+def scope_header(docs: list[Any], declared: list[str] | None = None) -> str:
+    """«Phạm vi áp dụng» block placed before the law excerpts a judge / QA model reads.
+
+    Lists each instrument once with its title (which names the people / work it governs),
+    an excerpt of its Phạm vi / Đối tượng article when retrieved, and whether the contract's own
+    «Căn cứ» names it. Evidence is left untouched: some such articles are real rules
+    (e.g. who must pay accident insurance), so only the model can tell scope from rule.
+    """
+    titles: dict[str, str] = {}
+    scopes: dict[str, str] = {}
+    for doc in docs:
+        meta, content = _doc_meta(doc)
+        num = str(meta.get("doc_number") or meta.get("title") or "").strip()
+        if not num:
+            continue
+        titles.setdefault(num, str(meta.get("title") or ""))
+        if _SCOPE_ARTICLE.match(content.strip()):
+            scopes.setdefault(num, re.sub(r"\s+", " ", content.strip())[:350])
+    if not titles:
+        return ""
+    known = set(declared or [])
+    lines = []
+    for num, title in titles.items():
+        tag = " [căn cứ do HĐ nêu, đã kiểm hiệu lực]" if num in known else (" [ngoài mục Căn cứ của HĐ]" if known else "")
+        scope = f"\n  Trích phạm vi: {scopes[num]}" if num in scopes else ""
+        lines.append(f"- {num}: {title}{tag}{scope}")
+    return "### Phạm vi áp dụng của các văn bản bên dưới\n" + "\n".join(lines) + "\n\n"
+
+
 def _article_key(meta: dict, location: dict) -> str:
     doc = str(meta.get("doc_number") or meta.get("title") or "").strip().lower()
     article = str(location.get("article") or "").strip().lower()

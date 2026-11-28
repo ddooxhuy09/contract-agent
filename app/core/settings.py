@@ -50,6 +50,7 @@ class Settings(BaseSettings):
     embedding_device: str = "auto"  # CUDA if available, else CPU
     embedding_trust_remote_code: bool = True
     embedding_normalize: bool = True
+    # Tokens the embedder reads; longer text is truncated. Contract chunks are cut to fit it.
     embedding_max_seq_length: int = 512
 
     database_url: str = "postgresql://contractlens:contractlens@localhost:5432/contractlens"
@@ -68,9 +69,6 @@ class Settings(BaseSettings):
     # Comma-separated allowlist of frontend origins (no trailing slash). Local
     # Vite dev server by default; extend for deployed frontend domains.
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
-    # ~300–400 Vietnamese words ≈ 1600–2200 chars; used for contract Điều splits
-    max_chunk_size: int = 1800
-    chunk_overlap: int = 120
     top_k_retrieval: int = 5
     similarity_threshold: float = 0.6
 

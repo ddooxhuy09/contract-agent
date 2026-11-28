@@ -18,15 +18,15 @@ import unicodedata
 from difflib import SequenceMatcher
 from pathlib import Path
 
-from evaluation.contract_eval_v1.build import (CASES, HERE, INPUT_FIELDS, INPUTS, REVIEW_CSV, ROOT, V04,
+from evaluation.contract_eval_v1.build import (CASES, DATA, INPUT_FIELDS, INPUTS, REVIEW_CSV, ROOT, V04,
                                                 jl_read, jl_write)
 from evaluation.gold.kappa import cohen_kappa
 
-VERIF = HERE / "verification.jsonl"
-QUAR = HERE / "quarantine.jsonl"
-REPORT = HERE / "VERIFICATION_REPORT.md"
-FROZEN = HERE / "FROZEN.json"
-V7_CACHE = HERE / "v7_cache"
+VERIF = DATA / "verification.jsonl"
+QUAR = DATA / "quarantine.jsonl"
+REPORT = DATA / "VERIFICATION_REPORT.md"
+FROZEN = DATA / "FROZEN.json"
+V7_CACHE = DATA / "v7_cache"
 RULES = ["ot_unpaid", "no_bhxh", "retain_id_papers", "training_cost_flat",
          "fine_deduct_wage", "forfeit_wage_quit", "terminate_pregnancy", "ban_lawsuit"]
 REQUIRED = {"id": str, "source_set": str, "contract_path": (str, type(None)), "contract_type": (str, type(None)),
@@ -401,7 +401,7 @@ def main(args) -> None:
     jl_write(QUAR, quar_rows)
     stats = write_report(cases, rows, v7, units7, ref_stats, fixed, dup_of, llm, stop)
     if stop:
-        (HERE / "RESUME.md").write_text(f"# Chạy tiếp\n\nV7 dừng: {stop}. Khi quota hồi:\n\n"
+        (DATA / "RESUME.md").write_text(f"# Chạy tiếp\n\nV7 dừng: {stop}. Khi quota hồi:\n\n"
                                         "    python -m evaluation.contract_eval_v1.verify\n", encoding="utf-8")
         print("V7 chưa xong (hết quota) -> chưa đóng băng. Xem RESUME.md")
         return
@@ -473,7 +473,7 @@ def write_report(cases, rows, v7, units7, ref_stats, fixed, dup_of, llm, stop) -
     if stop:
         lines += ["", f"**V7 chưa xong: {stop}.** Chưa đóng băng."]
     REPORT.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    (HERE / "verification_stats.json").write_text(json.dumps(stats, ensure_ascii=False, indent=1), encoding="utf-8")
+    (DATA / "verification_stats.json").write_text(json.dumps(stats, ensure_ascii=False, indent=1), encoding="utf-8")
     return stats
 
 
@@ -483,7 +483,7 @@ FROZEN_FILES = ["cases.jsonl", "gold.jsonl", "inputs_no_gold.jsonl", "split.json
 def freeze(stats: dict) -> None:
     import subprocess
     commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
-    data = {"files": {f: sha(HERE / f) for f in FROZEN_FILES}, "commit_at_freeze": commit,
+    data = {"files": {f: sha(DATA / f) for f in FROZEN_FILES}, "commit_at_freeze": commit,
             "frozen_at": time.strftime("%Y-%m-%dT%H:%M:%S"), "n_cases": stats["n_cases"], "n_quarantine": stats["n_quarantine"]}
     FROZEN.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
 
@@ -492,7 +492,7 @@ def check_frozen() -> dict:
     if not FROZEN.exists():
         raise SystemExit("Chưa đóng băng: chạy verify trước.")
     data = json.loads(FROZEN.read_text(encoding="utf-8"))
-    bad = [f for f, h in data["files"].items() if sha(HERE / f) != h]
+    bad = [f for f, h in data["files"].items() if sha(DATA / f) != h]
     if bad:
         raise SystemExit(f"Hash đóng băng không khớp: {bad}")
     return data

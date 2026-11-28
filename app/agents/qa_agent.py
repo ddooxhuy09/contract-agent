@@ -1,5 +1,6 @@
 import asyncio
 import json
+import re
 from datetime import datetime, UTC
 from typing import Annotated, TypedDict
 from collections.abc import AsyncGenerator
@@ -22,11 +23,14 @@ from app.core.prompts import (
     QA_HUMAN_TEMPLATE,
     QA_QUERY_REWRITE_PROMPT,
     QA_SYSTEM_PROMPT,
+    QA_WHOLE_CONTRACT_NOTE,
 )
 from app.core.settings import get_settings
 from app.domain.errors import NotFoundError
 from app.agents.labor_red_flags import matching_law_blurbs
-from app.agents.qa_evidence import augment_legal_evidence
+from app.agents.legal_citations import scope_header
+from app.document.chunker import SECTION_LABELS
+from app.agents.qa_evidence import augment_legal_evidence, topic_articles
 from app.infrastructure.retrieval.context import get_contract_chunks
 from app.infrastructure.retrieval.query_rewrite import (
     augment_qa_retrieval_query,
@@ -68,6 +72,7 @@ class QAState(TypedDict):
     _legal_context: str
     _legal_evidence: list[dict]
     _valid_clause_numbers: list[str]
+    _whole_contract: bool
     # Self-correcting loop bookkeeping (reset each invocation via answer_question).
     query: str
     attempts: int
@@ -87,7 +92,15 @@ def _now_iso() -> str:
 def _format_contract_context(docs) -> str:
     if not docs:
         return "Không có dữ liệu hợp đồng liên quan."
-    return "\n\n".join(f"[Điều {d.metadata.get('clause_number', '?')}] {d.page_content}" for d in docs)
+    return "\n\n".join(f"[{_clause_label(d.metadata.get('clause_number'))}] {d.page_content}" for d in docs)
+
+
+def _clause_label(number) -> str:
+    """«Điều 5» for a body clause; other sections keep their name («Căn cứ», «Bên A», «Phụ lục», …)."""
+    number = "?" if number is None else str(number)
+    if number == "Preamble":
+        return "Phần đầu HĐ"
+    return number if number in SECTION_LABELS else f"Điều {number}"
 
 
 def _format_legal_context(docs) -> str:
@@ -131,12 +144,55 @@ def _retrieve_contract_docs(question: str, contract_id: str) -> list[Document]:
     return (exact + [d for d in docs if d.metadata.get("clause_number") not in numbers])[:max(len(docs), len(exact))]
 
 
+# "Hợp đồng có điều khoản nào trái luật / rủi ro không?", "rà soát toàn bộ hợp đồng": the answer depends on
+# every Điều, so top-k similarity to the question (which rarely surfaces the offending Điều) is not enough.
+_WHOLE_CONTRACT = re.compile(
+    r"(?:điều\s*khoản|điều|nội\s*dung|chỗ)\s*nào.{0,60}(?:trái|vi\s*phạm|rủi\s*ro|bất\s*lợi|không\s*hợp\s*pháp|sai\s*luật)"
+    r"|rà\s*soát\s*(?:toàn\s*bộ\s*|cả\s*)?hợp\s*đồng",
+    re.I,
+)
+_WHOLE_LAW_ARTICLES = 14
+_WHOLE_LAW_CHARS = 1200
+_PROHIBITION_HEADING = re.compile(r"không\s*được|nghiêm\s*cấm|bị\s*cấm", re.I)
+
+
+def _mark_prohibitions(text: str) -> str:
+    """Under a "không được làm / nghiêm cấm" heading every numbered khoản is a banned act; label it so a long
+    multi-article context cannot flip it into a duty (dev: "Giữ bản chính giấy tờ" read as "phải giữ")."""
+    lines = text.splitlines()
+    if not lines or not _PROHIBITION_HEADING.search(lines[0]):
+        return text
+    return "\n".join([lines[0]] + [re.sub(r"^(\d+\.)", r"\1 [CẤM]", ln) for ln in lines[1:]])
+
+
+def asks_whole_contract(question: str) -> bool:
+    return not contract_clause_references(question) and bool(_WHOLE_CONTRACT.search(question))
+
+
+def _all_contract_docs(contract_id: str) -> list[Document]:
+    repo = get_contract_chunks()
+    if repo is None or not contract_id or contract_id == "none":
+        return []
+    return [Document(page_content=text, metadata={"clause_number": number})
+            for number, text in repo.list_clauses(contract_id) if text]
+
+
+def _whole_contract_articles(contract_docs: list[Document]) -> tuple[int, ...]:
+    """Topic articles of every Điều, round-robin by rank (every main article, then every second one, …),
+    so each Điều keeps its most relevant law under the cap."""
+    per_clause = [topic_articles(d.page_content) for d in contract_docs]
+    depth = max((len(a) for a in per_clause), default=0)
+    ordered = [a[i] for i in range(depth) for a in per_clause if i < len(a)]
+    return tuple(dict.fromkeys(ordered))[:_WHOLE_LAW_ARTICLES]
+
+
 async def _retrieve_node(state: QAState) -> dict:
     question = state.get("query") or state["messages"][-1].content
     history = state["messages"][:-1]
     # Follow-ups like "đúng luật không?" must carry topics (mang thai + chấm dứt),
     # not the prior AI conclusion about "nghỉ thai sản" — that poisoned BHXH retrieval.
-    contract_docs = _retrieve_contract_docs(question, state["contract_id"])
+    whole = asks_whole_contract(question) and bool(all_docs := _all_contract_docs(state["contract_id"]))
+    contract_docs = all_docs if whole else _retrieve_contract_docs(question, state["contract_id"])
     refs = set(contract_clause_references(question))
     legal_query = ground_qa_retrieval_query(
         question, history,
@@ -150,20 +206,31 @@ async def _retrieve_node(state: QAState) -> dict:
     )
     focused = [d.page_content for d in contract_docs if d.metadata.get("clause_number") in refs]
     focus = "\n".join(focused) if focused else question
-    legal_docs = augment_legal_evidence(
-        legal_docs, focus, state.get("as_of_date"),
-        contract_context="\n".join(d.page_content for d in contract_docs),
-    )
+    if whole:
+        legal_docs = augment_legal_evidence(
+            legal_docs, question, state.get("as_of_date"),
+            contract_context="\n".join(d.page_content for d in contract_docs),
+            articles=_whole_contract_articles(contract_docs), limit=_WHOLE_LAW_ARTICLES,
+        )
+        legal_docs = [Document(page_content=_mark_prohibitions(d.page_content[:_WHOLE_LAW_CHARS]), metadata=d.metadata)
+                      for d in legal_docs]
+    else:
+        legal_docs = augment_legal_evidence(
+            legal_docs, focus, state.get("as_of_date"),
+            contract_context="\n".join(d.page_content for d in contract_docs),
+        )
     memory = await load_qa_memory(state["contract_id"])
 
-    contract_ctx = _format_contract_context(contract_docs)[:8000]
-    legal_ctx = _format_legal_context(legal_docs)[:6000]
+    contract_ctx = _format_contract_context(contract_docs)[:16000 if whole else 8000]
+    legal_ctx = _format_legal_context(legal_docs)[:16000 if whole else 6000]
     # Deterministic BLLĐ blurbs when contract/Q match known illegal labor patterns
     # (pregnancy fire, keep CCCD, …) so wrong vector seeds can't blank the answer.
     has_anchors = any(d.metadata.get("role") == "topic_anchor" for d in legal_docs)
     blurbs = [] if has_anchors else matching_law_blurbs(f"{question}\n{legal_query}\n{contract_ctx}")
     if blurbs:
         legal_ctx = ("\n\n".join(blurbs) + "\n\n" + legal_ctx).strip()[:6000]
+    # Outside the character caps above, so the scope list never pushes law text out.
+    legal_ctx = scope_header(legal_docs) + legal_ctx
 
     if not contract_docs and not legal_docs and not blurbs:
         # Nothing above the similarity threshold in either source: route straight to
@@ -172,11 +239,13 @@ async def _retrieve_node(state: QAState) -> dict:
 
     return {
         "_has_context": True,
-        "_max_score": _best_score(contract_docs + legal_docs),
+        # Whole-contract mode has every Điều by construction; a weak legal score must not trigger a rewrite.
+        "_max_score": None if whole else _best_score(contract_docs + legal_docs),
         "_contract_context": contract_ctx,
         "_legal_context": legal_ctx or "Không có dữ liệu pháp luật liên quan.",
         "_legal_evidence": [{key: d.metadata.get(key) for key in ("path", "score", "role", "doc_number")} for d in legal_docs],
         "_valid_clause_numbers": [d.metadata.get("clause_number") for d in contract_docs],
+        "_whole_contract": whole,
         "_long_term_memory": memory,
     }
 
@@ -255,27 +324,6 @@ def _verified_contract_citations(cited, valid: set[str]) -> list[str]:
     return list(dict.fromkeys(str(c).strip() for c in cited if isinstance(c, (str, int)) and str(c).strip() in valid))
 
 
-async def _review_qa_result(result, human_content, chat_model):
-    """One evidence check, not a score-driven retry; retain the draft on failure."""
-    instruction = (
-        "Kiểm chứng và sửa bản nháp dưới đây bằng đúng ngữ cảnh. Không có đáp án chuẩn. "
-        "Đọc tiêu đề điều luật: danh sách sau 'không được làm/nghiêm cấm' là hành vi bị cấm, không phải nghĩa vụ. "
-        "Kiểm điều kiện, phủ định, chủ thể và quyền được thỏa thuận có lợi hơn cho NLĐ. "
-        "Không coi điều khoản không chép toàn bộ luật là vi phạm; không áp điều kiện của trường hợp khác. "
-        "Không viện dẫn ngoài nguồn; chỉ hỏi lại khi thật sự thiếu dữ kiện thiết yếu chưa có trong hợp đồng. "
-        "Giữ nguyên bản nháp nếu đúng; trả JSON cùng schema, chỉ answer cuối cùng và cited_clauses hợp đồng.\n"
-        f"BẢN NHÁP:\n{json.dumps(result, ensure_ascii=False)}\nNGỮ CẢNH VÀ CÂU HỎI:\n{human_content}"
-    )
-    try:
-        raw = await ainvoke_masked(chat_model, [SystemMessage(content=QA_SYSTEM_PROMPT), HumanMessage(content=instruction)])
-        reviewed = parse_json_object(raw)
-        if reviewed and (reviewed.get("answer") or reviewed.get("clarification_question")):
-            return reviewed
-    except Exception:
-        logger.warning("QA evidence review unavailable; retaining draft")
-    return result
-
-
 async def _generate_node(state: QAState) -> dict:
     question = state["messages"][-1].content
     attempts = state.get("generate_attempts", 0) + 1
@@ -297,6 +345,8 @@ async def _generate_node(state: QAState) -> dict:
         long_term_memory=fence(state.get("_long_term_memory") or "Không có ký ức nào từ các phiên trước."),
         question=question,
     )
+    if state.get("_whole_contract"):
+        human_content += "\n" + QA_WHOLE_CONTRACT_NOTE
     prompt_messages = [SystemMessage(content=QA_SYSTEM_PROMPT), *history, HumanMessage(content=human_content)]
 
     key_used = active_api_key()
@@ -315,9 +365,6 @@ async def _generate_node(state: QAState) -> dict:
         # failed attempt stays out of the persistent history.
         logger.error("QA parse failed for contract %s, attempt %s (graph will retry)", state["contract_id"], attempts)
         return {"generate_attempts": attempts, "_parse_ok": False}
-
-    if any(d.get("role") == "topic_anchor" for d in state.get("_legal_evidence", [])):
-        result = await _review_qa_result(result, human_content, chat_model)
 
     if result.get("needs_clarification"):
         clarification = (result.get("clarification_question") or "").strip() or _GENERATION_FAILED_ANSWER

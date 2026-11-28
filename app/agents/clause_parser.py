@@ -11,7 +11,7 @@ from app.core.prompt_guard import fence
 from app.core.prompts import EXTRACTION_PROMPT
 from app.agents.llm_client import chat_completion, DEFAULT_PROVIDER
 from app.agents.json_parsing import parse_json_object
-from app.document.chunker import find_headings
+from app.document.chunker import find_headings, last_clause_body
 from app.agents.clause_text import sentences_matching
 
 # Fields the LLM fallback is allowed to fill in when the rule-based regexes came up empty.
@@ -357,8 +357,10 @@ def _extract_clauses(text: str) -> list[Clause]:
     for i, match in enumerate(splits):
         number = match.group(1)
         header_end = match.end()
-        next_start = splits[i + 1].start() if i + 1 < len(splits) else len(text)
-        content = text[header_end:next_start].strip()
+        if i + 1 < len(splits):
+            content = text[header_end:splits[i + 1].start()].strip()
+        else:  # same cut as the chunker: signatures and annexes are not part of the last Điều
+            content = last_clause_body(text[match.start():])[header_end - match.start():].strip()
 
         lines = [l.strip() for l in content.split("\n") if l.strip()]
         title = lines[0][:150] if lines else None

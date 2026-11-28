@@ -1,0 +1,21 @@
+{
+ "method": "ai_panel",
+ "details": "evaluation_results/ai_panel_contract_eval_v2/ (merged.jsonl, metrics.json)",
+ "n_cases": 147,
+ "n_base_units": 51,
+ "n_quarantine": 0,
+ "n_quarantine_base_units": 0,
+ "quarantine_by_layer": {
+  "panel": 0
+ },
+ "quarantine_base_units": [],
+ "parser_checked": 48,
+ "parser_ok": 48,
+ "panel": {
+  "n_base_cases": 51,
+  "fleiss_kappa": 1.0,
+  "unanimous": 51,
+  "agree": 51,
+  "kappa": 1.0
+ }
+}

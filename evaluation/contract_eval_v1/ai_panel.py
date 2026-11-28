@@ -15,16 +15,16 @@ import random
 import unicodedata
 from collections import Counter
 
-from evaluation.contract_eval_v1.build import CASES, ROOT, SPLIT, jl_read
+from evaluation.contract_eval_v1.build import CASES, DATA, HERE, ROOT, SPLIT, jl_read
 from evaluation.contract_eval_v1.verify import QUAR, contract_text, parser_clauses
 
-OUT = ROOT / "evaluation_results" / "ai_panel_v1"
+OUT = ROOT / "evaluation_results" / ("ai_panel_v1" if DATA == HERE else f"ai_panel_{DATA.name}")
 LABELS = ("violation", "compliant", "n/a", "unclear")
 ROOMS = ("A", "B", "C")
 
 
 def base_cases() -> list[dict]:
-    quar = {r["id"] for r in jl_read(QUAR)}
+    quar = {r["id"] for r in jl_read(QUAR)} if QUAR.exists() else set()
     test = set(json.loads(SPLIT.read_text(encoding="utf-8"))["test"])
     by_base: dict[str, dict] = {}
     for c in jl_read(CASES):

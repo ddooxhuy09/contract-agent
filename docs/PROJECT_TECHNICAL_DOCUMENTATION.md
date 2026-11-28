@@ -279,7 +279,7 @@ User chọn file
 |------|------|----------|-------|------------|--------|
 | Save file | `local_storage.py` | `save_upload` | bytes | ghi `UPLOAD_DIR` | storage_key |
 | Parse | `document/parser.py` | `parse_document` | path, ext | docx / pdfplumber / Gemini OCR | full_text |
-| Chunk | `document/chunker.py` | `chunk_by_clause` | text, contract_id | cắt theo `Điều N`; overlap 120; max 1800 | `Document[]` |
+| Chunk | `document/chunker.py` | `chunk_by_clause` | text, contract_id | Preamble / Căn cứ / Bên A / Bên B, mỗi `Điều N`, Chữ ký, Phụ lục; Điều vượt `EMBEDDING_MAX_SEQ_LENGTH` token (tokenizer bge-m3) cắt giữa khoản → điểm → câu, không overlap, phần sau mang dòng tiêu đề Điều | `Document[]` |
 | Embed | `hf_embedder.py` | `embed_documents` | texts | BGE-M3 1024 | vectors |
 | Persist | `contract_repository.py` / `contract_chunk_repository.py` | upsert / replace | entities | SQL | rows |
 
@@ -670,7 +670,7 @@ Nguồn: `.env` + `app/core/settings.py` (`extra="ignore"`). Compose override `D
 | `EMBEDDING_DEVICE` | auto/cpu/cuda | không | embedder |
 | `EMBEDDING_TRUST_REMOTE_CODE` | HF kwarg | không | embedder |
 | `EMBEDDING_NORMALIZE` | encode_kwargs | không | embedder |
-| `EMBEDDING_MAX_SEQ_LENGTH` | 512 | không | embedder |
+| `EMBEDDING_MAX_SEQ_LENGTH` | 512 | không | embedder; ngân sách token mỗi chunk hợp đồng (chunker) |
 | `HF_TOKEN` | tải model | optional | Compose env; HF hub |
 | `DATABASE_URL` | Postgres | cần để chạy API | connection, checkpointer |
 | `DB_POOL_MIN_SIZE` / `MAX_SIZE` / `TIMEOUT` | pool checkpointer | defaults 2/10/10 | settings — **không** có trong `.env.example` nhưng Settings có default |
@@ -678,8 +678,6 @@ Nguồn: `.env` + `app/core/settings.py` (`extra="ignore"`). Compose override `D
 | `JWT_EXPIRE_MINUTES` | default 10080 | không | jwt |
 | `UPLOAD_DIR` | thư mục file | không | local_storage, settings |
 | `CORS_ORIGINS` | allowlist | không | main.py |
-| `MAX_CHUNK_SIZE` | 1800 | không | chunker |
-| `CHUNK_OVERLAP` | 120 | không | chunker |
 | `TOP_K_RETRIEVAL` | 5 | không | retrieve_contract |
 | `SIMILARITY_THRESHOLD` | 0.6 | không | legal search + QA weak-hit |
 | `SCHEMA_SQL_PATH` | path schema | default file | schema_loader |

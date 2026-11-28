@@ -244,3 +244,18 @@ Số liệu chính để quyết định: **exact provision recall của `final_
 - Truy xuất luật của đường phân tích (R@5, vector) 0,54 → 0,90; trích đúng Điều gold khi phát hiện 0,60 → 0,85. QA không đổi code; chênh lệch QA theo cặp nằm trong dao động (correctness −0,01, CI95 [−0,04; 0,02]). Báo cáo: `docs/bo_test_hoi_dong/KET_QUA_BO_TEST_V1_2.md`.
 - Đánh giá: Giai đoạn A đo đường phân tích qua đúng `_retrieve_legal`; `score check` nhận số âm trong bảng. Chi tiết và quyết định: `evaluation/contract_eval_v1/DECISIONS.md` (mục v1.2).
 - Test: thêm `test_topic_anchor_replaces_context_and_enables_finding_types`; `pytest tests/unit` 343 passed, 1 skipped.
+
+## 2026-11-24: bộ test mới contract_eval_v2 (chưa từng dùng) và kết quả v1.2 trên đó
+- Bộ mới `evaluation/contract_eval_v2`: 3 hợp đồng lao động nền + 48 biến thể (12 luật × V1/V2/C1/C2; 6 họ luật cũ viết lại, 6 luật mới) do một tác tử độc lập soạn; câu T3 viết lại thành "có Điều nào trái quy định pháp luật lao động không". Nhãn: hội đồng 3 phòng Claude Opus 5.5 nhất trí 51/51, khớp nhãn dựng 51/51; quarantine 0. Đóng băng bằng SHA-256 trước khi chạy hệ thống. Quyết định ghi trước: `evaluation/contract_eval_v2/DECISIONS.md`.
+- `evaluation/contract_eval_v1/{build,verify,run,score,ai_panel}.py` đọc thư mục dữ liệu từ `CONTRACT_EVAL_DATA` (mặc định v1, kết quả v1 không đổi).
+- v1.2 trên v2 (một lần): phát hiện F1 0,75, báo nhầm trên ca hợp lệ 0,25, luật mới F1 0,67; QA correctness 0,57, T3 kết luận khớp 0,49. Báo cáo: `docs/bo_test_hoi_dong/KET_QUA_BO_TEST_V2.md`.
+
+## 2026-11-24: sửa câu hỏi cả hợp đồng và bảng chủ đề luật (rút từ phân tích lỗi contract_eval_v2)
+- `qa_evidence`: bảng chủ đề BLLĐ mở rộng (thời giờ làm việc 105, kỳ hạn trả lương 97/95/94, ngày nghỉ 113/111/115, Điều 35 cho chấm dứt, Điều 124 ở kỷ luật), nhiều chủ đề theo tiêu đề Điều; `augment_legal_evidence` nhận `articles`/`limit`. Phát hiện rủi ro dùng chung bảng này.
+- `qa_agent`: câu hỏi về cả hợp đồng đọc mọi Điều (`list_clauses` mới ở kho hợp đồng) cùng luật theo chủ đề của từng Điều, `QA_WHOLE_CONTRACT_NOTE`, nhãn `[CẤM]` cho khoản dưới tiêu đề cấm. Tốn khoảng 4,6 lần token và 3,5 lần độ trễ cho loại câu hỏi này.
+- Đo trên 80 câu (dev v1 + injection_v3, baseline = tắt định tuyến): kết luận khớp validation 0,60 → 0,85 (CI95 chênh 0,13–0,40), dev 0,63 → 0,97. Số validation không độc lập (đã xem lỗi của nó khi chỉnh); chưa đo trên bộ mới. Chi tiết: `evaluation/contract_eval_v2/DECISIONS.md`.
+- Test: `tests/unit/test_qa_whole_contract.py` (4 test), thêm test bảng chủ đề; `pytest tests/unit` 348 passed, 1 skipped.
+
+## 2026-11-24: bỏ bước kiểm chứng bản nháp của QA (`_review_qa_result`)
+- Theo quyết định của tác giả (chi phí: lần gọi LLM thứ hai gửi lại toàn bộ ngữ cảnh, khoảng một nửa token và độ trễ mỗi câu có `topic_anchor`). QA nay gọi model một lần mỗi câu. Bước này thêm ở v4 (7d0c599) cùng nhiều thay đổi khác nên đóng góp riêng chưa từng được đo và không đo trước khi bỏ.
+- Số đo QA ghi trước ngày này (v1.1, v1.2, v2, `whole_contract_round`) được đo khi còn bước kiểm chứng; chưa đo lại với mã hiện tại. `evaluation/contract_eval_v2/review_round.py` (v4 cũ) không còn chạy được, giữ làm hồ sơ.

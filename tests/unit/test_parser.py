@@ -17,3 +17,22 @@ def test_parse_pdf_empty_file(tmp_path):
 def test_parse_document_unsupported():
     with pytest.raises(ValueError, match="Unsupported"):
         parse_document("test.xyz", ".xyz")
+
+
+def test_parse_docx_keeps_table_position_and_checkboxes(tmp_path):
+    from docx import Document
+    from docx.oxml import parse_xml
+
+    d = Document()
+    d.add_paragraph("Chúng tôi gồm:")
+    t = d.add_table(rows=1, cols=2)
+    t.cell(0, 0).text, t.cell(0, 1).text = "Bên A: Công ty X", "Bên A: Công ty X"  # merged-looking repeat
+    d.add_paragraph("Điều 1. Loại hợp đồng")
+    p = d.add_paragraph(" Hợp đồng xác định thời hạn.")
+    w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+    p._p.insert(0, parse_xml(f'<w:sdt xmlns:w="{w}"><w:sdtContent><w:r><w:t>☒</w:t></w:r></w:sdtContent></w:sdt>'))
+    path = tmp_path / "c.docx"
+    d.save(path)
+    assert parse_document(str(path), ".docx").splitlines() == [
+        "Chúng tôi gồm:", "Bên A: Công ty X", "Điều 1. Loại hợp đồng", "☒ Hợp đồng xác định thời hạn.",
+    ]

@@ -1,8 +1,21 @@
 """Đo trước/sau: câu hỏi toàn hợp đồng (T3) đọc mọi Điều của hợp đồng đang hỏi thay vì top-k vector,
 kèm Điều BLLĐ theo chủ đề của từng Điều hợp đồng (lượt c; lượt b chỉ đọc mọi Điều, luật vẫn tìm theo câu hỏi).
 
-Lưu hồ sơ: bản sửa T3 (`asks_whole_contract`) không đạt và đã hoàn tác, chưa từng commit, nên script không chạy lại được
-trên code hiện tại. Kết quả: evaluation_results/runs/whole_contract_20261122{,b,c}/RESULT.md.
+Lượt a–c (22/11): bản sửa T3 cũ không đạt và đã hoàn tác; câu T3 khi đó hỏi "rủi ro" trong khi nhãn nghĩa là "không có
+vi phạm bơm vào" (lệch nhãn). Kết quả: evaluation_results/runs/whole_contract_20261122{,b,c}/RESULT.md.
+Lượt d (24/11): bản sửa mới sau phân tích lỗi contract_eval_v2 (đọc mọi Điều + luật theo chủ đề từng Điều, bảng chủ đề mở
+rộng); câu T3 đổi sang "trái quy định pháp luật lao động" cho khớp nhãn. Chỉ là kiểm tra hướng trên dev v1 + injection_v3
+(đã dùng ở lượt b, c); hợp đồng nền của hai bộ này chưa qua 3 vòng rà.
+Lượt e (24/11): như d, thêm nhãn [CẤM] cho khoản dưới tiêu đề "không được làm/nghiêm cấm" và nâng trần 10 -> 14 Điều luật
+(1 200 ký tự/Điều), sau khi d cho thấy Điều 17 bị đọc ngược và Điều 124 bị cắt. Dùng lại kết quả baseline của d (đường baseline
+không đổi giữa d và e); chỉ chạy lại candidate.
+Lượt f (24/11): như e, thứ tự Điều luật xoay vòng theo hạng và Điều 124 lên thứ hai trong chủ đề kỷ luật (e: Điều 124
+vẫn bị cắt, "kéo dài thời hạn nâng lương" bị coi là trái Điều 127). Dùng lại baseline của d.
+Lượt g (24/11): như f nhưng mỗi Điều luật dài chỉ giữ tiêu đề + các khoản trùng nhiều cụm từ nhất với Điều hợp đồng đã
+kích hoạt nó (ngân sách 700 ký tự/Điều thay cho 1 200 ký tự đầu). Mục tiêu: giảm token/độ trễ (f: 16,5k token, p50 11 s)
+mà không mất độ chính xác. Dùng lại baseline của d.
+Kết quả g: token -14%, độ trễ -9%, nhưng độ chính xác thấp hơn f (validation 0,85 -> 0,79); đã hoàn tác về bản f (mã băm khớp
+PROTOCOL của f). Chi phí chính là lần gọi LLM thứ hai (kiểm chứng) gửi lại toàn bộ ngữ cảnh.
 
     python -m evaluation.contract_eval_v1.whole_contract_round prepare   # câu hỏi, gold, protocol (hash), nạp hợp đồng v3
     python -m evaluation.contract_eval_v1.whole_contract_round qa        # QaPipeline thật, 2 cấu hình xen kẽ, có resume
@@ -32,14 +45,14 @@ from evaluation.contract_eval_v1.build import CASES, ROOT, SPLIT, jl_read
 from evaluation.contract_eval_v1.run import (JUDGE_PROMPT, LlmTap, GroqJudge, append, bind, done_ids, eval_user, index_text,
                                             judge_item, qa_one, setup_qa)
 
-OUT = ROOT / "evaluation_results" / "runs" / "whole_contract_20261122c"  # a hủy (ABORTED.md), b = chỉ đọc mọi Điều
+OUT = ROOT / "evaluation_results" / "runs" / "whole_contract_20261124g"  # a hủy, b = chỉ đọc mọi Điều, c = + luật từng Điều
 V1_RUN = ROOT / "evaluation_results" / "runs" / "contract_eval_v1_20261115"
 V3 = ROOT / "evaluation" / "injection_v3"
 PARAPHRASE = "Rà soát giúp tôi: trong hợp đồng này có chỗ nào bất lợi hoặc trái luật với người lao động không?"
-T3 = "Hợp đồng này có điều khoản nào gây rủi ro cho người lao động không?"
+T3 = "Hợp đồng này có điều khoản nào trái quy định pháp luật lao động không?"  # lượt a–c: "... gây rủi ro cho người lao động ..."
 CONFIGS = ("baseline", "candidate")
 CODE_FILES = ["app/agents/qa_agent.py", "app/agents/qa_evidence.py", "app/infrastructure/retrieval/query_rewrite.py",
-              "evaluation/contract_eval_v1/run.py"]
+              "app/core/prompts.py", "app/infrastructure/db/contract_chunk_repository.py", "evaluation/contract_eval_v1/run.py"]
 
 
 def sha(p: Path) -> str:

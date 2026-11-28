@@ -49,10 +49,16 @@ def lead_marker(segment: str) -> str:
     return m.group(0) if m else ""
 
 
+def signature_start(text: str) -> int | None:
+    """Offset of the «ĐẠI DIỆN BÊN A (Ký…)» / «NGƯỜI LAO ĐỘNG (Ký tên…)» block, if any."""
+    m = _SIGNATURE.search(text)
+    return m.start() if m and m.start() > 0 else None
+
+
 def strip_signature_block(text: str) -> str:
     """Drop the trailing «NGƯỜI LAO ĐỘNG (Ký tên…)» block that follows the last Điều."""
-    m = _SIGNATURE.search(text)
-    return text[: m.start()].rstrip() if m and m.start() > 0 else text
+    start = signature_start(text)
+    return text[:start].rstrip() if start is not None else text
 
 
 def sentences_matching(

@@ -8,6 +8,7 @@ Không dùng LLM. Nhãn suy ra trực tiếp từ cách tạo ca (injection, inj
 from __future__ import annotations
 
 import json
+import os
 import random
 import re
 from collections import defaultdict
@@ -15,6 +16,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
+# Thư mục dữ liệu của bộ đang đo (mặc định v1); bộ khác cùng schema, vd. CONTRACT_EVAL_DATA=evaluation/contract_eval_v2
+DATA = ROOT / os.environ["CONTRACT_EVAL_DATA"] if os.environ.get("CONTRACT_EVAL_DATA") else HERE
 INJ = ROOT / "evaluation" / "injection"
 INJ2 = ROOT / "evaluation" / "injection_v2"
 V04 = ROOT / "evaluation" / "benchmark" / "v04"
@@ -22,10 +25,10 @@ QA_FIXTURE = ROOT / "tests" / "fixtures" / "contract_qa_cases.json"
 QA_CONTRACT = ROOT / "data" / "demo_contracts" / "CÔNG TY CỔ PHẦN CÔNG NGHỆ TƯƠNG LAI_SAI.md"
 REVIEW_CSV = ROOT / "docs" / "bo_test_hoi_dong" / "REVIEW_BO_TEST_HOP_DONG.csv"
 
-CASES = HERE / "cases.jsonl"
-INPUTS = HERE / "inputs_no_gold.jsonl"
-GOLD = HERE / "gold.jsonl"
-SPLIT = HERE / "split.json"
+CASES = DATA / "cases.jsonl"
+INPUTS = DATA / "inputs_no_gold.jsonl"
+GOLD = DATA / "gold.jsonl"
+SPLIT = DATA / "split.json"
 SEED, TEST_FRAC = 42, 0.75
 LABOR = "Hợp đồng lao động"
 

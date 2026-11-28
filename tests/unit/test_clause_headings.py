@@ -56,3 +56,10 @@ def test_inline_reference_does_not_split():
 
 def test_no_heading_gives_no_clauses():
     assert _extract_clauses("Văn bản không có tiêu đề điều khoản nào.") == []
+
+
+def test_last_clause_stops_before_signatures_and_annex():
+    text = ("Điều 1. A\nx\nĐiều 2. Chung\nHợp đồng lập 02 bản.\nĐẠI DIỆN BÊN A\n(Ký, ghi rõ họ tên)\nNGUYỄN A\n"
+            "PHỤ LỤC 01\nDanh mục dữ liệu")
+    last = _extract_clauses(text)[-1]
+    assert last.clause_number == "2" and last.summary == "Chung Hợp đồng lập 02 bản."

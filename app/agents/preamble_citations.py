@@ -92,10 +92,10 @@ def parse_can_cu_citations(text: str) -> list[PreambleCite]:
         pref = re.match(_PREFIX, raw, re.I)
         if pref:
             after = raw[pref.end() :].strip()
-            if doc_num and "số" in after.lower():
-                name_hint = re.split(r"\bsố\b", after, maxsplit=1, flags=re.I)[0].strip(" ,.-")
-            else:
-                name_hint = after[:80].strip(" ,.-")
+            # Name ends where «số …» / «ngày …» starts: (name + date) is the lookup key
+            # for laws cited the administrative way, without a số hiệu.
+            name_hint = re.split(r"\b(?:số|ngày)\b", after, maxsplit=1, flags=re.I)[0]
+            name_hint = re.sub(r"\s+", " ", name_hint[:80]).strip(" ,.-")
         key = (doc_num or raw).lower()
         if key in seen:
             continue
@@ -109,6 +109,51 @@ def parse_can_cu_citations(text: str) -> list[PreambleCite]:
             )
         )
     return out
+
+
+_ISSUER_INTERNAL = re.compile(
+    r"\bcủa\s+(?:Tổng\s+)?(?:Giám\s*đốc|Hội\s*đồng\s*(?:quản\s*trị|thành\s*viên)|"
+    r"Chủ\s*tịch\s*(?:Hội\s*đồng|công\s*ty)|Công\s*ty|Doanh\s*nghiệp)",
+    re.IGNORECASE,
+)
+
+
+def _is_internal(cite: PreambleCite) -> bool:
+    """Company rule/decision (e.g. «QĐ-KT/EONTECH»): not a state instrument, nothing to look up.
+
+    State numbers have 3 parts (45/2019/QH14, 145/2020/NĐ-CP); an extra issuer
+    segment, or an issuer that is a company body, marks an internal document.
+    """
+    if cite.doc_num and cite.doc_num.count("/") >= 3:
+        return True
+    return bool(_ISSUER_INTERNAL.search(cite.raw))
+
+
+def _row_to_doc(row: tuple) -> dict[str, Any]:
+    return {
+        "doc_id": row[0],
+        "doc_num": row[1],
+        "title": row[2],
+        "doc_type": row[3],
+        "status_flag": int(row[4] if row[4] is not None else 0),
+        "eff_flag": row[5],
+        "eff_from": row[6],
+        "eff_to": row[7],
+        "issue_date": row[8],
+        "source_url": row[9],
+    }
+
+
+def _lookup_doc_by_name(name: str, issue_date: date) -> dict[str, Any] | None:
+    """Laws cited as «Luật X ngày d/m/y» carry no số hiệu: key on (name, issue date)."""
+    try:
+        from app.infrastructure.retrieval.context import get_legal_docs
+
+        row = get_legal_docs().find_row_by_name_and_date(name, issue_date)
+    except Exception as e:
+        logger.warning("preamble lookup by name failed for %s: %s", name, e)
+        return None
+    return _row_to_doc(row) if row else None
 
 
 def _lookup_doc(doc_num: str) -> dict[str, Any] | None:
@@ -134,20 +179,7 @@ def _lookup_doc(doc_num: str) -> dict[str, Any] | None:
     except Exception as e:
         logger.warning("preamble lookup failed for %s: %s", doc_num, e)
         return None
-    if not row:
-        return None
-    return {
-        "doc_id": row[0],
-        "doc_num": row[1],
-        "title": row[2],
-        "doc_type": row[3],
-        "status_flag": int(row[4] if row[4] is not None else 0),
-        "eff_flag": row[5],
-        "eff_from": row[6],
-        "eff_to": row[7],
-        "issue_date": row[8],
-        "source_url": row[9],
-    }
+    return _row_to_doc(row) if row else None
 
 
 def _as_date(value: Any) -> date | None:
@@ -179,37 +211,63 @@ def check_preamble_citations(
     *,
     as_of_date: str | date | None = None,
 ) -> list[RiskItem]:
+    return review_preamble(text, as_of_date=as_of_date)[0]
+
+
+def review_preamble(
+    text: str,
+    *,
+    as_of_date: str | date | None = None,
+) -> tuple[list[RiskItem], list[str]]:
+    """``(risks, declared_basis)`` from the «Căn cứ» header, in one pass over the store.
+
+    ``declared_basis`` = số hiệu of the cited instruments that exist and may be cited at ``as_of_date``:
+    the laws the contract itself stands on. One that is unknown or expired is not trusted just for
+    being written there.
+    """
     cites = parse_can_cu_citations(text)
     if not cites:
-        return []
+        return [], []
 
     as_of = parse_as_of(as_of_date)
     problems: list[str] = []
     citations: list[LegalCitation] = []
+    basis: list[str] = []
     severity = "warning"
     soft_notes: list[str] = []
 
     for cite in cites:
-        if not cite.doc_num:
+        if _is_internal(cite):
+            continue
+        if cite.doc_num:
+            row = _lookup_doc(cite.doc_num)
+            ref = cite.doc_num
+            miss = f"Không tìm thấy văn bản số {cite.doc_num} trong kho pháp điển"
+        elif cite.name_hint and cite.cited_date:
+            row = _lookup_doc_by_name(cite.name_hint, cite.cited_date)
+            ref = (row or {}).get("doc_num") or cite.name_hint
+            miss = (
+                f"Không tìm thấy «{cite.name_hint}» ngày {cite.cited_date.isoformat()} "
+                "trong kho pháp điển"
+            )
+        else:
             problems.append(
-                f"Câu căn cứ «{cite.raw[:80]}» không có số hiệu văn bản để đối chiếu trong kho."
+                f"Câu căn cứ «{cite.raw[:80]}» thiếu cả số hiệu lẫn ngày ban hành "
+                "để đối chiếu trong kho."
             )
             continue
-        row = _lookup_doc(cite.doc_num)
         if not row:
-            problems.append(
-                f"Không tìm thấy văn bản số {cite.doc_num} trong kho pháp điển "
-                f"(căn cứ: «{cite.raw[:100]}»)."
-            )
-            severity = "warning"
+            problems.append(f"{miss} (căn cứ: «{cite.raw[:100]}»).")
             continue
 
         eff = _effective_on(row, as_of)
+        if eff.ok_to_cite and row.get("doc_num"):
+            basis.append(str(row["doc_num"]))
         citations.append(
             LegalCitation(
                 title=str(row.get("title") or cite.raw),
                 summary=eff.detail,
-                doc_number=str(row.get("doc_num") or cite.doc_num),
+                doc_number=str(row.get("doc_num") or ref),
                 source_url=row.get("source_url"),
                 status=eff.status_label,
             )
@@ -217,7 +275,7 @@ def check_preamble_citations(
 
         if not eff.ok_to_cite:
             problems.append(
-                f"{cite.doc_num} — {row.get('title') or ''}: {eff.detail} "
+                f"{ref} — {row.get('title') or ''}: {eff.detail} "
                 f"Không nên nêu làm căn cứ còn hiệu lực khi soạn / ký hợp đồng tại {as_of.isoformat()}."
             )
             if eff.status_flag == 2 or "hết hiệu lực" in eff.detail.lower():
@@ -230,8 +288,8 @@ def check_preamble_citations(
         issue = _as_date(row.get("issue_date"))
         if cite.cited_date and issue and not _dates_match(cite.cited_date, issue):
             problems.append(
-                f"{cite.doc_num}: ngày ghi trên HĐ ({cite.cited_date.isoformat()}) "
-                f"không khớp issue_date trong kho ({issue.isoformat()})."
+                f"{ref}: ngày ghi trên HĐ ({cite.cited_date.isoformat()}) "
+                f"không khớp ngày ban hành trong kho ({issue.isoformat()})."
             )
 
         # Soft check: name hint vs title
@@ -241,15 +299,16 @@ def check_preamble_citations(
             tokens = [t for t in re.split(r"\s+", hint) if len(t) > 3]
             if tokens and not any(t in title for t in tokens[:3]):
                 problems.append(
-                    f"{cite.doc_num}: tên gọi trên HĐ («{cite.name_hint}») "
+                    f"{ref}: tên gọi trên HĐ («{cite.name_hint}») "
                     f"không khớp tiêu đề trong kho («{row['title'][:80]}»)."
                 )
 
     # A partly-amended instrument that is still in force is not a defect by itself: the
     # preamble cites the whole act and nothing says which provision is affected. It is
     # only context next to a real problem (expired / unknown number / wrong date).
+    basis = list(dict.fromkeys(basis))
     if not problems:
-        return []
+        return [], basis
     problems.extend(soft_notes)
 
     return [
@@ -262,7 +321,8 @@ def check_preamble_citations(
                 "— cần xác nhận trước khi dùng làm căn cứ soạn hợp đồng."
             ),
             severity=severity,
-            summary_topics=["Căn cứ pháp lý", "Hiệu lực văn bản", "Preamble"],
+            summary_topics=["Căn cứ pháp lý", "Hiệu lực văn bản"],
+            original_clause="\n".join(f"Căn cứ {c.raw};" for c in cites),
             reasons=problems,
             impact=[
                 "Căn cứ sai hoặc hết hiệu lực làm suy giảm giá trị đối chiếu khi tranh chấp / thanh tra.",
@@ -271,14 +331,18 @@ def check_preamble_citations(
             actions=[
                 "Tra cứu lại từng số hiệu trong mục Căn cứ và cập nhật bản còn hiệu lực.",
                 "Sửa ngày ban hành / tên văn bản cho khớp văn bản chính thức.",
-                "Với VB hết hiệu lực một phần: chỉ nêu điều còn áp dụng hoặc dẫn bản sửa đổi.",
+                "Với văn bản hết hiệu lực một phần: chỉ nêu điều còn áp dụng hoặc dẫn bản sửa đổi.",
             ],
             legal_basis="; ".join(
                 f"{c.doc_number or c.title}: {c.status or c.summary}" for c in citations
             )
             or None,
             legal_citations=citations or None,
-            recommendation="\n".join(f"- {p}" for p in problems),
+            recommendation=(
+                "- Tra cứu lại từng số hiệu trong mục Căn cứ và cập nhật bản còn hiệu lực.\n"
+                "- Sửa ngày ban hành / tên văn bản cho khớp văn bản chính thức.\n"
+                "- Với văn bản hết hiệu lực một phần: chỉ nêu điều còn áp dụng hoặc dẫn bản sửa đổi."
+            ),
             confidence=0.8 if citations else 0.55,
         )
-    ]
+    ], basis

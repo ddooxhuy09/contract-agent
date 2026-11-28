@@ -52,8 +52,9 @@ class RawResponseLog(BaseCallbackHandler):
         meta = getattr(message, "response_metadata", None) or {}
         tool_calls = getattr(message, "tool_calls", None) or (getattr(message, "additional_kwargs", None) or {}).get("tool_calls")
         if tool_calls or meta.get("finish_reason") not in (None, "stop"):
-            logger.warning("LLM raw reply: tool_calls=%r finish_reason=%r content=%r",
-                           tool_calls, meta.get("finish_reason"), str(message.content)[:500])
+            logger.warning("LLM raw reply: tool_calls=%r finish_reason=%r usage=%r content=%r",
+                           tool_calls, meta.get("finish_reason"), meta.get("token_usage") or meta.get("usage_metadata"),
+                           str(message.content)[:500])
 
 
 def active_api_key() -> str:
