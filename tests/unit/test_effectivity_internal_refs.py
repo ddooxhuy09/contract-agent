@@ -88,6 +88,57 @@ def test_parse_point_and_clause_lists_share_tail():
     assert all(r.use_source_article for r in refs)
 
 
+def _full(text: str) -> set[tuple]:
+    return {
+        (r.article, r.clause, r.point, r.use_source_article, r.use_source_clause)
+        for r in parse_internal_refs(text)
+    }
+
+
+def test_parse_points_of_this_clause_and_bare_point_clause():
+    assert _full("tại điểm b khoản này trên cơ sở") == {(None, None, "b", True, True)}
+    assert {r.point for r in parse_internal_refs("điểm a, b và đ khoản này")} == {"a", "b", "dd"}
+    assert _full("theo điểm a khoản 1 (bản vẽ)") == {(None, 1, "a", True, False)}
+    assert {r.point for r in parse_internal_refs("điểm c và điểm d của Khoản này")} == {"c", "d"}
+
+
+def test_parse_comma_cua_semicolon_and_ranges():
+    assert _acp("điểm e, khoản 2, Điều 14 của Điều lệ này") == {(14, 2, "e")}
+    assert {r.clause for r in parse_internal_refs("khoản 3 và khoản 4 của điều này")} == {3, 4}
+    assert _acp("khoản 2; điểm đ, điểm e khoản 3 Điều 9.") == {
+        (9, 2, None),
+        (9, 3, "dd"),
+        (9, 3, "e"),
+    }
+    assert _acp("từ khoản 1 đến khoản 3 Điều 5") == {(5, 1, None), (5, 2, None), (5, 3, None)}
+    assert {r.point for r in parse_internal_refs("các điểm c đến điểm e khoản 2 Điều 7")} == {
+        "c",
+        "d",
+        "dd",
+        "e",
+    }
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "khoản 637 - Chi phí trực tiếp chung",  # account code, no Điều/điểm
+        "Khoản 1 đến Khoản 20 là đơn vị giúp Thống đốc",
+        "điểm a khoản 1 Mục II Thông tư số 02/2007",
+        "điểm a khoản 1 của Thông tư 01/2020/TT-BTC",
+        "khoản 2a vào sau khoản 2 của Điều 17",
+        "Tài khoản này chỉ mở ở Trụ sở chính",
+        "Sửa đổi, bổ sung một số điểm, khoản của Điều 31",
+    ],
+)
+def test_parse_bare_lists_not_internal(text):
+    assert parse_internal_refs(text) == []
+
+
+def test_parse_list_does_not_cross_lines():
+    assert _acp("a) theo khoản 2;\nb) điểm c khoản 3 Điều 5") == {(5, 3, "c")}
+
+
 def test_parse_ignores_article_heading_lines():
     text = (
         "Điều 4. Cơ sở vật chất, trang thiết bị thi đấu\n1. Cơ sở vật chất:\n"

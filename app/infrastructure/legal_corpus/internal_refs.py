@@ -70,6 +70,7 @@ _AMEND = r"(?:sửa\s+đổi|bổ\s+sung|bãi\s+bỏ|thay\s+thế|đính\s+chín
 _AMEND_AFTER = re.compile(rf"^\s*(?:được\s+|đã\s+được\s+)?{_AMEND}", re.IGNORECASE)
 _AMEND_BEFORE = re.compile(
     rf"(?:{_AMEND}\s*(?:,\s*{_AMEND}\s*)?(?:toàn\s+bộ\s+|một\s+số\s+|các\s+)?"
+    r"(?:(?:điểm|khoản|điều)\s*,?\s*)*(?:của\s+)?"
     r"|\bvào\s+(?:sau\s+|trước\s+|cuối\s+)?)$",
     re.IGNORECASE,
 )
@@ -79,19 +80,48 @@ _ROMAN_OR_INT = r"(?:XXVI|XXV|XXIV|XXIII|XXII|XXI|XX|XIX|XVIII|XVII|XVI|XV|XIV|X
 
 # Longest-first citation patterns (structural targets).
 # Lists share the trailing khoản/Điều: "điểm a và điểm b khoản 1 Điều 3",
-# "điểm a, b và c khoản 1 Điều 3", "khoản 1, khoản 2 và 3 Điều 3".
-_SEP = r"\s*(?:,|\bvà\b|\bhoặc\b)(?:\s*(?:và|hoặc)\b)?\s*"
+# "điểm a, b và c khoản 1 Điều 3", "khoản 1, khoản 2 và 3 Điều 3", "khoản 2; điểm đ
+# khoản 3 Điều này", "điểm a đến điểm d khoản 1", "điểm e, khoản 2, Điều 14",
+# "khoản 1 của Điều này". Without a trailing Điều the article is the source's own
+# ("điểm b khoản này", "điểm a khoản 1"); separators never cross a line.
+_SEP = r"[ \t]*(?:,|;|\bvà\b|\bhoặc\b)(?:[ \t]*(?:và|hoặc)\b)?[ \t]*"
+_RANGE = r"[ \t]+đến[ \t]+"
 _LETTER = rf"{_POINT_LETTER}(?![A-Za-zÀ-ỹđĐ])"
-_POINTS = rf"điểm\s*{_LETTER}(?:{_SEP}(?:điểm\s*)?{_LETTER})*"
-_CLAUSE_ITEM = rf"(?:{_POINTS}\s+)?khoản\s*\d+(?:{_SEP}\d+)*"
+_POINTS = rf"(?<![A-Za-zÀ-ỹđĐ])(?:các\s+)?điểm\s*{_LETTER}(?:(?:{_SEP}|{_RANGE})(?:điểm\s*)?{_LETTER})*"
+_CLAUSE_NUMS = rf"(?:\d+(?:(?:{_SEP}|{_RANGE})(?:khoản\s*)?\d+)*(?![\dA-Za-zÀ-ỹ])|này\b)"
+_CLAUSE_ITEM = rf"(?:{_POINTS},?\s+(?:của\s+)?)?(?<![A-Za-zÀ-ỹđĐ])(?<![Tt]ài\s)(?:các\s+)?khoản\s*{_CLAUSE_NUMS}"
 _PAT_CLAUSE_LIST_ART = re.compile(
-    rf"{_CLAUSE_ITEM}(?:{_SEP}{_CLAUSE_ITEM})*\s+điều\s+(\d+|này)",
+    rf"{_CLAUSE_ITEM}(?:{_SEP}{_CLAUSE_ITEM})*(?:,?\s+(?:của\s+)?điều\s+(\d+|này)\b)?",
     re.IGNORECASE,
 )
 _RE_CLAUSE_ITEM = re.compile(
-    rf"(?:({_POINTS})\s+)?khoản\s*(\d+(?:{_SEP}\d+)*)", re.IGNORECASE
+    rf"(?:({_POINTS}),?\s+(?:của\s+)?)?(?<![A-Za-zÀ-ỹđĐ])(?<![Tt]ài\s)(?:các\s+)?khoản\s*({_CLAUSE_NUMS})", re.IGNORECASE
 )
-_RE_LETTER = re.compile(rf"(?<=[\s,])({_LETTER})", re.IGNORECASE)
+_RE_LETTER_TOK = re.compile(r"(?<![A-Za-zÀ-ỹđĐ])(đến|[a-zđ])(?![A-Za-zÀ-ỹđĐ])", re.IGNORECASE)
+_LETTER_ORDER = "a b c d đ e g h i k l m n o p q r s t u v x y".split()
+# A bare "điểm a khoản 1" followed by these points into an appendix/other structure.
+_BARE_NOT_ARTICLE = re.compile(
+    r"^\s*(?:của\s+)?(?:Mục|mục|Phần|phần|Phụ\s+lục|phụ\s+lục|Chương|chương|Biểu|biểu)\b"
+)
+
+
+def _expand(tokens: list[str], order: list[str] | None = None) -> list[str]:
+    """``["1", "đến", "3", "5"]`` → ``["1", "2", "3", "5"]`` (letters use ``order``)."""
+    out: list[str] = []
+    i = 0
+    while i < len(tokens):
+        if tokens[i] == "đến" and out and i + 1 < len(tokens):
+            lo, hi = out[-1], tokens[i + 1]
+            if order is None:
+                out.extend(str(n) for n in range(int(lo) + 1, int(hi) + 1))
+            elif lo in order and hi in order:
+                out.extend(order[order.index(lo) + 1 : order.index(hi) + 1])
+            i += 2
+            continue
+        if tokens[i] != "đến":
+            out.append(tokens[i])
+        i += 1
+    return out
 # Article heading labels ("Điều 4." in "Điều 4. Tên điều", "## **Điều 5. …**") are not
 # citations; the title after the label is kept (it may cite "khoản 1 Điều 1 Thông tư này").
 _ARTICLE_HEADING = re.compile(
@@ -214,12 +244,26 @@ def parse_internal_refs(text: str) -> list[StructuralRef]:
             continue
         if _window_has_external(body, m.start(), m.end()):
             continue
-        art_tok = m.group(1).lower()
+        art_tok = (m.group(1) or "này").lower()
         art = None if art_tok == "này" else int(art_tok)
+        bare = m.group(1) is None
+        if bare and _BARE_NOT_ARTICLE.search(body[m.end() : m.end() + 40]):
+            continue
         for item in _RE_CLAUSE_ITEM.finditer(m.group(0)):
-            clauses = [int(x) for x in re.findall(r"\d+", item.group(2))]
+            nums = item.group(2).lower()
+            this_clause = nums == "này"
+            # Bare "khoản 2" (no Điều, no điểm) is too often money/accounts: skip.
+            if bare and not item.group(1) and not this_clause:
+                continue
+            clauses = [None] if this_clause else [
+                int(x) for x in _expand(re.findall(r"\d+|đến", nums))
+            ]
             # Points belong to the first khoản of their item.
-            letters = _RE_LETTER.findall(" " + item.group(1)) if item.group(1) else []
+            letters = (
+                _expand([t.lower() for t in _RE_LETTER_TOK.findall(item.group(1))], _LETTER_ORDER)
+                if item.group(1)
+                else []
+            )
             for i, clause in enumerate(clauses):
                 for pt in (letters if i == 0 and letters else [None]):
                     refs.append(
@@ -228,6 +272,7 @@ def parse_internal_refs(text: str) -> list[StructuralRef]:
                             clause=clause,
                             point=_point_token(pt) if pt else None,
                             use_source_article=art is None,
+                            use_source_clause=this_clause,
                         )
                     )
 
