@@ -4,7 +4,7 @@ import re
 from datetime import date, datetime
 
 # «15/07/2026», «15-07-2026», «15.07.2026», «15 tháng 07 năm 2026»
-_VN_DATE = re.compile(r"(?<!\d)(\d{1,2})\s*(?:/|-|\.|tháng)\s*(\d{1,2})\s*(?:/|-|\.|năm)\s*(\d{2,4})(?!\d)")
+_VN_DATE = re.compile(r"(?<!\d)(\d{1,2})\s*(?:/|-|\.|tháng)\s*(\d{1,2})\s*(?:/|-|\.|năm)\s*(\d{4}|\d{2})(?!\d)")
 
 
 def parse_vn_date(value: str | date | None) -> date | None:

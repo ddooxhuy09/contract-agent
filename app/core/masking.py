@@ -17,14 +17,15 @@ import re
 
 _UP = "A-ZĐÀÁẢÃẠĂẮẰẲẴẶÂẤẦẨẪẬÈÉẺẼẸÊẾỀỂỄỆÌÍỈĨỊÒÓỎÕỌÔỐỒỔỖỘƠỚỜỞỠỢÙÚỦŨỤƯỨỪỬỮỰỲÝỶỸỴ"
 _SEP = r"\s*(?:số)?\s*[:：]?\s*"
+_NAME_STOP = r"(?i:Ngày\s+sinh|Sinh\s+ngày|Giới\s+tính|Quốc\s+tịch|Chức\s+vụ|CCCD|CMND|Địa\s+chỉ)\b"
 
 # (token kind, pattern). Only the named group ``v`` is replaced, so labels stay readable.
 # Labelled patterns run before bare ones: a 10-digit tax code must not end up as a phone number.
 _PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("EMAIL", re.compile(r"(?P<v>[\w.+-]+@[\w-]+(?:\.[\w-]+)+)")),
     # Word boundaries around the label: "CÔNG TY" / "BÀN GIAO" contain ÔNG / BÀ.
-    ("HO_TEN", re.compile(rf"(?<!\w)(?:[Hh]ọ (?:và )?tên|HỌ (?:VÀ )?TÊN|Ông|Bà|ÔNG|BÀ)(?:\s*/\s*(?:Ông|Bà|ÔNG|BÀ))?(?!\w)\s*[:：]?\s*"
-                          rf"(?P<v>[{_UP}][\w]*(?:[ \t]+[{_UP}][\w]*){{1,5}})")),
+    ("HO_TEN", re.compile(rf"(?<!\w)(?:[Hh]ọ (?:và )?tên|HỌ (?:VÀ )?TÊN|Ông|Bà|ÔNG|BÀ|(?i:đại diện(?: theo pháp luật)?|người đại diện))(?:\s*/\s*(?:Ông|Bà|ÔNG|BÀ))?(?!\w)\s*[:：]?\s*"
+                          rf"(?:(?:Ông|Bà|ÔNG|BÀ)\s+)?(?P<v>[{_UP}][\w]*(?:[ \t]+(?!{_NAME_STOP})[{_UP}][\w]*){{1,5}})")),
     ("CCCD", re.compile(r"(?i:CCCD|CMND|CMTND|căn cước(?: công dân)?|chứng minh (?:nhân dân|thư)|số định danh(?: cá nhân)?)"
                         rf"{_SEP}(?P<v>\d{{12}}|\d{{9}})(?!\d)")),
     ("HO_CHIEU", re.compile(rf"(?i:hộ chiếu){_SEP}(?P<v>[A-Z]\d{{7,8}})\b")),

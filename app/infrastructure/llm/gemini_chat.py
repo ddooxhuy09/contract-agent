@@ -1,6 +1,7 @@
 from langchain_google_genai import ChatGoogleGenerativeAI
 
 from app.agents.llm_client import get_chat_model
+from app.core.masking import PiiVault
 
 
 def _model() -> ChatGoogleGenerativeAI:
@@ -10,8 +11,10 @@ def _model() -> ChatGoogleGenerativeAI:
 
 class GeminiChatModel:
     def complete(self, prompt: str) -> str:
-        return _model().invoke(prompt).content
+        vault = PiiVault()
+        return vault.unmask(_model().invoke(vault.mask(prompt)).content)
 
     async def acomplete(self, prompt: str) -> str:
-        result = await _model().ainvoke(prompt)
-        return result.content
+        vault = PiiVault()
+        result = await _model().ainvoke(vault.mask(prompt))
+        return vault.unmask(result.content)
