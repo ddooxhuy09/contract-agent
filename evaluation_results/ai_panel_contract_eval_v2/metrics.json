@@ -1,0 +1,42 @@
+{
+ "n_base_cases": 51,
+ "inter_room": {
+  "fleiss_kappa": 1.0,
+  "unanimous": 51,
+  "pairwise_kappa": {
+   "A-B": 1.0,
+   "A-C": 1.0,
+   "B-C": 1.0
+  }
+ },
+ "panel_vs_gold": {
+  "agree": 51,
+  "rate": 1.0,
+  "kappa": 1.0,
+  "panel_unclear": 0,
+  "rate_on_decided": 1.0,
+  "confusion_gold_to_panel": {
+   "compliant->compliant": 27,
+   "violation->violation": 24
+  }
+ },
+ "gold_article": {
+  "n": 48,
+  "cited_by_majority": 48
+ },
+ "by_source": {
+  "v2_base": {
+   "n": 3,
+   "agree": 3
+  },
+  "v2_new": {
+   "n": 24,
+   "agree": 24
+  },
+  "v2_old": {
+   "n": 24,
+   "agree": 24
+  }
+ },
+ "disagreements": []
+}

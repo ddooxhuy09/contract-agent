@@ -1,0 +1,76 @@
+{
+ "case_id": "DT-Va",
+ "slot": "7",
+ "slot_unchecked": false,
+ "unchecked_clauses": [],
+ "slot_flagged": true,
+ "other_clause_flags": [
+  "11",
+  "2",
+  "3",
+  "8",
+  "9"
+ ],
+ "risks": [
+  {
+   "clause_ref": "Điều 7",
+   "severity": "critical",
+   "title": "Bồi thường chi phí đào tạo cố định",
+   "finding_type": null,
+   "keys": [
+    "training_cost_flat"
+   ]
+  },
+  {
+   "clause_ref": "Điều 2",
+   "severity": "warning",
+   "title": "Quy định làm thêm giờ chưa rõ giới hạn thời gian",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 3",
+   "severity": "warning",
+   "title": "Điều khoản tiền lương chưa đáp ứng quy định về thang lương và chế độ nâng lương",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 8",
+   "severity": "critical",
+   "title": "Sai tham chiếu pháp lý về bồi thường tài sản",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 9",
+   "severity": "warning",
+   "title": "Thời hạn thanh toán tiền lương sau chấm dứt",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 11",
+   "severity": "warning",
+   "title": "Sai trình tự giải quyết tranh chấp lao động",
+   "finding_type": null,
+   "keys": []
+  }
+ ],
+ "coverage": {
+  "tong_so_dieu": 12,
+  "da_kiem": 12,
+  "chua_kiem": 0
+ },
+ "commit": "8df7e7a3d3748189685e25588293b091c755249b",
+ "llm": "groq/openai/gpt-oss-120b",
+ "flags": "off",
+ "settings": {
+  "llm_provider": "groq",
+  "groq_model": "openai/gpt-oss-120b",
+  "judge_finding_types": false,
+  "red_flag_llm_verify": false,
+  "red_flag_negation_check": false,
+  "legal_retrieval_mode": "vector"
+ }
+}

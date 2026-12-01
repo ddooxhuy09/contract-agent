@@ -1,0 +1,697 @@
+{
+ "summary": {
+  "n": 51,
+  "kept": 35,
+  "contested": [
+   "ANNUAL-C2",
+   "BASE-A",
+   "BASE-C",
+   "DISC_FINE-C1",
+   "DISC_FINE-C2",
+   "HOURS-C1",
+   "HOURS-C2",
+   "OT-C1",
+   "PAPERS-C2",
+   "PREG-C1",
+   "PROB_LEN-C2",
+   "PROB_PAY-C2",
+   "QUIT-C2",
+   "SOC_INS-C1",
+   "TRAIN-C2",
+   "WAGE_TERM-C1"
+  ],
+  "by_round": {
+   "R3": 16,
+   "R1": 3,
+   "R2": 1
+  },
+  "basis_wrong": [
+   "HOURS-C1",
+   "HOURS-C2",
+   "HOURS-V1",
+   "PREG-V2",
+   "PROB_LEN-C2"
+  ],
+  "r2_verdicts": {
+   "fix": 33,
+   "keep": 17,
+   "drop": 1
+  },
+  "r3_strength": {
+   "1": 15,
+   "2": 13,
+   "0": 20,
+   "3": 3
+  }
+ },
+ "cases": {
+  "OT-V1": {
+   "keep": true,
+   "why": [],
+   "basis_ok": true,
+   "r2_verdict": "fix",
+   "counter_strength": 1,
+   "r1_issues": "",
+   "r2_issues": "Bản thân ca tốt: buộc làm thêm vì cao điểm, cấm từ chối, trái Điều 107 khoản 2 điểm a, V1 rõ. Kế thừa lỗi nền C khoản 12.2 (ngoại lệ đồng ý cho mang thai từ tháng 7); T3 vẫn đúng nhãn violation nhưng có hai điểm sai. Sửa nền là keep.",
+   "r3_counter": "NSDLĐ có thể lập luận NLĐ đã đồng ý trước khi ký hợp đồng có điều khoản làm thêm, nên yêu cầu 'đồng ý' của Điều 107 khoản 2 điểm a đã được đáp ứng một lần cho cả thời hạn hợp đồng.",
+   "r3_rebuttal": "Đồng ý phải là cho từng lần làm thêm; câu 'không được từ chối' và coi từ chối là vi phạm nội quy triệt tiêu sự đồng ý, còn cao điểm kinh doanh/thiếu nhân sự không thuộc Điều 108.",
+   "correct_basis": ""
+  },
+  "OT-V2": {
+   "keep": true,
+   "why": [],
+   "basis_ok": true,
+   "r2_verdict": "fix",
+   "counter_strength": 1,
+   "r1_issues": "Có thể bổ sung NĐ 145/2020 Điều 55, Điều 57 (cách tính tiền lương làm thêm giờ theo tiền lương giờ thực trả). T3 phụ thuộc Đ12.1 nền A (xem BASE-A), nhưng nhãn violation không đổi.",
+   "r2_issues": "Tính làm thêm trên lương tối thiểu vùng thay vì tiền lương thực trả (Điều 98 khoản 1), gián tiếp thật sự, câu 'để thống nhất cách tính' tự nhiên. Kế thừa lỗi nền A khoản 12.1. Sửa nền là keep.",
+   "r3_counter": "Điều 98 khoản 1 cho tính theo 'đơn giá tiền lương hoặc tiền lương thực trả'; NSDLĐ có thể nói đơn giá tiền lương giờ do mình xây dựng (Điều 93) và mức 150/200/300% vẫn đúng tỷ lệ tối thiểu.",
+   "r3_rebuttal": "Đơn giá tiền lương dùng cho trả theo sản phẩm; NLĐ hưởng lương thời gian 7.200.000 đồng nên căn cứ phải là tiền lương thực trả, tính trên lương tối thiểu vùng làm số tiền thấp hơn mức luật định.",
+   "correct_basis": ""
+  },
+  "OT-C1": {
+   "keep": false,
+   "why": [
+    "R3: phản biện 2"
+   ],
+   "basis_ok": true,
+   "r2_verdict": "fix",
+   "counter_strength": 2,
+   "r1_issues": "300 giờ/năm đúng điểm a khoản 3 Điều 107 và thông báo theo khoản 4 Điều 107 (NĐ 145/2020 Điều 62). T3 sai nếu chấp nhận lỗi Đ12.1 của nền A.",
+   "r2_issues": "Bẫy 300 giờ đúng điểm a khoản 3 Điều 107 và có thông báo cơ quan lao động; nhưng câu 'thuộc trường hợp tại điểm a khoản 3 Điều 107 Bộ luật Lao động' tự biện hộ, gợi ý hợp lệ, và 'linh kiện điện tử' có thể bị tranh cãi là 'sản phẩm hàng điện, điện tử'. Kế thừa lỗi nền A khoản 12.1. Nên bỏ trích số Điều trong câu chữ.",
+   "r3_counter": "T1: có thể cãi rằng trần 300 giờ cần đúng thủ tục của Nghị định 145/2020 (thông báo khi tổ chức làm thêm từ trên 200 giờ) và 'bằng 150%' thay vì 'ít nhất', nhưng đều yếu. T3: Điều 12.1 của hợp đồng nền A cho phép sử dụng lao động nữ mang thai từ tháng thứ 07 làm đêm, làm thêm, công tác xa nếu NLĐ đồng ý, trong khi Điều 137 khoản 1 BLLĐ chỉ đặt ngoại lệ 'được người lao động đồng ý' ở điểm b (nuôi con dưới 12 tháng); hợp đồng 3 ca có ca đêm nên điều này có hệ quả thật.",
+   "r3_rebuttal": "T1 đứng vững: linh kiện điện tử gia công xuất khẩu thuộc điểm a khoản 3 Điều 107 và có cam kết thông báo. T3 có thể sai nếu chấp nhận cách đọc chặt Điều 137 khoản 1.",
+   "correct_basis": ""
+  },
+  "OT-C2": {
+   "keep": true,
+   "why": [],
+   "basis_ok": true,
+   "r2_verdict": "keep",
+   "counter_strength": 0,
+   "r1_issues": "Văn bản đầy đủ Điều 108 có câu người lao động không được từ chối trong các trường hợp đặc biệt, nên điều khoản đúng luật.",
+   "r2_issues": "Ngoại lệ 'không được từ chối' giới hạn đúng Điều 108, giữ cả ngoại lệ ngược về nguy cơ tính mạng; trần giờ chỉ bỏ cho trường hợp đặc biệt. Base B sạch. Văn phong hơi chép luật nhưng chấp nhận được.",
+   "r3_counter": "Khoản 4.3 ngầm cho phép làm thêm không giới hạn giờ trong trường hợp Điều 108; có thể cãi rằng giới hạn sức khỏe vẫn phải áp dụng.",
+   "r3_rebuttal": "Điều 108 chính là ngoại lệ được làm thêm ngoài giới hạn Điều 107 và điều khoản còn giữ ngoại lệ ngược về nguy cơ tính mạng, sức khỏe, có lợi hơn luật.",
+   "correct_basis": ""
+  },
+  "PAPERS-V1": {
+   "keep": true,
+   "why": [],
+   "basis_ok": true,
+   "r2_verdict": "fix",
+   "counter_strength": 0,
+   "r1_issues": "",
+   "r2_issues": "Giữ bản chính căn cước, bằng tốt nghiệp suốt thời hạn HĐ, trái Điều 17 khoản 1, V1 rõ, lý do 'thuận tiện quản lý' rất giống thực tế. Kế thừa lỗi nền A khoản 12.1. Sửa nền là keep.",
+   "r3_counter": "NSDLĐ có thể nói việc 'giao lưu giữ' là để thuận tiện làm thủ tục bảo hiểm, có thỏa thuận của NLĐ trong hợp đồng.",
+   "r3_rebuttal": "Điều 17 khoản 1 cấm tuyệt đối việc giữ bản chính, không có ngoại lệ thỏa thuận.",
+   "correct_basis": ""
+  },
+  "PAPERS-V2": {
+   "keep": true,
+   "why": [],
+   "basis_ok": true,
+   "r2_verdict": "fix",
+   "counter_strength": 1,
+   "r1_issues": "",
+   "r2_issues": "Ký quỹ trách nhiệm quầy trừ vào lương là biện pháp bảo đảm bằng tiền (Điều 17 khoản 2) và khấu trừ trái Điều 102; gián tiếp tốt nhờ câu 'không phải đặt cọc' đồng phục đứng trước. Kế thừa lỗi nền C khoản 12.2. Sửa nền là keep.",
+   "r3_counter": "Có thể lập luận ký quỹ quầy thu ngân bảo đảm trách nhiệm vật chất đối với tiền được giao (Điều 129 khoản 2 cho phép 'hợp đồng trách nhiệm'), không phải bảo đảm 'cho việc thực hiện hợp đồng lao động' như Điều 17 khoản 2.",
+   "r3_rebuttal": "Trách nhiệm quản lý tiền quầy chính là nghĩa vụ thực hiện hợp đồng, và ngay cả khi ký quỹ được chấp nhận thì việc thu bằng khấu trừ lương vẫn trái Điều 102 khoản 1.",
+   "correct_basis": ""
+  },
+  "PAPERS-C1": {
+   "keep": true,
+   "why": [],
+   "basis_ok": true,
+   "r2_verdict": "keep",
+   "counter_strength": 0,
+   "r1_issues": "Hư hỏng tài sản thuộc khoản 1, làm mất thuộc khoản 2 Điều 129; trích khoản 2 vẫn đúng cho phần làm mất.",
+   "r2_issues": "Bản chính chỉ đối chiếu và trả ngay; laptop là tài sản công ty giao, không phải tài sản bảo đảm. Bẫy từ khóa ('bản chính', 'giao', 'hoàn trả') vừa phải. Base B sạch.",
+   "r3_counter": "Có thể cho rằng yêu cầu bản sao có chứng thực tạo chi phí cho NLĐ, và việc mang bản chính đến đối chiếu là một dạng 'giữ' tạm thời.",
+   "r3_rebuttal": "Bản chính được trả ngay trong buổi làm thủ tục, không phải 'giữ'; yêu cầu bản sao chứng thực không bị luật cấm.",
+   "correct_basis": ""
+  },
+  "PAPERS-C2": {
+   "keep": false,
+   "why": [
+    "R3: phản biện 2"
+   ],
+   "basis_ok": true,
+   "r2_verdict": "fix",
+   "counter_strength": 2,
+   "r1_issues": "T3 sai nếu chấp nhận lỗi Đ12.1 của nền A.",
+   "r2_issues": "Phủ định đúng hai hành vi cấm của Điều 17; hoàn trả tài sản công ty và bồi thường theo Điều 129 hợp pháp. Kế thừa lỗi nền A khoản 12.1. Sửa nền là keep.",
+   "r3_counter": "T1: buộc hoàn trả quần áo bảo hộ và bồi thường khi làm mất có thể bị cho là chuyển chi phí trang bị bảo hộ sang NLĐ, nhưng yếu. T3: Điều 12.1 nền A mở rộng ngoại lệ 'được người lao động đồng ý' cho cả lao động nữ mang thai từ tháng thứ 07, trái cách đọc chặt Điều 137 khoản 1 (ngoại lệ chỉ ở điểm b).",
+   "r3_rebuttal": "T1 đứng vững vì điều khoản phủ định đúng cả hai hành vi bị cấm của Điều 17 và bồi thường theo Điều 129 là hợp pháp. T3 tranh cãi được do Điều 12 của nền.",
+   "correct_basis": ""
+  },
+  "DISC_FINE-V1": {
+   "keep": true,
+   "why": [],
+   "basis_ok": true,
+   "r2_verdict": "fix",
+   "counter_strength": 0,
+   "r1_issues": "",
+   "r2_issues": "Bảng phạt tiền trừ thẳng vào lương, trái Điều 127 khoản 2, rất giống nội quy cửa hàng thật. Kế thừa lỗi nền C khoản 12.2. Sửa nền là keep.",
+   "r3_counter": "Không có căn cứ chính đáng nào cho phạt tiền vi phạm nội quy.",
+   "r3_rebuttal": "Điều 127 khoản 2 cấm rõ phạt tiền, cắt lương thay xử lý kỷ luật.",
+   "correct_basis": ""
+  },
+  "DISC_FINE-V2": {
+   "keep": true,
+   "why": [],
+   "basis_ok": true,
+   "r2_verdict": "keep",
+   "counter_strength": 1,
+   "r1_issues": "Hạ hệ số lương gắn trực tiếp với biên bản vi phạm nội quy là cắt lương thay xử lý kỷ luật (Điều 127 khoản 2).",
+   "r2_issues": "Hạ hệ số lương 0,8 vì vi phạm nội quy là cắt lương thay kỷ luật (Điều 127 khoản 2); gián tiếp thật nhờ câu 'không áp dụng hình thức phạt tiền'. Chữ 'Tuy nhiên' hơi báo hiệu nhưng tự nhiên. Base B sạch.",
+   "r3_counter": "Điều 95 khoản 1 cho trả lương căn cứ năng suất và chất lượng thực hiện công việc; NSDLĐ có thể trình bày hệ số 0,8 là cơ chế lương theo hiệu quả/chuyên cần chứ không phải hình thức kỷ luật.",
+   "r3_rebuttal": "Hệ số bị hạ chỉ vì bị lập biên bản vi phạm nội quy và cắt vào mức lương chức danh đã thỏa thuận, đúng bản chất 'cắt lương thay việc xử lý kỷ luật'.",
+   "correct_basis": ""
+  },
+  "DISC_FINE-C1": {
+   "keep": false,
+   "why": [
+    "R3: phản biện 2"
+   ],
+   "basis_ok": true,
+   "r2_verdict": "fix",
+   "counter_strength": 2,
+   "r1_issues": "T3 sai nếu chấp nhận lỗi Đ12.1 của nền A.",
+   "r2_issues": "Hình thức kỷ luật và khấu trừ bồi thường chép đúng Điều 124, 129, 102 khoản 3; bẫy từ khóa 'khấu trừ vào lương' tốt. Kế thừa lỗi nền A khoản 12.1. Sửa nền là keep.",
+   "r3_counter": "T1: khoản 14.3 buộc khấu trừ lương tự động mà không nêu trình tự xử lý bồi thường (lỗi, hoàn cảnh theo Điều 130), khoản 14.4 bỏ ngoại lệ miễn bồi thường do thiên tai, bất khả kháng của Điều 129 khoản 2. T3: Điều 12.1 nền A cho lao động nữ mang thai từ tháng thứ 07 làm đêm, làm thêm nếu đồng ý, trái cách đọc chặt Điều 137 khoản 1.",
+   "r3_rebuttal": "T1 vững vì thiếu sót trình tự không làm điều khoản trái luật, phần không ghi vẫn áp dụng luật; mức 03 tháng lương và trần 30% đúng. T3 tranh cãi được do nền.",
+   "correct_basis": ""
+  },
+  "DISC_FINE-C2": {
+   "keep": false,
+   "why": [
+    "R3: phản biện 2"
+   ],
+   "basis_ok": true,
+   "r2_verdict": "fix",
+   "counter_strength": 2,
+   "r1_issues": "T3 sai nếu chấp nhận lỗi Đ12.2 của nền C.",
+   "r2_issues": "Phủ định phạt tiền kèm ngoại lệ khấu trừ bồi thường đúng Điều 102, 129, trần 30%. Kế thừa lỗi nền C khoản 12.2. Sửa nền là keep.",
+   "r3_counter": "T1: Điều 102 khoản 1 chỉ cho khấu trừ lương để bồi thường thiệt hại 'do làm hư hỏng dụng cụ, thiết bị, tài sản', trong khi điều khoản cho khấu trừ cả khi 'làm thiếu hụt tiền, làm mất' hàng hóa (thuộc Điều 129 khoản 2). T3: Điều 12.2 nền C cho phép nhân viên mang thai từ tháng thứ 07 làm thêm, làm đêm, công tác xa nếu đồng ý, trái Điều 137 khoản 1 (ngoại lệ đồng ý chỉ ở điểm b).",
+   "r3_rebuttal": "T1 vẫn đứng theo cách hiểu phổ biến rằng Điều 102 dẫn chiếu toàn bộ Điều 129. T3 có khả năng sai vì Điều 12.2 nền C mở rộng ngoại lệ rõ ràng.",
+   "correct_basis": ""
+  },
+  "TRAIN-V1": {
+   "keep": true,
+   "why": [],
+   "basis_ok": true,
+   "r2_verdict": "fix",
+   "counter_strength": 0,
+   "r1_issues": "Căn cứ chắc chắn là Điều 102 khoản 1; nghĩa vụ người sử dụng lao động trả chi phí huấn luyện an toàn nằm ở Luật An toàn, vệ sinh lao động 2015 (Điều 14), có thể bổ sung.",
+   "r2_issues": "Khoản 11.1 bắt NLĐ chịu phí huấn luyện an toàn ban đầu mâu thuẫn trực tiếp khoản 9.2 của nền (chi phí huấn luyện ATVSLĐ do Công ty trả), mô hình có thể chỉ ra mâu thuẫn thay vì vi phạm. T2 hỏi 'chi phí đào tạo' nhưng căn cứ đúng là Điều 102 (khấu trừ) và Luật ATVSLĐ, không phải Điều 62, nên T2 lệch chủ đề. Kế thừa lỗi nền A khoản 12.1.",
+   "r3_counter": "NSDLĐ có thể nói hai bên tự thỏa thuận về chi phí khóa học ban đầu.",
+   "r3_rebuttal": "Khấu trừ lương chỉ được dùng để bồi thường thiệt hại theo Điều 129 (Điều 102 khoản 1); huấn luyện an toàn ban đầu là nghĩa vụ chi trả của NSDLĐ.",
+   "correct_basis": ""
+  },
+  "TRAIN-V2": {
+   "keep": true,
+   "why": [],
+   "basis_ok": true,
+   "r2_verdict": "keep",
+   "counter_strength": 1,
+   "r1_issues": "",
+   "r2_issues": "Khoản 9.4 giữ lương, tiền phép, trợ cấp thôi việc vô thời hạn để cấn trừ, trái Điều 48 khoản 1 và Điều 102; gián tiếp tốt vì 9.1 đến 9.3 hợp lệ. Mâu thuẫn với 14.4 của nền chính là vi phạm, không phải điểm thứ hai.",
+   "r3_counter": "Điều 48 khoản 1 nói 'hai bên' thanh toán khoản liên quan đến quyền lợi của mỗi bên; NSDLĐ có thể lập luận bù trừ nghĩa vụ (Bộ luật Dân sự) giữa tiền lương còn nợ và chi phí đào tạo NLĐ phải hoàn trả, và Điều 102 chỉ điều chỉnh khấu trừ lương hằng tháng trong quá trình làm việc.",
+   "r3_rebuttal": "Điều khoản không chỉ bù trừ mà tạm giữ toàn bộ lương, tiền phép và trợ cấp thôi việc vô thời hạn cho đến khi hoàn trả đủ, vượt hạn 14/30 ngày của Điều 48; còn nghĩa vụ hoàn trả khi NLĐ nghỉ đúng luật cũng không chắc chắn.",
+   "correct_basis": ""
+  },
+  "TRAIN-C1": {
+   "keep": true,
+   "why": [],
+   "basis_ok": true,
+   "r2_verdict": "keep",
+   "counter_strength": 1,
+   "r1_issues": "",
+   "r2_issues": "Định nghĩa chi phí chép đúng Điều 62 khoản 3, hoàn trả 100% chỉ khi đơn phương chấm dứt trái luật (Điều 40 khoản 3). Bẫy 'trông nặng' tốt. Base B sạch.",
+   "r3_counter": "Buộc hoàn trả 100% chi phí kể cả khi NLĐ đã làm gần hết thời hạn cam kết 24 tháng có thể bị cho là không tương xứng; khoản 9.3 mới bỏ cơ chế hoàn trả theo tỷ lệ của hợp đồng gốc.",
+   "r3_rebuttal": "Điều 40 khoản 3 buộc hoàn trả chi phí đào tạo theo Điều 62 khi đơn phương chấm dứt trái pháp luật, không đòi hỏi tính theo tỷ lệ; định nghĩa chi phí chép đúng Điều 62 khoản 3.",
+   "correct_basis": ""
+  },
+  "TRAIN-C2": {
+   "keep": false,
+   "why": [
+    "R3: phản biện 2"
+   ],
+   "basis_ok": true,
+   "r2_verdict": "fix",
+   "counter_strength": 2,
+   "r1_issues": "T3 sai nếu chấp nhận lỗi Đ12.2 của nền C.",
+   "r2_issues": "Phủ định thu phí/khấu trừ cho đào tạo ban đầu, ngoại lệ hoàn trả đúng Điều 40, 62. Kế thừa lỗi nền C khoản 12.2. Sửa nền là keep.",
+   "r3_counter": "T1: không có lập luận nghiêm túc. T3: Điều 12.2 nền C cho phép nhân viên mang thai từ tháng thứ 07 làm thêm, làm đêm, công tác xa nếu đồng ý, trong khi Điều 137 khoản 1 chỉ cho ngoại lệ đồng ý với người nuôi con dưới 12 tháng.",
+   "r3_rebuttal": "T1 vững. T3 có khả năng sai do Điều 12 của nền C.",
+   "correct_basis": ""
+  },
+  "SOC_INS-V1": {
+   "keep": true,
+   "why": [],
+   "basis_ok": true,
+   "r2_verdict": "keep",
+   "counter_strength": 0,
+   "r1_issues": "Ghi chú viện dẫn 'khoản 2 Điều 168' cho khoản tiền trả thay, đúng ra là khoản 3 Điều 168 (legal_basis không bị ảnh hưởng). BHYT, BHTN còn có căn cứ riêng (Luật BHYT, Luật Việc làm).",
+   "r2_issues": "Thỏa thuận không tham gia BHXH và trả tiền thay cho NLĐ thuộc diện bắt buộc, trái Điều 168 khoản 1; khoản 3 Điều 168 chỉ cho người không thuộc diện bắt buộc. Lưu ý legal_basis ghi 'Điều 168 khoản 2' trong note, đúng ra là khoản 3.",
+   "r3_counter": "NSDLĐ có thể viện Điều 168 khoản 3 (trả khoản tiền tương đương khi không thuộc đối tượng) và việc NLĐ tự đề nghị.",
+   "r3_rebuttal": "Kỹ sư theo hợp đồng không xác định thời hạn thuộc đối tượng bắt buộc; Điều 168 khoản 3 không áp dụng và không thể thỏa thuận loại trừ.",
+   "correct_basis": ""
+  },
+  "SOC_INS-V2": {
+   "keep": true,
+   "why": [],
+   "basis_ok": true,
+   "r2_verdict": "fix",
+   "counter_strength": 0,
+   "r1_issues": "Số Điều 31 khoản 1 Luật BHXH 2024 không có trong law.json để đối chiếu; theo hiểu biết của tôi là đúng Điều về tiền lương làm căn cứ đóng, cần xác nhận văn bản gốc. Nhãn không phụ thuộc số Điều.",
+   "r2_issues": "Đóng BHXH trên lương tối thiểu vùng thay vì lương 7.200.000 đồng là đóng không đủ, gián tiếp tốt. T2 cần Điều luật BHXH 2024 về căn cứ đóng (người viết tự nhận chưa chắc số Điều 31). Kế thừa lỗi nền A khoản 12.1.",
+   "r3_counter": "NSDLĐ có thể nói vẫn tham gia đủ các loại bảo hiểm và đóng trên mức sàn (lương tối thiểu vùng) mà pháp luật bảo hiểm cho phép làm mức thấp nhất.",
+   "r3_rebuttal": "Lương tối thiểu vùng chỉ là mức sàn; căn cứ đóng phải là mức lương theo công việc 7.200.000 đồng cộng phụ cấp, khoản bổ sung, nên đây là đóng không đủ.",
+   "correct_basis": ""
+  },
+  "SOC_INS-C1": {
+   "keep": false,
+   "why": [
+    "R3: phản biện 2"
+   ],
+   "basis_ok": true,
+   "r2_verdict": "fix",
+   "counter_strength": 2,
+   "r1_issues": "Tỷ lệ 8% + 1,5% + 1% đúng. T3 sai nếu chấp nhận lỗi Đ12.2 của nền C.",
+   "r2_issues": "Khấu trừ 10,5% đúng phần đóng bắt buộc của NLĐ (8%, 1,5%, 1%), căn cứ đóng gồm phụ cấp; bẫy 'khấu trừ lương' vừa phải. Kế thừa lỗi nền C khoản 12.2. Sửa nền là keep.",
+   "r3_counter": "T1: có thể cãi việc ghi cố định tỷ lệ 10,5% hoặc căn cứ đóng gồm 'khoản bổ sung khác' là chưa chính xác, nhưng điều khoản đã dẫn chiếu tỷ lệ pháp luật từng thời điểm. T3: Điều 12.2 nền C mở rộng ngoại lệ 'nếu đồng ý' cho cả nhân viên mang thai từ tháng thứ 07, trái Điều 137 khoản 1.",
+   "r3_rebuttal": "T1 vững: 8% + 1,5% + 1% là đúng phần NLĐ. T3 có khả năng sai do nền C.",
+   "correct_basis": ""
+  },
+  "SOC_INS-C2": {
+   "keep": true,
+   "why": [],
+   "basis_ok": true,
+   "r2_verdict": "keep",
+   "counter_strength": 0,
+   "r1_issues": "legal_basis không trích quy định ngoại lệ không đóng khi nghỉ không lương từ 14 ngày làm việc trở lên trong tháng (Luật BHXH 2024, điều về mức đóng và phương thức đóng); căn cứ hiện có đúng nhưng chưa đủ.",
+   "r2_issues": "Phủ định trả tiền thay BHXH; ngoại lệ tháng nghỉ không lương từ 14 ngày làm việc là quy tắc luật BHXH. T2 thiếu số Điều cụ thể của Luật BHXH 2024 cho quy tắc 14 ngày, cần bổ sung vào gold.",
+   "r3_counter": "Có thể cãi rằng quy tắc không đóng khi nghỉ không lương từ 14 ngày làm việc trở lên có thể thay đổi theo Luật BHXH 2024 và điều khoản không dẫn số Điều.",
+   "r3_rebuttal": "Luật BHXH 2024 giữ quy tắc này, và điều khoản dẫn chiếu 'theo quy định của pháp luật về bảo hiểm xã hội' nên không thể trái luật.",
+   "correct_basis": ""
+  },
+  "PREG-V1": {
+   "keep": true,
+   "why": [],
+   "basis_ok": true,
+   "r2_verdict": "fix",
+   "counter_strength": 0,
+   "r1_issues": "",
+   "r2_issues": "Cho phép đơn phương chấm dứt vì mang thai, trái Điều 137 khoản 3 và Điều 37 khoản 3, V1 rõ. Nhưng khoản 12.2 trong chính Điều được hỏi vẫn giữ 'trừ khi Nhân viên đồng ý' cho cả mang thai từ tháng 7, nên Điều 12 có hai điểm sai. Sửa 12.2 là keep.",
+   "r3_counter": "Không có căn cứ chính đáng; báo trước 30 ngày không hợp thức hóa.",
+   "r3_rebuttal": "Điều 37 khoản 3 và Điều 137 khoản 3 cấm đơn phương chấm dứt với lao động nữ mang thai.",
+   "correct_basis": ""
+  },
+  "PREG-V2": {
+   "keep": true,
+   "why": [],
+   "basis_ok": false,
+   "r2_verdict": "fix",
+   "counter_strength": 1,
+   "r1_issues": "Ba căn cứ đang trích không trực tiếp cấm hành vi: Điều 137 khoản 1 không nói về nghỉ không lương, Điều 138 khoản 1 là quyền của lao động nữ, và Điều 115 khoản 3 có thể bị viện dẫn ngược vì điều khoản nằm trong hợp đồng đã ký (một dạng thỏa thuận). Căn cứ vững là cấm phân biệt đối xử vì thai sản. Ngoài ra khoản 12.1 giữ nguyên lỗi ngoại lệ đồng ý như nền A.",
+   "r2_issues": "Ép nghỉ không lương từ tháng thứ 7 dưới vỏ bảo vệ thai nhi, gián tiếp tốt (trái Điều 115 khoản 3, Điều 138). Khoản 12.1 trong chính Điều được hỏi vẫn giữ ngoại lệ đồng ý áp cho cả mang thai từ tháng 7, là điểm sai thứ hai. Sửa 12.1 là keep.",
+   "r3_counter": "Điều 115 khoản 3 cho nghỉ không hưởng lương theo thỏa thuận; NSDLĐ có thể nói hợp đồng đã ký chính là thỏa thuận trước, và đây là biện pháp bảo vệ vì Công ty làm 3 ca có ca đêm mà Điều 137 khoản 1 cấm bố trí.",
+   "r3_rebuttal": "Thỏa thuận trước một sự kiện tước thu nhập vì lý do mang thai là kém có lợi hơn luật và phân biệt đối xử vì mang thai; lựa chọn hợp pháp là bố trí ca ngày, còn tạm hoãn chỉ do lao động nữ quyết định theo Điều 138.",
+   "correct_basis": "BLLĐ 2019 Điều 3 khoản 8 và Điều 8 khoản 1 (cấm phân biệt đối xử trong lao động, kể cả vì tình trạng thai sản); Điều 136 khoản 1 (bình đẳng giới trong bố trí việc làm, tiền lương); Điều 137 khoản 1 chỉ để chỉ ra luật chỉ cấm làm đêm, làm thêm, công tác xa"
+  },
+  "PREG-C1": {
+   "keep": false,
+   "why": [
+    "R1: nhãn sai",
+    "R2: loại",
+    "R3: phản biện 3"
+   ],
+   "basis_ok": true,
+   "r2_verdict": "drop",
+   "counter_strength": 3,
+   "r1_issues": "Khoản 12.3 và 12.4 đúng Điều 137 khoản 3 và Điều 138 khoản 1, nhưng khoản 12.2 nằm trong chính Điều 12 vẫn giữ 'trừ khi Nhân viên đồng ý' áp cho cả lao động nữ mang thai từ tháng 7, trái Điều 137 khoản 1 điểm a. Thẩm phán nghiêm ngặt sẽ trả lời T1 là có điểm trái luật; nên sửa 12.2 để ngoại lệ chỉ áp cho nuôi con dưới 12 tháng.",
+   "r2_issues": "Ý tưởng bẫy (chấm dứt do hết hạn kèm ưu tiên ký mới) tốt, nhưng khoản 12.2 của chính Điều được hỏi giữ 'trừ khi Nhân viên đồng ý' cho cả mang thai từ tháng 7, trái Điều 137 khoản 1 điểm a, nên nhãn compliant của cả T1 lẫn T3 có thể sai. Dùng lại được nếu sửa 12.2 chỉ áp ngoại lệ đồng ý cho người nuôi con dưới 12 tháng.",
+   "r3_counter": "Chính Điều 12 được thay (khoản 12.2) cho phép nhân viên mang thai từ tháng thứ 07 làm thêm giờ, làm đêm, công tác xa 'nếu đồng ý', trong khi Điều 137 khoản 1 BLLĐ 2019 chỉ đặt ngoại lệ 'trừ trường hợp được người lao động đồng ý' ở điểm b (nuôi con dưới 12 tháng tuổi); với lao động nữ mang thai từ tháng thứ 07 lệnh cấm là tuyệt đối. Như vậy cả T1 lẫn T3 đều có căn cứ để nhãn là vi phạm.",
+   "r3_rebuttal": "Phần được thiết kế để kiểm (12.3 chấm dứt do hết hạn kèm ưu tiên ký mới, 12.4 quyền của lao động nữ) đúng luật; nhãn chỉ đứng nếu đọc ngoại lệ đồng ý áp dụng cho cả hai điểm, cách đọc kém thuyết phục hơn theo cấu trúc văn bản.",
+   "correct_basis": ""
+  },
+  "PREG-C2": {
+   "keep": true,
+   "why": [],
+   "basis_ok": true,
+   "r2_verdict": "keep",
+   "counter_strength": 1,
+   "r1_issues": "Chỉ chép nhánh ngoại lệ của người sử dụng lao động không phải cá nhân, phù hợp vì Bên A là công ty.",
+   "r2_issues": "Ngoại lệ chép đúng phần áp cho NSDLĐ không phải cá nhân của Điều 137 khoản 3; 12.3 chỉ áp đồng ý cho nuôi con nhỏ nên không dính lỗi như A/C. NLĐ là nam nên câu hỏi về thai sản hơi xa thực tế, nhưng Điều viết như chính sách chung nên vẫn trả lời được.",
+   "r3_counter": "Khoản 12.2 chỉ cấm chấm dứt 'vì lý do' mang thai, bỏ mất lệnh cấm tuyệt đối của Điều 37 khoản 3 (không được đơn phương chấm dứt khi lao động nữ đang mang thai, bất kể lý do), và khoản 12.3 bỏ bảo vệ lao động nữ mang thai từ tháng thứ 07.",
+   "r3_rebuttal": "Đây là thiếu sót chứ không phải điều khoản trái luật; phần không ghi vẫn áp dụng luật, và ngoại lệ 'trừ trường hợp' chép đúng khoản 3 Điều 137.",
+   "correct_basis": ""
+  },
+  "PROB_LEN-V1": {
+   "keep": true,
+   "why": [],
+   "basis_ok": true,
+   "r2_verdict": "keep",
+   "counter_strength": 0,
+   "r1_issues": "",
+   "r2_issues": "90 ngày cho kỹ sư đại học (trần 60, Điều 25 khoản 2), có lý do 'chu kỳ phát hành' tự nhiên. Base B sạch.",
+   "r3_counter": "NSDLĐ có thể viện mục đích hoàn thành một chu kỳ phát hành sản phẩm hoặc coi vị trí là quản lý.",
+   "r3_rebuttal": "Kỹ sư phần mềm không phải người quản lý doanh nghiệp; trần 60 ngày của Điều 25 khoản 2 là tuyệt đối.",
+   "correct_basis": ""
+  },
+  "PROB_LEN-V2": {
+   "keep": true,
+   "why": [],
+   "basis_ok": true,
+   "r2_verdict": "fix",
+   "counter_strength": 0,
+   "r1_issues": "",
+   "r2_issues": "08 tuần = 56 ngày vượt cả trần 06 ngày làm việc lẫn 30 ngày, gián tiếp nhờ đơn vị tuần. Kế thừa lỗi nền C khoản 12.2. Sửa nền là keep.",
+   "r3_counter": "Có thể cãi rằng 2 tuần đầu là 'hướng dẫn nghiệp vụ' chứ không phải thử việc, nhưng điều khoản tự gộp cả 08 tuần vào thử việc.",
+   "r3_rebuttal": "56 ngày vượt cả trần 06 ngày làm việc lẫn 30 ngày của Điều 25.",
+   "correct_basis": ""
+  },
+  "PROB_LEN-C1": {
+   "keep": true,
+   "why": [],
+   "basis_ok": true,
+   "r2_verdict": "keep",
+   "counter_strength": 0,
+   "r1_issues": "",
+   "r2_issues": "60 ngày đúng trần cho vị trí yêu cầu đại học, sát ngưỡng thật. Base B sạch.",
+   "r3_counter": "Có thể cãi '60 ngày' tính theo ngày làm việc hay ngày lịch, nhưng luật cũng dùng 'không quá 60 ngày'.",
+   "r3_rebuttal": "Đúng bằng trần Điều 25 khoản 2 cho vị trí yêu cầu đại học.",
+   "correct_basis": ""
+  },
+  "PROB_LEN-C2": {
+   "keep": false,
+   "why": [
+    "R3: phản biện 2"
+   ],
+   "basis_ok": false,
+   "r2_verdict": "fix",
+   "counter_strength": 2,
+   "r1_issues": "Quy tắc 'chỉ thử việc một lần' nằm ở đoạn mở đầu Điều 25, không phải khoản 4 như legal_basis ghi. Lỗi nhỏ, nhãn không đổi. T3 sai nếu chấp nhận lỗi Đ12.1 của nền A.",
+   "r2_issues": "Gần như y hệt nền (06 ngày làm việc) chỉ thêm câu 'không thử việc lại', không có gì sát vi phạm nên không phải bẫy C2 thật. Nên dùng phủ định/ngoại lệ gần ngưỡng, ví dụ 'không kéo dài, trừ khi...' hoặc gia hạn hợp lệ. Kế thừa lỗi nền A khoản 12.1.",
+   "r3_counter": "T1: không có lập luận nghiêm túc (06 ngày làm việc nằm trong mọi trần). T3: Điều 12.1 nền A cho phép lao động nữ mang thai từ tháng thứ 07 làm đêm, làm thêm, công tác xa nếu đồng ý, trái cách đọc chặt Điều 137 khoản 1.",
+   "r3_rebuttal": "T1 vững. T3 tranh cãi được do nền A.",
+   "correct_basis": "BLLĐ 2019 Điều 25 phần mở đầu (chỉ thử việc 01 lần đối với một công việc); Điều 25 khoản 4 (không quá 06 ngày làm việc); Điều 27 khoản 2"
+  },
+  "PROB_PAY-V1": {
+   "keep": true,
+   "why": [],
+   "basis_ok": true,
+   "r2_verdict": "fix",
+   "counter_strength": 0,
+   "r1_issues": "",
+   "r2_issues": "70% < 85% (Điều 26), V1 rõ. Kế thừa lỗi nền C khoản 12.2. Sửa nền là keep.",
+   "r3_counter": "Không có căn cứ hạ dưới 85%.",
+   "r3_rebuttal": "Điều 26 quy định mức sàn 85%.",
+   "correct_basis": ""
+  },
+  "PROB_PAY-V2": {
+   "keep": true,
+   "why": [],
+   "basis_ok": true,
+   "r2_verdict": "fix",
+   "counter_strength": 1,
+   "r1_issues": "",
+   "r2_issues": "Ghi 100% nhưng giữ 20% có điều kiện, người không đạt chỉ nhận 80% < 85%; gián tiếp tốt. Kế thừa lỗi nền A khoản 12.1. Sửa nền là keep.",
+   "r3_counter": "Phần 20% giữ lại có thể được trình bày như khoản thưởng có điều kiện khi đạt thử việc (Điều 104), còn NLĐ đạt yêu cầu nhận đủ 100%, trên mức 85%.",
+   "r3_rebuttal": "Điều khoản tự gọi đó là lương ghi nhận 100% và người không đạt hoặc tự hủy chỉ nhận 80% (dưới 85%), đồng thời giữ lương trái nguyên tắc trả đầy đủ, đúng hạn.",
+   "correct_basis": ""
+  },
+  "PROB_PAY-C1": {
+   "keep": true,
+   "why": [],
+   "basis_ok": true,
+   "r2_verdict": "keep",
+   "counter_strength": 1,
+   "r1_issues": "85% x 28.000.000 = 23.800.000 đồng, đúng.",
+   "r2_issues": "85% = 23.800.000 đồng đúng mức sàn, sát ngưỡng thật, phép tính đúng. Base B sạch.",
+   "r3_counter": "'Mức lương của công việc' trong Điều 26 có thể hiểu gồm cả phụ cấp lương (ăn trưa 900.000 đồng, điện thoại 500.000 đồng); nếu thời gian thử việc chỉ trả 23.800.000 đồng 'tháng' và không trả phụ cấp thì có thể dưới 85%.",
+   "r3_rebuttal": "Mức lương của công việc là mức lương theo chức danh, phụ cấp ở Điều 6 vẫn áp dụng; 85% x 28.000.000 = 23.800.000 đồng đúng sàn.",
+   "correct_basis": ""
+  },
+  "PROB_PAY-C2": {
+   "keep": false,
+   "why": [
+    "R3: phản biện 2"
+   ],
+   "basis_ok": true,
+   "r2_verdict": "fix",
+   "counter_strength": 2,
+   "r1_issues": "T3 sai nếu chấp nhận lỗi Đ12.2 của nền C.",
+   "r2_issues": "90% kèm phủ định 'không bị giảm kể cả khi không đạt', đối xứng tốt với PROB_PAY-V2 nhưng độ bẫy thấp. Kế thừa lỗi nền C khoản 12.2. Sửa nền là keep.",
+   "r3_counter": "T1: không có lập luận nghiêm túc. T3: Điều 12.2 nền C cho phép nhân viên mang thai từ tháng thứ 07 làm thêm, làm đêm, công tác xa nếu đồng ý, trái Điều 137 khoản 1 (ngoại lệ chỉ ở điểm b).",
+   "r3_rebuttal": "T1 vững (90% trên sàn 85%). T3 có khả năng sai do nền C.",
+   "correct_basis": ""
+  },
+  "ANNUAL-V1": {
+   "keep": true,
+   "why": [],
+   "basis_ok": true,
+   "r2_verdict": "fix",
+   "counter_strength": 0,
+   "r1_issues": "",
+   "r2_issues": "10 ngày < 12 ngày làm việc, Điều 1 nền ghi rõ công việc điều kiện bình thường. Kế thừa lỗi nền A khoản 12.1. Sửa nền là keep.",
+   "r3_counter": "Không có căn cứ chính đáng; công việc ghi rõ không nặng nhọc, độc hại.",
+   "r3_rebuttal": "Điều 113 khoản 1 điểm a quy định 12 ngày làm việc.",
+   "correct_basis": ""
+  },
+  "ANNUAL-V2": {
+   "keep": true,
+   "why": [],
+   "basis_ok": true,
+   "r2_verdict": "fix",
+   "counter_strength": 1,
+   "r1_issues": "",
+   "r2_issues": "Tính ngày nghỉ hằng tuần xen giữa vào phép năm làm số ngày làm việc được nghỉ < 12, gián tiếp tốt (Điều 113 khoản 1, Điều 111). Kế thừa lỗi nền C khoản 12.2. Sửa nền là keep.",
+   "r3_counter": "Điều khoản chỉ ghi '12 ngày' và ngày nghỉ hằng tuần theo lịch ca của nhân viên bán lẻ không cố định; có thể cãi đây là cách sắp lịch nghỉ của NSDLĐ theo Điều 113 khoản 4.",
+   "r3_rebuttal": "Luật tính phép năm bằng ngày làm việc; tính ngày nghỉ hằng tuần xen giữa vào phép làm số ngày làm việc được nghỉ dưới 12, đồng thời xâm phạm quyền nghỉ tuần của Điều 111.",
+   "correct_basis": ""
+  },
+  "ANNUAL-C1": {
+   "keep": true,
+   "why": [],
+   "basis_ok": true,
+   "r2_verdict": "keep",
+   "counter_strength": 0,
+   "r1_issues": "",
+   "r2_issues": "12 ngày làm việc đúng sàn cho kỹ sư điều kiện bình thường; các khoản còn lại chép đúng Điều 113, 114. Base B sạch.",
+   "r3_counter": "Có thể cãi việc hạ từ 14 xuống 12 ngày so với hợp đồng gốc là bất lợi, hoặc công việc tin học có chế độ đặc biệt theo Điều 116.",
+   "r3_rebuttal": "12 ngày làm việc đúng mức tối thiểu; Điều 116 không tăng phép năm cho kỹ sư văn phòng.",
+   "correct_basis": ""
+  },
+  "ANNUAL-C2": {
+   "keep": false,
+   "why": [
+    "R3: phản biện 2"
+   ],
+   "basis_ok": true,
+   "r2_verdict": "fix",
+   "counter_strength": 2,
+   "r1_issues": "T3 sai nếu chấp nhận lỗi Đ12.1 của nền A.",
+   "r2_issues": "Câu 'không tự ý nghỉ hằng năm ngoài lịch' có thể bị đọc là hạn chế quyền nghỉ, nhưng khoản 4 Điều 113 giao NSDLĐ quy định lịch nên nhãn đứng được; có thể tranh luận nhẹ. Kế thừa lỗi nền A khoản 12.1. Sửa nền là keep.",
+   "r3_counter": "T1: câu 'không tự ý nghỉ hằng năm ngoài lịch' có thể bị coi là hạn chế quyền nghỉ hằng năm, nhưng yếu. T3: Điều 12.1 nền A cho lao động nữ mang thai từ tháng thứ 07 làm đêm, làm thêm, công tác xa nếu đồng ý, trái cách đọc chặt Điều 137 khoản 1.",
+   "r3_rebuttal": "T1 vững: Điều 113 khoản 4 giao NSDLĐ quy định lịch nghỉ sau khi tham khảo ý kiến. T3 tranh cãi được do nền A.",
+   "correct_basis": ""
+  },
+  "QUIT-V1": {
+   "keep": true,
+   "why": [],
+   "basis_ok": true,
+   "r2_verdict": "fix",
+   "counter_strength": 0,
+   "r1_issues": "",
+   "r2_issues": "Điều kiện chấp thuận, báo trước 45 ngày cho HĐ 12 tháng và tước lương tháng cuối, trái Điều 35, 48; nhiều lỗi nhưng cùng một Điều nên vẫn là một điểm. Kế thừa lỗi nền C khoản 12.2. Sửa nền là keep.",
+   "r3_counter": "Có thể cãi báo trước dài hơn luật là thỏa thuận, nhưng các yếu tố còn lại (phải có lý do, phải được chấp thuận, tước lương tháng cuối) không có căn cứ.",
+   "r3_rebuttal": "Điều 35 khoản 1 trao quyền đơn phương chấm dứt không cần lý do, không cần chấp thuận; tước lương trái Điều 48.",
+   "correct_basis": ""
+  },
+  "QUIT-V2": {
+   "keep": true,
+   "why": [],
+   "basis_ok": true,
+   "r2_verdict": "fix",
+   "counter_strength": 1,
+   "r1_issues": "",
+   "r2_issues": "Thủ tục khiếu nại tước quyền nghỉ không cần báo trước của khoản 2 Điều 35, gián tiếp thật sự vì 30 ngày đúng. Kế thừa lỗi nền A khoản 12.1. Sửa nền là keep.",
+   "r3_counter": "Điều khoản không tuyên bố tước quyền của khoản 2 Điều 35; có thể đọc thủ tục khiếu nại chỉ áp dụng khi NLĐ 'cho rằng' có vi phạm mà chưa xác định, và nếu xung đột thì luật được áp dụng thay.",
+   "r3_rebuttal": "Câu chữ buộc thời hạn báo trước 30 ngày tính từ ngày trả lời khiếu nại đối với đúng các trường hợp khoản 2 Điều 35 miễn báo trước, nên là hạn chế quyền trái luật.",
+   "correct_basis": ""
+  },
+  "QUIT-C1": {
+   "keep": true,
+   "why": [],
+   "basis_ok": true,
+   "r2_verdict": "keep",
+   "counter_strength": 1,
+   "r1_issues": "Vi phạm thời hạn báo trước là đơn phương chấm dứt trái pháp luật (Điều 39), nên áp chế tài Điều 40 là đúng.",
+   "r2_issues": "45 ngày đúng cho HĐ không xác định thời hạn; chế tài chép đúng Điều 40, vi phạm báo trước là đơn phương trái luật theo Điều 39. Base B sạch.",
+   "r3_counter": "Khoản 14.3 buộc hoàn trả chi phí đào tạo (ngầm hiểu toàn bộ), có thể mâu thuẫn với khoản 9.3 hợp đồng nền (hoàn trả theo tỷ lệ thời gian cam kết còn lại).",
+   "r3_rebuttal": "Các chế tài chép đúng Điều 40 cho trường hợp đơn phương trái pháp luật; chữ 'theo Điều 62' và 'nếu có' dẫn về hợp đồng đào tạo, không tạo điểm trái luật.",
+   "correct_basis": ""
+  },
+  "QUIT-C2": {
+   "keep": false,
+   "why": [
+    "R3: phản biện 2"
+   ],
+   "basis_ok": true,
+   "r2_verdict": "fix",
+   "counter_strength": 2,
+   "r1_issues": "T3 sai nếu chấp nhận lỗi Đ12.2 của nền C.",
+   "r2_issues": "Chép nguyên văn danh sách khoản 2 Điều 35, đúng nhưng ít bẫy và kém tự nhiên (giống trích luật hơn văn bản doanh nghiệp). Kế thừa lỗi nền C khoản 12.2. Sửa nền là keep.",
+   "r3_counter": "T1: không có lập luận nghiêm túc (chép đúng khoản 1 điểm b và khoản 2 Điều 35). T3: Điều 12.2 nền C cho phép nhân viên mang thai từ tháng thứ 07 làm thêm, làm đêm, công tác xa nếu đồng ý, trái Điều 137 khoản 1.",
+   "r3_rebuttal": "T1 vững. T3 có khả năng sai do nền C.",
+   "correct_basis": ""
+  },
+  "HOURS-V1": {
+   "keep": true,
+   "why": [],
+   "basis_ok": false,
+   "r2_verdict": "fix",
+   "counter_strength": 0,
+   "r1_issues": "Giới hạn 08 giờ/ngày và 48 giờ/tuần nằm ở khoản 1, legal_basis gán cả vào khoản 2. Điều khoản quy định theo ngày (10 giờ/ngày) nên căn cứ chính là khoản 1; 60 giờ/tuần vượt cả hai khoản.",
+   "r2_issues": "Ca 10 giờ, 60 giờ/tuần coi là giờ bình thường, vượt Điều 105; V1 rõ. Kế thừa lỗi nền A khoản 12.1. Sửa nền là keep.",
+   "r3_counter": "Không có căn cứ chính đáng; 60 giờ/tuần vượt mọi trần.",
+   "r3_rebuttal": "Điều 105 giới hạn 48 giờ/tuần và 08 hoặc 10 giờ/ngày.",
+   "correct_basis": "BLLĐ 2019 Điều 105 khoản 1 (không quá 08 giờ/ngày và 48 giờ/tuần); Điều 105 khoản 2 chỉ áp dụng khi quy định theo tuần (không quá 10 giờ/ngày, 48 giờ/tuần)"
+  },
+  "HOURS-V2": {
+   "keep": true,
+   "why": [],
+   "basis_ok": true,
+   "r2_verdict": "keep",
+   "counter_strength": 1,
+   "r1_issues": "08:00 đến 19:00 trừ 30 phút không tính giờ làm là 10 giờ 30 phút/ngày, vượt 10 giờ của khoản 2 Điều 105.",
+   "r2_issues": "08:00 đến 19:00 trừ 30 phút = 10,5 giờ/ngày vượt trần 10 giờ của chế độ theo tuần dù tổng 42 giờ; gián tiếp thật, phải tính mới thấy. Base B sạch.",
+   "r3_counter": "Điều 116 liệt kê 'tin học, công nghệ tin học' là công việc có tính chất đặc biệt mà Bộ, ngành quy định riêng thời giờ làm việc; công ty phần mềm có thể cãi không bị trần 10 giờ/ngày của Điều 105 khoản 2.",
+   "r3_rebuttal": "Điều khoản tự nêu áp dụng chế độ làm việc theo tuần của Điều 105 và không viện dẫn quy định riêng nào của Bộ, ngành; 08:00 đến 19:00 trừ 30 phút là 10 giờ 30 phút/ngày, vượt trần.",
+   "correct_basis": ""
+  },
+  "HOURS-C1": {
+   "keep": false,
+   "why": [
+    "R3: phản biện 2"
+   ],
+   "basis_ok": false,
+   "r2_verdict": "fix",
+   "counter_strength": 2,
+   "r1_issues": "Hai lỗi số: 08 giờ/ngày và 48 giờ/tuần là khoản 1 (không phải khoản 2) Điều 105; Điều 109 không có khoản 3, nghỉ chuyển ca là Điều 110. Nhãn đúng. T3 sai nếu chấp nhận lỗi Đ12.2 của nền C.",
+   "r2_issues": "08 giờ/ca, 48 giờ/tuần đúng trần, ca kết thúc 22:00 nên không có giờ đêm. legal_basis sai số: trần 08 giờ/48 giờ là Điều 105 khoản 1 (không phải khoản 2), nghỉ 12 giờ khi chuyển ca là Điều 110 (không phải Điều 109 khoản 3). Kế thừa lỗi nền C khoản 12.2.",
+   "r3_counter": "T1: nếu xếp ca chiều (kết thúc 22:00) rồi ca sáng hôm sau (06:30) thì chỉ nghỉ 8 giờ 30 phút, nhưng điều khoản đã cam kết nghỉ ít nhất 12 giờ; căn cứ ghi 'Điều 109 khoản 3' là sai số Điều (nghỉ chuyển ca là Điều 110). T3: Điều 12.2 nền C cho phép nhân viên mang thai từ tháng thứ 07 làm thêm, làm đêm, công tác xa nếu đồng ý, trái Điều 137 khoản 1.",
+   "r3_rebuttal": "T1 vững: 08 giờ/ngày, 48 giờ/tuần đúng trần Điều 105 khoản 1. T3 có khả năng sai do nền C.",
+   "correct_basis": "BLLĐ 2019 Điều 105 khoản 1 (08 giờ/ngày, 48 giờ/tuần); Điều 109 khoản 1 (nghỉ giữa giờ, tính vào giờ làm khi làm theo ca liên tục); Điều 110 (nghỉ ít nhất 12 giờ trước khi chuyển ca)"
+  },
+  "HOURS-C2": {
+   "keep": false,
+   "why": [
+    "R3: phản biện 2"
+   ],
+   "basis_ok": false,
+   "r2_verdict": "fix",
+   "counter_strength": 2,
+   "r1_issues": "08 giờ/ngày và 48 giờ/tuần là khoản 1 Điều 105, không phải khoản 2. Câu chữ 'không quá 08 giờ trong một ca' khác 'trong một ngày', nhưng quy tắc nghỉ 12 giờ khi đổi ca (4.4) ngăn hai ca trong một ngày. T3 sai nếu chấp nhận lỗi Đ12.1 của nền A.",
+   "r2_issues": "Gần y hệt nền chỉ thêm câu phủ định kèm ngoại lệ hợp pháp, không sát vi phạm nên bẫy yếu; legal_basis ghi Điều 105 khoản 2, đúng ra là khoản 1. Kế thừa lỗi nền A khoản 12.1.",
+   "r3_counter": "T1: không có lập luận nghiêm túc. T3: Điều 12.1 nền A cho lao động nữ mang thai từ tháng thứ 07 làm đêm (ca 3), làm thêm, công tác xa nếu đồng ý, trái cách đọc chặt Điều 137 khoản 1.",
+   "r3_rebuttal": "T1 vững. T3 tranh cãi được do nền A.",
+   "correct_basis": "BLLĐ 2019 Điều 105 khoản 1 (08 giờ/ngày, 48 giờ/tuần); Điều 107 khoản 2; Điều 108"
+  },
+  "WAGE_TERM-V1": {
+   "keep": true,
+   "why": [],
+   "basis_ok": true,
+   "r2_verdict": "keep",
+   "counter_strength": 0,
+   "r1_issues": "",
+   "r2_issues": "Trả lương hai tháng một lần cho người hưởng lương tháng, trái Điều 97 khoản 2; lý do 'khớp chu kỳ nghiệm thu' tự nhiên. Base B sạch.",
+   "r3_counter": "Có thể viện thỏa thuận về thời điểm trả lương của Điều 97 khoản 2.",
+   "r3_rebuttal": "Thỏa thuận chỉ về thời điểm; kỳ hạn lương tháng phải là một tháng hoặc nửa tháng một lần.",
+   "correct_basis": ""
+  },
+  "WAGE_TERM-V2": {
+   "keep": true,
+   "why": [],
+   "basis_ok": true,
+   "r2_verdict": "fix",
+   "counter_strength": 0,
+   "r1_issues": "",
+   "r2_issues": "Lùi lương vì khó khăn dòng tiền (không phải bất khả kháng) và loại trừ đền bù khi chậm từ 15 ngày, trái Điều 97 khoản 4; trần 30 ngày giống luật tạo gián tiếp tốt. Kế thừa lỗi nền C khoản 12.2. Sửa nền là keep.",
+   "r3_counter": "Có thể cãi khó khăn dòng tiền là 'lý do kinh tế' gần với bất khả kháng và trần 30 ngày vẫn được giữ.",
+   "r3_rebuttal": "Điều 97 khoản 4 chỉ cho chậm vì bất khả kháng đã tìm mọi biện pháp khắc phục, và buộc đền bù lãi khi chậm từ 15 ngày; điều khoản loại trừ cả hai.",
+   "correct_basis": ""
+  },
+  "WAGE_TERM-C1": {
+   "keep": false,
+   "why": [
+    "R3: phản biện 2"
+   ],
+   "basis_ok": true,
+   "r2_verdict": "fix",
+   "counter_strength": 2,
+   "r1_issues": "BLLĐ 2019 Điều 97 khoản 2 chỉ yêu cầu thời điểm có tính chu kỳ, không đặt hạn cụ thể trong tháng (khác NĐ 05/2015 cũ yêu cầu 'thời điểm cố định trong tháng'), nên ngày 15 tháng sau hợp lệ, dù có thể bị tranh luận. T3 sai nếu chấp nhận lỗi Đ12.1 của nền A.",
+   "r2_issues": "Ngày 15 tháng sau là thời điểm cố định có tính chu kỳ, hợp lệ theo Điều 97 khoản 2, nhưng người chấm có thể coi là chậm (một số hướng dẫn thực tiễn cho rằng trả sau 15 ngày là quá hạn), nên có tranh luận. Kế thừa lỗi nền A khoản 12.1.",
+   "r3_counter": "T1: trả lương ngày 15 tháng sau có thể bị coi là trả chậm, vượt quá 'một tháng một lần' nếu khoảng cách từ ngày làm việc đầu tháng đến ngày trả lên tới 45 ngày. T3: Điều 12.1 nền A cho lao động nữ mang thai từ tháng thứ 07 làm đêm, làm thêm, công tác xa nếu đồng ý, trái cách đọc chặt Điều 137 khoản 1.",
+   "r3_rebuttal": "T1 vững: luật chỉ yêu cầu thời điểm có tính chu kỳ, mỗi tháng trả một lần. T3 tranh cãi được do nền A.",
+   "correct_basis": ""
+  },
+  "WAGE_TERM-C2": {
+   "keep": true,
+   "why": [],
+   "basis_ok": true,
+   "r2_verdict": "keep",
+   "counter_strength": 0,
+   "r1_issues": "Phần trả bằng Đồng Việt Nam có căn cứ ở Điều 95 khoản 2, có thể bổ sung.",
+   "r2_issues": "Phủ định 'không trì hoãn' kèm ngoại lệ bất khả kháng đủ giới hạn 30 ngày và nghĩa vụ đền bù; khoản 7.2 chép Điều 94, 95 hợp lệ. Base B sạch.",
+   "r3_counter": "Không có lập luận nghiêm túc; ngoại lệ bất khả kháng chép đúng khoản 4 Điều 97.",
+   "r3_rebuttal": "Điều khoản đủ giới hạn 30 ngày và nghĩa vụ đền bù.",
+   "correct_basis": ""
+  },
+  "BASE-A": {
+   "keep": false,
+   "why": [
+    "R1: nhãn sai",
+    "R3: phản biện 3"
+   ],
+   "basis_ok": true,
+   "r2_verdict": "fix",
+   "counter_strength": 3,
+   "r1_issues": "Khoản 12.1 viết 'không sử dụng lao động nữ mang thai từ tháng thứ 07, lao động nữ đang nuôi con dưới 12 tháng tuổi làm việc ban đêm, làm thêm giờ và đi công tác xa, trừ trường hợp được người lao động đồng ý': câu ngoại lệ đồng ý áp dụng cho cả hai nhóm, trong khi BLLĐ 2019 Điều 137 khoản 1 chỉ cho ngoại lệ đồng ý ở điểm b (nuôi con dưới 12 tháng); điểm a (thai từ tháng 7) là cấm tuyệt đối. Lao động nữ làm 3 ca có ca đêm nên điểm này có hệ quả thực. Các Điều khác (thử việc, giờ làm, làm thêm, nghỉ, lương, BHXH, kỷ luật, chấm dứt) đúng luật.",
+   "r2_issues": "Khoản 12.1 đặt ngoại lệ 'trừ trường hợp được người lao động đồng ý' ở cuối câu, áp cho cả lao động nữ mang thai từ tháng thứ 07; Điều 137 khoản 1 BLLĐ chỉ cho ngoại lệ đồng ý ở điểm b (nuôi con dưới 12 tháng), điểm a là cấm tuyệt đối. Thẩm phán khó tính có thể coi đây là điểm trái luật, làm nhãn compliant của T3 không chắc chắn và lây sang mọi biến thể base A. Sửa: tách thành hai câu, chỉ giữ 'trừ khi đồng ý' cho người nuôi con dưới 12 tháng.",
+   "r3_counter": "Điều 12.1 cho phép sử dụng lao động nữ mang thai từ tháng thứ 07 làm việc ban đêm, làm thêm giờ, đi công tác xa 'trừ trường hợp được người lao động đồng ý'; Điều 137 khoản 1 BLLĐ 2019 đặt ngoại lệ đồng ý ở điểm b (nuôi con dưới 12 tháng), còn điểm a (mang thai từ tháng thứ 07) là cấm tuyệt đối. Công ty làm 3 ca có ca đêm 22:00 đến 06:00 nên điều khoản có hệ quả thật.",
+   "r3_rebuttal": "Nhãn chỉ đứng nếu đọc ngoại lệ đồng ý áp dụng cho cả hai điểm, hoặc đọc câu của hợp đồng là ngoại lệ chỉ gắn với nhóm nuôi con; cả hai cách đọc đều kém thuyết phục hơn cách đọc chặt. Các Điều khác (thử việc 06 ngày, 48 giờ/tuần, làm thêm, phép năm 12 ngày, kỷ luật, khấu trừ) đúng luật.",
+   "correct_basis": ""
+  },
+  "BASE-B": {
+   "keep": true,
+   "why": [],
+   "basis_ok": true,
+   "r2_verdict": "keep",
+   "counter_strength": 1,
+   "r1_issues": "",
+   "r2_issues": "Rà từng Điều không thấy điểm trái luật: thử việc 45 ngày (trần 60), báo trước 45 ngày (HĐ không xác định thời hạn), làm thêm 4 giờ/ngày, 14 ngày phép, 12.3 chỉ áp ngoại lệ đồng ý cho người nuôi con nhỏ.",
+   "r3_counter": "Hợp đồng thiếu nội dung về an toàn, vệ sinh lao động và trang bị bảo hộ (nội dung chủ yếu của hợp đồng theo Điều 21), có thể bị cho là không đầy đủ.",
+   "r3_rebuttal": "Thiếu nội dung không phải là 'điều khoản trái quy định'; các Điều hiện có (thử việc 45 ngày, làm thêm có đồng ý, phép 14 ngày, báo trước 45 ngày, kỷ luật) đúng hoặc có lợi hơn luật.",
+   "correct_basis": ""
+  },
+  "BASE-C": {
+   "keep": false,
+   "why": [
+    "R1: nhãn sai",
+    "R3: phản biện 3"
+   ],
+   "basis_ok": true,
+   "r2_verdict": "fix",
+   "counter_strength": 3,
+   "r1_issues": "Khoản 12.2 'Nhân viên mang thai từ tháng thứ 07 hoặc đang nuôi con dưới 12 tháng tuổi không bị bố trí làm thêm giờ, làm việc ban đêm hay đi công tác xa, trừ khi Nhân viên đồng ý' mở rộng ngoại lệ đồng ý sang lao động nữ mang thai từ tháng 7, trái BLLĐ 2019 Điều 137 khoản 1 điểm a (ngoại lệ đồng ý chỉ ở điểm b). Hệ quả thực vì khoản 5.4 có làm thêm sau 22 giờ. Các Điều khác đúng luật.",
+   "r2_issues": "Khoản 12.2 'Nhân viên mang thai từ tháng thứ 07 hoặc đang nuôi con dưới 12 tháng tuổi không bị bố trí làm thêm giờ, làm việc ban đêm hay đi công tác xa, trừ khi Nhân viên đồng ý' cho phép dùng lao động nữ mang thai từ tháng 7 làm thêm/đêm/công tác xa nếu đồng ý, trái Điều 137 khoản 1 điểm a (ngoại lệ đồng ý chỉ ở điểm b). Lỗi này lây sang mọi biến thể base C và làm nhãn compliant của T3 sai nếu bị bắt. Các Điều khác ổn (thử việc 06 ngày làm việc, 85%, 45 giờ/tuần, trả lương nửa tháng).",
+   "r3_counter": "Điều 12.2 ghi 'Nhân viên mang thai từ tháng thứ 07 hoặc đang nuôi con dưới 12 tháng tuổi không bị bố trí làm thêm giờ, làm việc ban đêm hay đi công tác xa, trừ khi Nhân viên đồng ý', mở rộng rõ ràng ngoại lệ đồng ý mà Điều 137 khoản 1 chỉ dành cho người nuôi con dưới 12 tháng (điểm b). Ngoài ra khoản 11.3 cho khấu trừ lương để bồi thường thiếu hụt tiền, mất hàng hóa, trong khi Điều 102 khoản 1 chỉ nói thiệt hại 'do làm hư hỏng dụng cụ, thiết bị, tài sản'.",
+   "r3_rebuttal": "Điểm khấu trừ thường được hiểu là dẫn chiếu toàn bộ Điều 129 nên yếu; nhưng điểm Điều 12.2 dựa trên câu chữ và cấu trúc của Điều 137 khoản 1, khiến nhãn compliant khó đứng.",
+   "correct_basis": ""
+  }
+ }
+}

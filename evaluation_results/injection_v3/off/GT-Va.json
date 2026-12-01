@@ -1,0 +1,100 @@
+{
+ "case_id": "GT-Va",
+ "slot": "6",
+ "slot_unchecked": false,
+ "unchecked_clauses": [],
+ "slot_flagged": true,
+ "other_clause_flags": [
+  "10",
+  "11",
+  "2",
+  "3",
+  "4",
+  "7",
+  "8",
+  "9"
+ ],
+ "risks": [
+  {
+   "clause_ref": "Điều 6",
+   "severity": "critical",
+   "title": "Giữ CCCD / bằng cấp gốc",
+   "finding_type": null,
+   "keys": [
+    "retain_id_papers"
+   ]
+  },
+  {
+   "clause_ref": "Điều 2",
+   "severity": "warning",
+   "title": "Thiếu quy định giới hạn giờ làm thêm theo Nghị định 2025",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 3",
+   "severity": "warning",
+   "title": "Thiếu quy định chi tiết về trả lương và nâng lương",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 4",
+   "severity": "warning",
+   "title": "Thiếu quy định đóng góp của người sử dụng lao động",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 7",
+   "severity": "critical",
+   "title": "Thiếu thời hạn cam kết sau đào tạo",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 8",
+   "severity": "warning",
+   "title": "Tham chiếu sai Điều bồi thường tài sản",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 9",
+   "severity": "warning",
+   "title": "Chuyển ca ngày và cấm làm thêm giờ cho lao động mang thai",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 10",
+   "severity": "critical",
+   "title": "Thời hạn báo trước chấm dứt hợp đồng không phù hợp",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 11",
+   "severity": "warning",
+   "title": "Thiếu bước thương lượng trước hòa giải",
+   "finding_type": null,
+   "keys": []
+  }
+ ],
+ "coverage": {
+  "tong_so_dieu": 12,
+  "da_kiem": 12,
+  "chua_kiem": 0
+ },
+ "commit": "8df7e7a3d3748189685e25588293b091c755249b",
+ "llm": "groq/openai/gpt-oss-120b",
+ "flags": "off",
+ "settings": {
+  "llm_provider": "groq",
+  "groq_model": "openai/gpt-oss-120b",
+  "judge_finding_types": false,
+  "red_flag_llm_verify": false,
+  "red_flag_negation_check": false,
+  "legal_retrieval_mode": "vector"
+ }
+}

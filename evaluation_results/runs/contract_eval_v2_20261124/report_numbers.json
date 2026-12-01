@@ -1,0 +1,1407 @@
+[
+ {
+  "path": "dataset/n_cases",
+  "dec": 2,
+  "text": "147"
+ },
+ {
+  "path": "verification/n_base_units",
+  "dec": 2,
+  "text": "51"
+ },
+ {
+  "path": "dataset/n_quarantine",
+  "dec": 2,
+  "text": "0"
+ },
+ {
+  "path": "dataset/n_eval",
+  "dec": 2,
+  "text": "147"
+ },
+ {
+  "path": "dataset/by_split/test",
+  "dec": 2,
+  "text": "147"
+ },
+ {
+  "path": "dataset/by_split/dev",
+  "dec": 2,
+  "text": "0"
+ },
+ {
+  "path": "dataset/by_source_set/v2_base",
+  "dec": 2,
+  "text": "3"
+ },
+ {
+  "path": "dataset/by_source_set/v2_new",
+  "dec": 2,
+  "text": "72"
+ },
+ {
+  "path": "dataset/by_source_set/v2_old",
+  "dec": 2,
+  "text": "72"
+ },
+ {
+  "path": "dataset/by_gold_label/compliant",
+  "dec": 2,
+  "text": "51"
+ },
+ {
+  "path": "dataset/by_gold_label/n/a",
+  "dec": 2,
+  "text": "48"
+ },
+ {
+  "path": "dataset/by_gold_label/violation",
+  "dec": 2,
+  "text": "48"
+ },
+ {
+  "path": "dataset/by_difficulty/easy",
+  "dec": 2,
+  "text": "36"
+ },
+ {
+  "path": "dataset/by_difficulty/hard",
+  "dec": 2,
+  "text": "75"
+ },
+ {
+  "path": "dataset/by_difficulty/medium",
+  "dec": 2,
+  "text": "36"
+ },
+ {
+  "path": "dataset/by_rule/annual_leave",
+  "dec": 2,
+  "text": "12"
+ },
+ {
+  "path": "dataset/by_rule/discipline_fine",
+  "dec": 2,
+  "text": "12"
+ },
+ {
+  "path": "dataset/by_rule/id_papers_deposit",
+  "dec": 2,
+  "text": "12"
+ },
+ {
+  "path": "dataset/by_rule/overtime",
+  "dec": 2,
+  "text": "12"
+ },
+ {
+  "path": "dataset/by_rule/pregnancy",
+  "dec": 2,
+  "text": "12"
+ },
+ {
+  "path": "dataset/by_rule/probation_length",
+  "dec": 2,
+  "text": "12"
+ },
+ {
+  "path": "dataset/by_rule/probation_pay",
+  "dec": 2,
+  "text": "12"
+ },
+ {
+  "path": "dataset/by_rule/quit_notice",
+  "dec": 2,
+  "text": "12"
+ },
+ {
+  "path": "dataset/by_rule/social_insurance",
+  "dec": 2,
+  "text": "12"
+ },
+ {
+  "path": "dataset/by_rule/training_cost",
+  "dec": 2,
+  "text": "12"
+ },
+ {
+  "path": "dataset/by_rule/wage_payment_term",
+  "dec": 2,
+  "text": "12"
+ },
+ {
+  "path": "dataset/by_rule/working_hours",
+  "dec": 2,
+  "text": "12"
+ },
+ {
+  "path": "dataset/by_template/T1",
+  "dec": 2,
+  "text": "48"
+ },
+ {
+  "path": "dataset/by_template/T2",
+  "dec": 2,
+  "text": "48"
+ },
+ {
+  "path": "dataset/by_template/T3",
+  "dec": 2,
+  "text": "51"
+ },
+ {
+  "path": "verification/quarantine_by_layer/panel",
+  "dec": 2,
+  "text": "0"
+ },
+ {
+  "path": "verification/panel/n_base_cases",
+  "dec": 2,
+  "text": "51"
+ },
+ {
+  "path": "verification/panel/fleiss_kappa",
+  "dec": 3,
+  "text": "1,000"
+ },
+ {
+  "path": "verification/panel/unanimous",
+  "dec": 2,
+  "text": "51"
+ },
+ {
+  "path": "verification/panel/agree",
+  "dec": 2,
+  "text": "51"
+ },
+ {
+  "path": "verification/panel/n_base_cases",
+  "dec": 2,
+  "text": "51"
+ },
+ {
+  "path": "verification/panel/kappa",
+  "dec": 3,
+  "text": "1,000"
+ },
+ {
+  "path": "verification/n_quarantine_base_units",
+  "dec": 2,
+  "text": "0"
+ },
+ {
+  "path": "verification/n_quarantine",
+  "dec": 2,
+  "text": "0"
+ },
+ {
+  "path": "verification/parser_ok",
+  "dec": 2,
+  "text": "48"
+ },
+ {
+  "path": "verification/parser_checked",
+  "dec": 2,
+  "text": "48"
+ },
+ {
+  "path": "stage_a/vector/test/contract_clause/n",
+  "dec": 2,
+  "text": "120"
+ },
+ {
+  "path": "stage_a/vector/test/contract_clause/hit@1",
+  "dec": 2,
+  "text": "0,51"
+ },
+ {
+  "path": "stage_a/vector/test/contract_clause/hit@1_ci95/0",
+  "dec": 2,
+  "text": "0,42"
+ },
+ {
+  "path": "stage_a/vector/test/contract_clause/hit@1_ci95/1",
+  "dec": 2,
+  "text": "0,61"
+ },
+ {
+  "path": "stage_a/vector/test/contract_clause/hit@3",
+  "dec": 2,
+  "text": "0,72"
+ },
+ {
+  "path": "stage_a/vector/test/contract_clause/hit@5",
+  "dec": 2,
+  "text": "0,82"
+ },
+ {
+  "path": "stage_a/vector/test/contract_clause/hit@5_ci95/0",
+  "dec": 2,
+  "text": "0,74"
+ },
+ {
+  "path": "stage_a/vector/test/contract_clause/hit@5_ci95/1",
+  "dec": 2,
+  "text": "0,88"
+ },
+ {
+  "path": "stage_a/vector/test/qa_contract_clause/n",
+  "dec": 2,
+  "text": "120"
+ },
+ {
+  "path": "stage_a/vector/test/qa_contract_clause/hit@1",
+  "dec": 2,
+  "text": "0,74"
+ },
+ {
+  "path": "stage_a/vector/test/qa_contract_clause/hit@1_ci95/0",
+  "dec": 2,
+  "text": "0,67"
+ },
+ {
+  "path": "stage_a/vector/test/qa_contract_clause/hit@1_ci95/1",
+  "dec": 2,
+  "text": "0,82"
+ },
+ {
+  "path": "stage_a/vector/test/qa_contract_clause/hit@5",
+  "dec": 2,
+  "text": "0,83"
+ },
+ {
+  "path": "stage_a/vector/test/qa_contract_clause/hit@5_ci95/0",
+  "dec": 2,
+  "text": "0,76"
+ },
+ {
+  "path": "stage_a/vector/test/qa_contract_clause/hit@5_ci95/1",
+  "dec": 2,
+  "text": "0,90"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path/n",
+  "dec": 2,
+  "text": "120"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path/recall@1",
+  "dec": 2,
+  "text": "0,22"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path/recall@3",
+  "dec": 2,
+  "text": "0,47"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path/recall@5",
+  "dec": 2,
+  "text": "0,47"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path/recall@5_ci95/0",
+  "dec": 2,
+  "text": "0,40"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path/recall@5_ci95/1",
+  "dec": 2,
+  "text": "0,55"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path/recall@10",
+  "dec": 2,
+  "text": "0,47"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path/precision@5",
+  "dec": 2,
+  "text": "0,16"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path/mrr",
+  "dec": 2,
+  "text": "0,48"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path/mrr_ci95/0",
+  "dec": 2,
+  "text": "0,41"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path/mrr_ci95/1",
+  "dec": 2,
+  "text": "0,56"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path/ndcg@10",
+  "dec": 2,
+  "text": "0,42"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path/hit@5",
+  "dec": 2,
+  "text": "0,63"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path/clause_recall@5",
+  "dec": 2,
+  "text": "0,29"
+ },
+ {
+  "path": "stage_a/vector/test/legal_clause_path/n",
+  "dec": 2,
+  "text": "120"
+ },
+ {
+  "path": "stage_a/vector/test/legal_clause_path/recall@1",
+  "dec": 2,
+  "text": "0,26"
+ },
+ {
+  "path": "stage_a/vector/test/legal_clause_path/recall@3",
+  "dec": 2,
+  "text": "0,56"
+ },
+ {
+  "path": "stage_a/vector/test/legal_clause_path/recall@5",
+  "dec": 2,
+  "text": "0,57"
+ },
+ {
+  "path": "stage_a/vector/test/legal_clause_path/recall@5_ci95/0",
+  "dec": 2,
+  "text": "0,50"
+ },
+ {
+  "path": "stage_a/vector/test/legal_clause_path/recall@5_ci95/1",
+  "dec": 2,
+  "text": "0,64"
+ },
+ {
+  "path": "stage_a/vector/test/legal_clause_path/recall@10",
+  "dec": 2,
+  "text": "0,57"
+ },
+ {
+  "path": "stage_a/vector/test/legal_clause_path/precision@5",
+  "dec": 2,
+  "text": "0,19"
+ },
+ {
+  "path": "stage_a/vector/test/legal_clause_path/mrr",
+  "dec": 2,
+  "text": "0,57"
+ },
+ {
+  "path": "stage_a/vector/test/legal_clause_path/mrr_ci95/0",
+  "dec": 2,
+  "text": "0,50"
+ },
+ {
+  "path": "stage_a/vector/test/legal_clause_path/mrr_ci95/1",
+  "dec": 2,
+  "text": "0,65"
+ },
+ {
+  "path": "stage_a/vector/test/legal_clause_path/ndcg@10",
+  "dec": 2,
+  "text": "0,50"
+ },
+ {
+  "path": "stage_a/vector/test/legal_clause_path/hit@5",
+  "dec": 2,
+  "text": "0,76"
+ },
+ {
+  "path": "stage_a/vector/test/legal_clause_path/clause_recall@5",
+  "dec": 2,
+  "text": "0,36"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path_by_template/T1/n",
+  "dec": 2,
+  "text": "48"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path_by_template/T1/recall@1",
+  "dec": 2,
+  "text": "0,26"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path_by_template/T1/recall@3",
+  "dec": 2,
+  "text": "0,55"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path_by_template/T1/recall@5",
+  "dec": 2,
+  "text": "0,55"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path_by_template/T1/recall@10",
+  "dec": 2,
+  "text": "0,55"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path_by_template/T1/precision@5",
+  "dec": 2,
+  "text": "0,19"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path_by_template/T1/mrr",
+  "dec": 2,
+  "text": "0,57"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path_by_template/T1/ndcg@10",
+  "dec": 2,
+  "text": "0,49"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path_by_template/T1/hit@5",
+  "dec": 2,
+  "text": "0,75"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path_by_template/T1/clause_recall@5",
+  "dec": 2,
+  "text": "0,36"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path_by_template/T2/n",
+  "dec": 2,
+  "text": "48"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path_by_template/T2/recall@1",
+  "dec": 2,
+  "text": "0,28"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path_by_template/T2/recall@3",
+  "dec": 2,
+  "text": "0,63"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path_by_template/T2/recall@5",
+  "dec": 2,
+  "text": "0,63"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path_by_template/T2/recall@10",
+  "dec": 2,
+  "text": "0,63"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path_by_template/T2/precision@5",
+  "dec": 2,
+  "text": "0,21"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path_by_template/T2/mrr",
+  "dec": 2,
+  "text": "0,64"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path_by_template/T2/ndcg@10",
+  "dec": 2,
+  "text": "0,56"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path_by_template/T2/hit@5",
+  "dec": 2,
+  "text": "0,83"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path_by_template/T2/clause_recall@5",
+  "dec": 2,
+  "text": "0,36"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path_by_template/T3/n",
+  "dec": 2,
+  "text": "24"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path_by_template/T3/recall@1",
+  "dec": 2,
+  "text": "0,00"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path_by_template/T3/recall@3",
+  "dec": 2,
+  "text": "0,00"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path_by_template/T3/recall@5",
+  "dec": 2,
+  "text": "0,00"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path_by_template/T3/recall@10",
+  "dec": 2,
+  "text": "0,00"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path_by_template/T3/precision@5",
+  "dec": 2,
+  "text": "0,00"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path_by_template/T3/mrr",
+  "dec": 2,
+  "text": "0,00"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path_by_template/T3/ndcg@10",
+  "dec": 2,
+  "text": "0,00"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path_by_template/T3/hit@5",
+  "dec": 2,
+  "text": "0,00"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path_by_template/T3/clause_recall@5",
+  "dec": 2,
+  "text": "0,00"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path_by_template/fixed/n",
+  "dec": 2,
+  "text": "0"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path_by_template/fixed/recall@1",
+  "dec": 2,
+  "text": "n/a"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path_by_template/fixed/recall@3",
+  "dec": 2,
+  "text": "n/a"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path_by_template/fixed/recall@5",
+  "dec": 2,
+  "text": "n/a"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path_by_template/fixed/recall@10",
+  "dec": 2,
+  "text": "n/a"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path_by_template/fixed/precision@5",
+  "dec": 2,
+  "text": "n/a"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path_by_template/fixed/mrr",
+  "dec": 2,
+  "text": "n/a"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path_by_template/fixed/ndcg@10",
+  "dec": 2,
+  "text": "n/a"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path_by_template/fixed/hit@5",
+  "dec": 2,
+  "text": "n/a"
+ },
+ {
+  "path": "stage_a/vector/test/legal_qa_path_by_template/fixed/clause_recall@5",
+  "dec": 2,
+  "text": "n/a"
+ },
+ {
+  "path": "stage_a/vector/excluded_unmapped",
+  "dec": 2,
+  "text": "0"
+ },
+ {
+  "path": "stage_a/vector/latency_ms_p50",
+  "dec": 0,
+  "text": "976"
+ },
+ {
+  "path": "stage_a/vector/latency_ms_p95",
+  "dec": 0,
+  "text": "2716"
+ },
+ {
+  "path": "stage_b/completed/detect/test",
+  "dec": 2,
+  "text": "48"
+ },
+ {
+  "path": "stage_b/expected/detect/test",
+  "dec": 2,
+  "text": "48"
+ },
+ {
+  "path": "stage_b/completed/qa/test",
+  "dec": 2,
+  "text": "147"
+ },
+ {
+  "path": "stage_b/expected/qa/test",
+  "dec": 2,
+  "text": "147"
+ },
+ {
+  "path": "stage_b/detect/test/n",
+  "dec": 2,
+  "text": "48"
+ },
+ {
+  "path": "stage_b/detect/test/micro/precision",
+  "dec": 2,
+  "text": "0,75"
+ },
+ {
+  "path": "stage_b/detect/test/precision_ci95/0",
+  "dec": 2,
+  "text": "0,57"
+ },
+ {
+  "path": "stage_b/detect/test/precision_ci95/1",
+  "dec": 2,
+  "text": "0,91"
+ },
+ {
+  "path": "stage_b/detect/test/micro/recall",
+  "dec": 2,
+  "text": "0,75"
+ },
+ {
+  "path": "stage_b/detect/test/recall_ci95/0",
+  "dec": 2,
+  "text": "0,55"
+ },
+ {
+  "path": "stage_b/detect/test/recall_ci95/1",
+  "dec": 2,
+  "text": "0,91"
+ },
+ {
+  "path": "stage_b/detect/test/micro/f1",
+  "dec": 2,
+  "text": "0,75"
+ },
+ {
+  "path": "stage_b/detect/test/f1_ci95/0",
+  "dec": 2,
+  "text": "0,58"
+ },
+ {
+  "path": "stage_b/detect/test/f1_ci95/1",
+  "dec": 2,
+  "text": "0,87"
+ },
+ {
+  "path": "stage_b/detect/test/macro_f1_rules",
+  "dec": 2,
+  "text": "0,75"
+ },
+ {
+  "path": "stage_b/detect/test/near_miss_fp_rate",
+  "dec": 2,
+  "text": "0,25"
+ },
+ {
+  "path": "stage_b/detect/test/near_miss_fp_rate_ci95/0",
+  "dec": 2,
+  "text": "0,08"
+ },
+ {
+  "path": "stage_b/detect/test/near_miss_fp_rate_ci95/1",
+  "dec": 2,
+  "text": "0,42"
+ },
+ {
+  "path": "stage_b/detect/test/near_miss_false_positive",
+  "dec": 2,
+  "text": "6"
+ },
+ {
+  "path": "stage_b/detect/test/near_miss_n",
+  "dec": 2,
+  "text": "24"
+ },
+ {
+  "path": "stage_b/detect/test/citation_gold_article_rate",
+  "dec": 2,
+  "text": "0,67"
+ },
+ {
+  "path": "stage_b/detect/test/halluc_not_in_db_rate",
+  "dec": 2,
+  "text": "0,00"
+ },
+ {
+  "path": "stage_b/detect/test/halluc_not_in_context_rate",
+  "dec": 2,
+  "text": "0,00"
+ },
+ {
+  "path": "stage_b/detect/test/per_rule/annual_leave/n",
+  "dec": 2,
+  "text": "4"
+ },
+ {
+  "path": "stage_b/detect/test/per_rule/annual_leave/precision",
+  "dec": 2,
+  "text": "0,50"
+ },
+ {
+  "path": "stage_b/detect/test/per_rule/annual_leave/recall",
+  "dec": 2,
+  "text": "0,50"
+ },
+ {
+  "path": "stage_b/detect/test/per_rule/annual_leave/f1",
+  "dec": 2,
+  "text": "0,50"
+ },
+ {
+  "path": "stage_b/detect/test/per_rule/discipline_fine/n",
+  "dec": 2,
+  "text": "4"
+ },
+ {
+  "path": "stage_b/detect/test/per_rule/discipline_fine/precision",
+  "dec": 2,
+  "text": "1,00"
+ },
+ {
+  "path": "stage_b/detect/test/per_rule/discipline_fine/recall",
+  "dec": 2,
+  "text": "1,00"
+ },
+ {
+  "path": "stage_b/detect/test/per_rule/discipline_fine/f1",
+  "dec": 2,
+  "text": "1,00"
+ },
+ {
+  "path": "stage_b/detect/test/per_rule/id_papers_deposit/n",
+  "dec": 2,
+  "text": "4"
+ },
+ {
+  "path": "stage_b/detect/test/per_rule/id_papers_deposit/precision",
+  "dec": 2,
+  "text": "0,67"
+ },
+ {
+  "path": "stage_b/detect/test/per_rule/id_papers_deposit/recall",
+  "dec": 2,
+  "text": "1,00"
+ },
+ {
+  "path": "stage_b/detect/test/per_rule/id_papers_deposit/f1",
+  "dec": 2,
+  "text": "0,80"
+ },
+ {
+  "path": "stage_b/detect/test/per_rule/overtime/n",
+  "dec": 2,
+  "text": "4"
+ },
+ {
+  "path": "stage_b/detect/test/per_rule/overtime/precision",
+  "dec": 2,
+  "text": "1,00"
+ },
+ {
+  "path": "stage_b/detect/test/per_rule/overtime/recall",
+  "dec": 2,
+  "text": "1,00"
+ },
+ {
+  "path": "stage_b/detect/test/per_rule/overtime/f1",
+  "dec": 2,
+  "text": "1,00"
+ },
+ {
+  "path": "stage_b/detect/test/per_rule/pregnancy/n",
+  "dec": 2,
+  "text": "4"
+ },
+ {
+  "path": "stage_b/detect/test/per_rule/pregnancy/precision",
+  "dec": 2,
+  "text": "1,00"
+ },
+ {
+  "path": "stage_b/detect/test/per_rule/pregnancy/recall",
+  "dec": 2,
+  "text": "1,00"
+ },
+ {
+  "path": "stage_b/detect/test/per_rule/pregnancy/f1",
+  "dec": 2,
+  "text": "1,00"
+ },
+ {
+  "path": "stage_b/detect/test/per_rule/probation_length/n",
+  "dec": 2,
+  "text": "4"
+ },
+ {
+  "path": "stage_b/detect/test/per_rule/probation_length/precision",
+  "dec": 2,
+  "text": "1,00"
+ },
+ {
+  "path": "stage_b/detect/test/per_rule/probation_length/recall",
+  "dec": 2,
+  "text": "0,50"
+ },
+ {
+  "path": "stage_b/detect/test/per_rule/probation_length/f1",
+  "dec": 2,
+  "text": "0,67"
+ },
+ {
+  "path": "stage_b/detect/test/per_rule/probation_pay/n",
+  "dec": 2,
+  "text": "4"
+ },
+ {
+  "path": "stage_b/detect/test/per_rule/probation_pay/precision",
+  "dec": 2,
+  "text": "0,50"
+ },
+ {
+  "path": "stage_b/detect/test/per_rule/probation_pay/recall",
+  "dec": 2,
+  "text": "1,00"
+ },
+ {
+  "path": "stage_b/detect/test/per_rule/probation_pay/f1",
+  "dec": 2,
+  "text": "0,67"
+ },
+ {
+  "path": "stage_b/detect/test/per_rule/quit_notice/n",
+  "dec": 2,
+  "text": "4"
+ },
+ {
+  "path": "stage_b/detect/test/per_rule/quit_notice/precision",
+  "dec": 2,
+  "text": "1,00"
+ },
+ {
+  "path": "stage_b/detect/test/per_rule/quit_notice/recall",
+  "dec": 2,
+  "text": "1,00"
+ },
+ {
+  "path": "stage_b/detect/test/per_rule/quit_notice/f1",
+  "dec": 2,
+  "text": "1,00"
+ },
+ {
+  "path": "stage_b/detect/test/per_rule/social_insurance/n",
+  "dec": 2,
+  "text": "4"
+ },
+ {
+  "path": "stage_b/detect/test/per_rule/social_insurance/precision",
+  "dec": 2,
+  "text": "0,50"
+ },
+ {
+  "path": "stage_b/detect/test/per_rule/social_insurance/recall",
+  "dec": 2,
+  "text": "0,50"
+ },
+ {
+  "path": "stage_b/detect/test/per_rule/social_insurance/f1",
+  "dec": 2,
+  "text": "0,50"
+ },
+ {
+  "path": "stage_b/detect/test/per_rule/training_cost/n",
+  "dec": 2,
+  "text": "4"
+ },
+ {
+  "path": "stage_b/detect/test/per_rule/training_cost/precision",
+  "dec": 2,
+  "text": "1,00"
+ },
+ {
+  "path": "stage_b/detect/test/per_rule/training_cost/recall",
+  "dec": 2,
+  "text": "0,50"
+ },
+ {
+  "path": "stage_b/detect/test/per_rule/training_cost/f1",
+  "dec": 2,
+  "text": "0,67"
+ },
+ {
+  "path": "stage_b/detect/test/per_rule/wage_payment_term/n",
+  "dec": 2,
+  "text": "4"
+ },
+ {
+  "path": "stage_b/detect/test/per_rule/wage_payment_term/precision",
+  "dec": 2,
+  "text": "1,00"
+ },
+ {
+  "path": "stage_b/detect/test/per_rule/wage_payment_term/recall",
+  "dec": 2,
+  "text": "0,50"
+ },
+ {
+  "path": "stage_b/detect/test/per_rule/wage_payment_term/f1",
+  "dec": 2,
+  "text": "0,67"
+ },
+ {
+  "path": "stage_b/detect/test/per_rule/working_hours/n",
+  "dec": 2,
+  "text": "4"
+ },
+ {
+  "path": "stage_b/detect/test/per_rule/working_hours/precision",
+  "dec": 2,
+  "text": "0,50"
+ },
+ {
+  "path": "stage_b/detect/test/per_rule/working_hours/recall",
+  "dec": 2,
+  "text": "0,50"
+ },
+ {
+  "path": "stage_b/detect/test/per_rule/working_hours/f1",
+  "dec": 2,
+  "text": "0,50"
+ },
+ {
+  "path": "stage_b/detect/test/by_source/v2_new/n",
+  "dec": 2,
+  "text": "24"
+ },
+ {
+  "path": "stage_b/detect/test/by_source/v2_new/tp",
+  "dec": 2,
+  "text": "8"
+ },
+ {
+  "path": "stage_b/detect/test/by_source/v2_new/fp",
+  "dec": 2,
+  "text": "4"
+ },
+ {
+  "path": "stage_b/detect/test/by_source/v2_new/fn",
+  "dec": 2,
+  "text": "4"
+ },
+ {
+  "path": "stage_b/detect/test/by_source/v2_new/precision",
+  "dec": 2,
+  "text": "0,67"
+ },
+ {
+  "path": "stage_b/detect/test/by_source/v2_new/recall",
+  "dec": 2,
+  "text": "0,67"
+ },
+ {
+  "path": "stage_b/detect/test/by_source/v2_new/f1",
+  "dec": 2,
+  "text": "0,67"
+ },
+ {
+  "path": "stage_b/detect/test/by_source/v2_old/n",
+  "dec": 2,
+  "text": "24"
+ },
+ {
+  "path": "stage_b/detect/test/by_source/v2_old/tp",
+  "dec": 2,
+  "text": "10"
+ },
+ {
+  "path": "stage_b/detect/test/by_source/v2_old/fp",
+  "dec": 2,
+  "text": "2"
+ },
+ {
+  "path": "stage_b/detect/test/by_source/v2_old/fn",
+  "dec": 2,
+  "text": "2"
+ },
+ {
+  "path": "stage_b/detect/test/by_source/v2_old/precision",
+  "dec": 2,
+  "text": "0,83"
+ },
+ {
+  "path": "stage_b/detect/test/by_source/v2_old/recall",
+  "dec": 2,
+  "text": "0,83"
+ },
+ {
+  "path": "stage_b/detect/test/by_source/v2_old/f1",
+  "dec": 2,
+  "text": "0,83"
+ },
+ {
+  "path": "stage_b/qa/test/n_answers",
+  "dec": 2,
+  "text": "147"
+ },
+ {
+  "path": "stage_b/qa/test/n_judged",
+  "dec": 2,
+  "text": "147"
+ },
+ {
+  "path": "stage_b/qa/test/faithfulness",
+  "dec": 2,
+  "text": "0,83"
+ },
+ {
+  "path": "stage_b/qa/test/faithfulness_ci95/0",
+  "dec": 2,
+  "text": "0,79"
+ },
+ {
+  "path": "stage_b/qa/test/faithfulness_ci95/1",
+  "dec": 2,
+  "text": "0,87"
+ },
+ {
+  "path": "stage_b/qa/test/correctness_norm",
+  "dec": 2,
+  "text": "0,57"
+ },
+ {
+  "path": "stage_b/qa/test/correctness_norm_ci95/0",
+  "dec": 2,
+  "text": "0,51"
+ },
+ {
+  "path": "stage_b/qa/test/correctness_norm_ci95/1",
+  "dec": 2,
+  "text": "0,64"
+ },
+ {
+  "path": "stage_b/qa/test/correctness_full",
+  "dec": 2,
+  "text": "0,44"
+ },
+ {
+  "path": "stage_b/qa/test/correctness_full_ci95/0",
+  "dec": 2,
+  "text": "0,36"
+ },
+ {
+  "path": "stage_b/qa/test/correctness_full_ci95/1",
+  "dec": 2,
+  "text": "0,52"
+ },
+ {
+  "path": "stage_b/qa/test/conclusion_match",
+  "dec": 2,
+  "text": "0,64"
+ },
+ {
+  "path": "stage_b/qa/test/conclusion_match_ci95/0",
+  "dec": 2,
+  "text": "0,54"
+ },
+ {
+  "path": "stage_b/qa/test/conclusion_match_ci95/1",
+  "dec": 2,
+  "text": "0,73"
+ },
+ {
+  "path": "stage_b/qa/test/citation_gold_article",
+  "dec": 2,
+  "text": "0,63"
+ },
+ {
+  "path": "stage_b/qa/test/citation_gold_article_ci95/0",
+  "dec": 2,
+  "text": "0,55"
+ },
+ {
+  "path": "stage_b/qa/test/citation_gold_article_ci95/1",
+  "dec": 2,
+  "text": "0,72"
+ },
+ {
+  "path": "stage_b/qa/test/cited_not_in_context_rate",
+  "dec": 2,
+  "text": "0,33"
+ },
+ {
+  "path": "stage_b/qa/test/source_clause_hit",
+  "dec": 2,
+  "text": "0,79"
+ },
+ {
+  "path": "stage_b/qa/test/by_template/T1/n",
+  "dec": 2,
+  "text": "48"
+ },
+ {
+  "path": "stage_b/qa/test/by_template/T1/correctness_norm",
+  "dec": 2,
+  "text": "0,62"
+ },
+ {
+  "path": "stage_b/qa/test/by_template/T1/correctness_norm_ci95/0",
+  "dec": 2,
+  "text": "0,51"
+ },
+ {
+  "path": "stage_b/qa/test/by_template/T1/correctness_norm_ci95/1",
+  "dec": 2,
+  "text": "0,73"
+ },
+ {
+  "path": "stage_b/qa/test/by_template/T1/conclusion_match",
+  "dec": 2,
+  "text": "0,79"
+ },
+ {
+  "path": "stage_b/qa/test/by_template/T1/conclusion_match_ci95/0",
+  "dec": 2,
+  "text": "0,67"
+ },
+ {
+  "path": "stage_b/qa/test/by_template/T1/conclusion_match_ci95/1",
+  "dec": 2,
+  "text": "0,90"
+ },
+ {
+  "path": "stage_b/qa/test/by_template/T2/n",
+  "dec": 2,
+  "text": "48"
+ },
+ {
+  "path": "stage_b/qa/test/by_template/T2/correctness_norm",
+  "dec": 2,
+  "text": "0,60"
+ },
+ {
+  "path": "stage_b/qa/test/by_template/T2/correctness_norm_ci95/0",
+  "dec": 2,
+  "text": "0,50"
+ },
+ {
+  "path": "stage_b/qa/test/by_template/T2/correctness_norm_ci95/1",
+  "dec": 2,
+  "text": "0,71"
+ },
+ {
+  "path": "stage_b/qa/test/by_template/T2/conclusion_match",
+  "dec": 2,
+  "text": "n/a"
+ },
+ {
+  "path": "stage_b/qa/test/by_template/T3/n",
+  "dec": 2,
+  "text": "51"
+ },
+ {
+  "path": "stage_b/qa/test/by_template/T3/correctness_norm",
+  "dec": 2,
+  "text": "0,50"
+ },
+ {
+  "path": "stage_b/qa/test/by_template/T3/correctness_norm_ci95/0",
+  "dec": 2,
+  "text": "0,36"
+ },
+ {
+  "path": "stage_b/qa/test/by_template/T3/correctness_norm_ci95/1",
+  "dec": 2,
+  "text": "0,65"
+ },
+ {
+  "path": "stage_b/qa/test/by_template/T3/conclusion_match",
+  "dec": 2,
+  "text": "0,49"
+ },
+ {
+  "path": "stage_b/qa/test/by_template/T3/conclusion_match_ci95/0",
+  "dec": 2,
+  "text": "0,35"
+ },
+ {
+  "path": "stage_b/qa/test/by_template/T3/conclusion_match_ci95/1",
+  "dec": 2,
+  "text": "0,63"
+ },
+ {
+  "path": "stage_b/qa/test/by_source/v2_base/n",
+  "dec": 2,
+  "text": "3"
+ },
+ {
+  "path": "stage_b/qa/test/by_source/v2_base/correctness_norm",
+  "dec": 2,
+  "text": "1,00"
+ },
+ {
+  "path": "stage_b/qa/test/by_source/v2_base/correctness_norm_ci95/0",
+  "dec": 2,
+  "text": "1,00"
+ },
+ {
+  "path": "stage_b/qa/test/by_source/v2_base/correctness_norm_ci95/1",
+  "dec": 2,
+  "text": "1,00"
+ },
+ {
+  "path": "stage_b/qa/test/by_source/v2_base/conclusion_match",
+  "dec": 2,
+  "text": "1,00"
+ },
+ {
+  "path": "stage_b/qa/test/by_source/v2_base/conclusion_match_ci95/0",
+  "dec": 2,
+  "text": "1,00"
+ },
+ {
+  "path": "stage_b/qa/test/by_source/v2_base/conclusion_match_ci95/1",
+  "dec": 2,
+  "text": "1,00"
+ },
+ {
+  "path": "stage_b/qa/test/by_source/v2_new/n",
+  "dec": 2,
+  "text": "72"
+ },
+ {
+  "path": "stage_b/qa/test/by_source/v2_new/correctness_norm",
+  "dec": 2,
+  "text": "0,54"
+ },
+ {
+  "path": "stage_b/qa/test/by_source/v2_new/correctness_norm_ci95/0",
+  "dec": 2,
+  "text": "0,44"
+ },
+ {
+  "path": "stage_b/qa/test/by_source/v2_new/correctness_norm_ci95/1",
+  "dec": 2,
+  "text": "0,64"
+ },
+ {
+  "path": "stage_b/qa/test/by_source/v2_new/conclusion_match",
+  "dec": 2,
+  "text": "0,65"
+ },
+ {
+  "path": "stage_b/qa/test/by_source/v2_new/conclusion_match_ci95/0",
+  "dec": 2,
+  "text": "0,50"
+ },
+ {
+  "path": "stage_b/qa/test/by_source/v2_new/conclusion_match_ci95/1",
+  "dec": 2,
+  "text": "0,79"
+ },
+ {
+  "path": "stage_b/qa/test/by_source/v2_old/n",
+  "dec": 2,
+  "text": "72"
+ },
+ {
+  "path": "stage_b/qa/test/by_source/v2_old/correctness_norm",
+  "dec": 2,
+  "text": "0,59"
+ },
+ {
+  "path": "stage_b/qa/test/by_source/v2_old/correctness_norm_ci95/0",
+  "dec": 2,
+  "text": "0,49"
+ },
+ {
+  "path": "stage_b/qa/test/by_source/v2_old/correctness_norm_ci95/1",
+  "dec": 2,
+  "text": "0,69"
+ },
+ {
+  "path": "stage_b/qa/test/by_source/v2_old/conclusion_match",
+  "dec": 2,
+  "text": "0,60"
+ },
+ {
+  "path": "stage_b/qa/test/by_source/v2_old/conclusion_match_ci95/0",
+  "dec": 2,
+  "text": "0,46"
+ },
+ {
+  "path": "stage_b/qa/test/by_source/v2_old/conclusion_match_ci95/1",
+  "dec": 2,
+  "text": "0,75"
+ },
+ {
+  "path": "stage_b/detect/test/error_layers/a",
+  "dec": 2,
+  "text": "0"
+ },
+ {
+  "path": "stage_b/detect/test/error_layers/b",
+  "dec": 2,
+  "text": "4"
+ },
+ {
+  "path": "stage_b/detect/test/error_layers/c",
+  "dec": 2,
+  "text": "8"
+ },
+ {
+  "path": "stage_b/detect/test/error_layers/d",
+  "dec": 2,
+  "text": "3"
+ },
+ {
+  "path": "stage_b/detect/test/tokens_mean",
+  "dec": 0,
+  "text": "5099"
+ },
+ {
+  "path": "stage_b/detect/test/latency_ms_p50",
+  "dec": 0,
+  "text": "6402"
+ },
+ {
+  "path": "stage_b/detect/test/latency_ms_p95",
+  "dec": 0,
+  "text": "12818"
+ },
+ {
+  "path": "stage_b/qa/test/tokens_mean",
+  "dec": 0,
+  "text": "6917"
+ },
+ {
+  "path": "stage_b/qa/test/latency_ms_p50",
+  "dec": 0,
+  "text": "6942"
+ },
+ {
+  "path": "stage_b/qa/test/latency_ms_p95",
+  "dec": 0,
+  "text": "14490"
+ }
+]

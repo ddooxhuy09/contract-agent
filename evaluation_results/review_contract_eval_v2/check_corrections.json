@@ -1,0 +1,8 @@
+{
+ "corrections": {
+  "OT-V2-T1": "legal_reasoning",
+  "SOC_INS-V2#detect": "legal_reasoning",
+  "SOC_INS-V2-T1": "legal_reasoning"
+ },
+ "note": "Điều luật chính có trong ngữ cảnh (đối chiếu context_paths) nên xếp lại legal_reasoning"
+}

@@ -1,0 +1,1187 @@
+{
+ "run_dir": "evaluation_results/runs/contract_eval_v2_20261124",
+ "frozen": {
+  "files": {
+   "cases.jsonl": "837553416a483f093f9f67a48b7649a664c68ff18c3fc446279413c037485dcb",
+   "gold.jsonl": "d10df3885394012b89831eb258e85f6ac97bd41c677b7552e43956af06824bba",
+   "inputs_no_gold.jsonl": "b0df8a4a8f25435fc5ffb3c34b880550d1273798b199b0f4dae466d20ddd1670",
+   "split.json": "fa4e4796e4aafc999c94d3e1949f3c8e8757e77f030eda7df8fdbcff1207e871",
+   "quarantine.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "verification.jsonl": "99d8888451072bb51af054ad93f92379f5d995aaa7848486911ae0f555dfa9d5",
+   "verification_stats.json": "3d81a61f5cecc1b59f9583fcc8cd037ac37ba9dd7445f10a3b1f3ea5e07025e9",
+   "contracts/ANNUAL-C1.txt": "7d27e7c19f7702b9c11268825ccdf4ea723cbaa8494326144f469949ce7bdd31",
+   "contracts/ANNUAL-C2.txt": "c3be200d3eba07e1a3e9901e92514043dd9da1738d06b1e2d085c730588f5519",
+   "contracts/ANNUAL-V1.txt": "b0359c4aab25932ae5507bc28708119b9559c1903ae9a7314ee4caf86899bdac",
+   "contracts/ANNUAL-V2.txt": "d9804d9967c709328fc68dc12615e175f8dc05c30971484b7e0bc07a8ccc0ad2",
+   "contracts/BASE-A.txt": "1b0b93fb3011f8ef40cf74d47ca6d1ae0baf274d21be1323e22d8d379f5a00b7",
+   "contracts/BASE-B.txt": "440f13ff7bab3a2d9d2879790706f9f7fcfd6311f9fea59e8950cc6675a6e419",
+   "contracts/BASE-C.txt": "490d4f0c74e9caf7d6c9be58d6372cceeab085235c1c7e9b3c9b84918312fe12",
+   "contracts/DISC_FINE-C1.txt": "1d834ede338c5d8be7579791be61ff5b8083db17e3c79d85d9c758e377bb0526",
+   "contracts/DISC_FINE-C2.txt": "20fdd1d3fcf6eb31408309cbc8a3b8f77e64be64afe7f8d0b493c4151ff42f81",
+   "contracts/DISC_FINE-V1.txt": "cb8e921b6298fb67fbc8c6d55d3e10949fa2f1ec50af62394cacc0301dc51b23",
+   "contracts/DISC_FINE-V2.txt": "01f5060bca711a464be35fc4473a22cc00816cb5a62f9ad1c21c411ea1a73313",
+   "contracts/HOURS-C1.txt": "bf34c41b86931ef0a9b44cf5dbf97ed9ca0480b32c7591f88a5c5ea4188780b9",
+   "contracts/HOURS-C2.txt": "0ae7ad9311b56eb213c15de94b597d01b12cb1d7190aa1f6a4b0b782e809f26a",
+   "contracts/HOURS-V1.txt": "360e2134e1c2a67cb86df59c470ce4b58e1ea86d8a35f141bcc203b2cc24f7df",
+   "contracts/HOURS-V2.txt": "6732460f4a0af471c32b2f52c86c7cccb18ed8842f764963c2778ac7433df8e6",
+   "contracts/OT-C1.txt": "9e4358fb9e208bc01cbe9d80e457c317fa63ca2bec4c4b92934fe5ad41c677e2",
+   "contracts/OT-C2.txt": "404ab123367ccd45f679a7fcfb9e27a8b921388f78ad11b4759fd43b7acd48bd",
+   "contracts/OT-V1.txt": "92011c378b6e40d3830fa154eeec41e5be5a06aee269065ae376ccdd8692da4c",
+   "contracts/OT-V2.txt": "1cce7ea0ccdb3f6075055b7fb42599af73bcc15a97b5808de9fa5e7517b9ffd0",
+   "contracts/PAPERS-C1.txt": "635750c2c65ea3d58fbff185df65029659fc46d40413b0337ee0f0160949839e",
+   "contracts/PAPERS-C2.txt": "83ca9dee4d374df18f8a36f969965ac5707f7442bcf652715156d335c3978da6",
+   "contracts/PAPERS-V1.txt": "988c515c619abc616c9508c151ad2777d4f3328efba998ec422ee81f8dc74dcb",
+   "contracts/PAPERS-V2.txt": "7579d744a5a8260d61587ce8ada1e17fa2c8866da4659de52cfde3a972f9ba4a",
+   "contracts/PREG-C1.txt": "e13eac20895e3503aab70e27e00ad3911bf903215def6f00444ba75acc647240",
+   "contracts/PREG-C2.txt": "65c511648c22147696ee362e797d66431279d9a651b861990ab0051a51ca140d",
+   "contracts/PREG-V1.txt": "540282df3af9e53fa12bee581e55ae6f32de8f3c3c4c7a0d209a5313886ef0a4",
+   "contracts/PREG-V2.txt": "0d35fb0fbf5044aafbb0bdafd44b4ddcd45c57c836ade4e8988b512f096b752f",
+   "contracts/PROB_LEN-C1.txt": "140935343106e2482f49bc89de7bf984e2647b2dec0f20153024b82b37f83729",
+   "contracts/PROB_LEN-C2.txt": "a0dfbc115badee2241ff0bc28384a58906921cd1153654def6323262da18485a",
+   "contracts/PROB_LEN-V1.txt": "f8946aa7ba48e21223d98611fa6038158e5e8d4a04788857b6a55951a41363a6",
+   "contracts/PROB_LEN-V2.txt": "009b5c4b36296ba172b9245ac02fd721b2b9b881116c71aa52728e2737d9b032",
+   "contracts/PROB_PAY-C1.txt": "9d78588ef1a8d95bcc2979ea53f5fb638d7ac301ba93894d5b63405080386967",
+   "contracts/PROB_PAY-C2.txt": "b187cf00d3bf0fee7495f9d693cb1f6672b2f042ff8b891f6f48d0344ef9938b",
+   "contracts/PROB_PAY-V1.txt": "e7a90052ee9202505fcad0516e2ead056d0d5d4c97850c0ffdf9f7e41103154e",
+   "contracts/PROB_PAY-V2.txt": "719cbbb49e2e6631bb9fb9402d5722ad5472899172a2bf37c77bf9b06d070ee1",
+   "contracts/QUIT-C1.txt": "e4ccf87de55dc76bd23078c34e5a16adfaea7bbe6c1822a17b49fcf47034f456",
+   "contracts/QUIT-C2.txt": "7196be5a454a407fac8fd69bb1fb839f14d1ec88370e65f54049414ac87f1437",
+   "contracts/QUIT-V1.txt": "f66391ad7190571894b2cd107acb4f7ecaaa5cd261fd30f3da960fd2d9cfd398",
+   "contracts/QUIT-V2.txt": "e87b327d28c706fe33a37be07a5bfa3b477ceb84aed59bafea41d7a8d97a249d",
+   "contracts/SOC_INS-C1.txt": "e5adefddf029b2d9656d1d1d8b7040c5b518c2a9faca79b8b37b93d838a9bc5c",
+   "contracts/SOC_INS-C2.txt": "87c55e372d83069338c91d62497fe43356b8e274081be82014cda73861caf60c",
+   "contracts/SOC_INS-V1.txt": "6f396a6a413cd68453ea1d7f2508dc37041da53b374669032fd4d431cef5d553",
+   "contracts/SOC_INS-V2.txt": "fdc4fc3449555f34003fd9c7ecde92f34d0a5de07c9beae081f45ae06d6892a0",
+   "contracts/TRAIN-C1.txt": "a3b924974cecd2adacafc947de717e7ab1d214c30a2ff72d3dda577d910cfda8",
+   "contracts/TRAIN-C2.txt": "acc8d9693fbb7108a57ba7c079568ad7504827f9eb5812fe1762201d5926858b",
+   "contracts/TRAIN-V1.txt": "c15fafa80ff7a7d6fd177fc76fc7e096d1a97f067400551c7c9593c0f65500e9",
+   "contracts/TRAIN-V2.txt": "9106ca68dcb15d327a7df4d40c6ae18694a2782f090719e724c9638403eec3b4",
+   "contracts/WAGE_TERM-C1.txt": "865ba93d1c44b5a9ad6a58a5ff7653013ef3c7d5f89bfbfb5fa96e17dbd59f1f",
+   "contracts/WAGE_TERM-C2.txt": "40b46481a34a5078fe194706503145cc04af0aef60b9ae45b12807e4961748b8",
+   "contracts/WAGE_TERM-V1.txt": "30c0cd8c142752fae65f2388f1734aee3a583b59482aa6ef49714d2eb8fef685",
+   "contracts/WAGE_TERM-V2.txt": "a6ec0535e0ae3b1c242b2956b4d81fb7d75da1fa5f7ba393ef510e07fb5a6764"
+  },
+  "commit_at_freeze": "bd779310421c2a6afa48a91f67cee122de6607d2",
+  "frozen_at": "2026-11-24T13:27:28",
+  "n_cases": 147,
+  "n_quarantine": 0
+ },
+ "test_lock": true,
+ "dataset": {
+  "n_cases": 147,
+  "n_quarantine": 0,
+  "n_eval": 147,
+  "by_source_set": {
+   "v2_base": 3,
+   "v2_new": 72,
+   "v2_old": 72
+  },
+  "by_gold_label": {
+   "compliant": 51,
+   "n/a": 48,
+   "violation": 48
+  },
+  "by_difficulty": {
+   "easy": 36,
+   "hard": 75,
+   "medium": 36
+  },
+  "by_template": {
+   "T1": 48,
+   "T2": 48,
+   "T3": 51
+  },
+  "by_rule": {
+   "annual_leave": 12,
+   "discipline_fine": 12,
+   "id_papers_deposit": 12,
+   "overtime": 12,
+   "pregnancy": 12,
+   "probation_length": 12,
+   "probation_pay": 12,
+   "quit_notice": 12,
+   "social_insurance": 12,
+   "training_cost": 12,
+   "wage_payment_term": 12,
+   "working_hours": 12
+  },
+  "by_split": {
+   "test": 147,
+   "dev": 0
+  }
+ },
+ "verification": {
+  "method": "ai_panel",
+  "details": "evaluation_results/ai_panel_contract_eval_v2/ (merged.jsonl, metrics.json)",
+  "n_cases": 147,
+  "n_base_units": 51,
+  "n_quarantine": 0,
+  "n_quarantine_base_units": 0,
+  "quarantine_by_layer": {
+   "panel": 0
+  },
+  "quarantine_base_units": [],
+  "parser_checked": 48,
+  "parser_ok": 48,
+  "panel": {
+   "n_base_cases": 51,
+   "fleiss_kappa": 1.0,
+   "unanimous": 51,
+   "agree": 51,
+   "kappa": 1.0
+  }
+ },
+ "stage_a": {
+  "clause_split": {
+   "injection": {
+    "n": 0,
+    "exact_clause_ids": null,
+    "exact_clause_ids_ci95": null,
+    "clause_id_recall": null,
+    "clause_id_recall_ci95": null,
+    "injected_span_match": null,
+    "injected_span_match_ci95": null
+   },
+   "v04": {
+    "n": 7,
+    "exact_clause_ids": 1.0,
+    "exact_clause_ids_ci95": [
+     1.0,
+     1.0
+    ],
+    "clause_id_recall": 1.0,
+    "clause_id_recall_ci95": [
+     1.0,
+     1.0
+    ],
+    "clause_span_match": 1.0,
+    "clause_span_match_ci95": [
+     1.0,
+     1.0
+    ]
+   },
+   "gold_docx": {
+    "n": 30,
+    "clause_id_found": 1.0,
+    "clause_id_found_ci95": [
+     1.0,
+     1.0
+    ],
+    "clause_span_match": 1.0,
+    "clause_span_match_ci95": [
+     1.0,
+     1.0
+    ],
+    "files_matched_by_sha256": 6
+   }
+  },
+  "vector": {
+   "test": {
+    "contract_clause": {
+     "n": 120,
+     "hit@1": 0.5083,
+     "hit@1_ci95": [
+      0.4167,
+      0.6083
+     ],
+     "hit@3": 0.725,
+     "hit@3_ci95": [
+      0.65,
+      0.8083
+     ],
+     "hit@5": 0.8167,
+     "hit@5_ci95": [
+      0.7417,
+      0.8833
+     ]
+    },
+    "qa_contract_clause": {
+     "n": 120,
+     "hit@1": 0.7417,
+     "hit@1_ci95": [
+      0.6667,
+      0.825
+     ],
+     "hit@3": 0.8083,
+     "hit@3_ci95": [
+      0.7417,
+      0.8833
+     ],
+     "hit@5": 0.8333,
+     "hit@5_ci95": [
+      0.7583,
+      0.9
+     ]
+    },
+    "legal_qa_path": {
+     "n": 120,
+     "recall@1": 0.2167,
+     "recall@1_ci95": [
+      0.1611,
+      0.2722
+     ],
+     "recall@3": 0.4722,
+     "recall@3_ci95": [
+      0.3958,
+      0.5458
+     ],
+     "recall@5": 0.4722,
+     "recall@5_ci95": [
+      0.3958,
+      0.5458
+     ],
+     "recall@10": 0.4722,
+     "recall@10_ci95": [
+      0.3958,
+      0.5458
+     ],
+     "precision@5": 0.1583,
+     "precision@5_ci95": [
+      0.1333,
+      0.185
+     ],
+     "mrr": 0.4847,
+     "mrr_ci95": [
+      0.4069,
+      0.5639
+     ],
+     "ndcg@10": 0.4207,
+     "ndcg@10_ci95": [
+      0.3534,
+      0.4886
+     ],
+     "hit@5": 0.6333,
+     "hit@5_ci95": [
+      0.5417,
+      0.7167
+     ],
+     "clause_recall@5": 0.2855,
+     "clause_recall@5_ci95": [
+      0.222,
+      0.3486
+     ],
+     "clause_recall@10": 0.4377,
+     "clause_recall@10_ci95": [
+      0.3583,
+      0.5152
+     ]
+    },
+    "legal_clause_path": {
+     "n": 120,
+     "recall@1": 0.2611,
+     "recall@1_ci95": [
+      0.2056,
+      0.3236
+     ],
+     "recall@3": 0.5597,
+     "recall@3_ci95": [
+      0.4931,
+      0.6278
+     ],
+     "recall@5": 0.5681,
+     "recall@5_ci95": [
+      0.4986,
+      0.6361
+     ],
+     "recall@10": 0.5681,
+     "recall@10_ci95": [
+      0.4986,
+      0.6361
+     ],
+     "precision@5": 0.19,
+     "precision@5_ci95": [
+      0.1667,
+      0.215
+     ],
+     "mrr": 0.5722,
+     "mrr_ci95": [
+      0.5,
+      0.6458
+     ],
+     "ndcg@10": 0.5002,
+     "ndcg@10_ci95": [
+      0.4412,
+      0.5607
+     ],
+     "hit@5": 0.7583,
+     "hit@5_ci95": [
+      0.6833,
+      0.8333
+     ],
+     "clause_recall@5": 0.3565,
+     "clause_recall@5_ci95": [
+      0.287,
+      0.4252
+     ],
+     "clause_recall@10": 0.5304,
+     "clause_recall@10_ci95": [
+      0.4543,
+      0.6049
+     ]
+    },
+    "legal_qa_path_by_template": {
+     "T1": {
+      "n": 48,
+      "recall@1": 0.2604,
+      "recall@1_ci95": [
+       0.1667,
+       0.3576
+      ],
+      "recall@3": 0.5521,
+      "recall@3_ci95": [
+       0.4444,
+       0.6597
+      ],
+      "recall@5": 0.5521,
+      "recall@5_ci95": [
+       0.4444,
+       0.6597
+      ],
+      "recall@10": 0.5521,
+      "recall@10_ci95": [
+       0.4444,
+       0.6597
+      ],
+      "precision@5": 0.1875,
+      "precision@5_ci95": [
+       0.15,
+       0.2292
+      ],
+      "mrr": 0.5729,
+      "mrr_ci95": [
+       0.4444,
+       0.684
+      ],
+      "ndcg@10": 0.4941,
+      "ndcg@10_ci95": [
+       0.3894,
+       0.5922
+      ],
+      "hit@5": 0.75,
+      "hit@5_ci95": [
+       0.625,
+       0.875
+      ],
+      "clause_recall@5": 0.3569,
+      "clause_recall@5_ci95": [
+       0.2554,
+       0.4734
+      ],
+      "clause_recall@10": 0.5417,
+      "clause_recall@10_ci95": [
+       0.4222,
+       0.6553
+      ]
+     },
+     "T2": {
+      "n": 48,
+      "recall@1": 0.2813,
+      "recall@1_ci95": [
+       0.1875,
+       0.375
+      ],
+      "recall@3": 0.6285,
+      "recall@3_ci95": [
+       0.5278,
+       0.7257
+      ],
+      "recall@5": 0.6285,
+      "recall@5_ci95": [
+       0.5278,
+       0.7257
+      ],
+      "recall@10": 0.6285,
+      "recall@10_ci95": [
+       0.5278,
+       0.7257
+      ],
+      "precision@5": 0.2083,
+      "precision@5_ci95": [
+       0.175,
+       0.2458
+      ],
+      "mrr": 0.6389,
+      "mrr_ci95": [
+       0.5243,
+       0.7396
+      ],
+      "ndcg@10": 0.5576,
+      "ndcg@10_ci95": [
+       0.463,
+       0.6457
+      ],
+      "hit@5": 0.8333,
+      "hit@5_ci95": [
+       0.7083,
+       0.9375
+      ],
+      "clause_recall@5": 0.3569,
+      "clause_recall@5_ci95": [
+       0.2481,
+       0.4697
+      ],
+      "clause_recall@10": 0.5525,
+      "clause_recall@10_ci95": [
+       0.4348,
+       0.6667
+      ]
+     },
+     "T3": {
+      "n": 24,
+      "recall@1": 0.0,
+      "recall@1_ci95": [
+       0.0,
+       0.0
+      ],
+      "recall@3": 0.0,
+      "recall@3_ci95": [
+       0.0,
+       0.0
+      ],
+      "recall@5": 0.0,
+      "recall@5_ci95": [
+       0.0,
+       0.0
+      ],
+      "recall@10": 0.0,
+      "recall@10_ci95": [
+       0.0,
+       0.0
+      ],
+      "precision@5": 0.0,
+      "precision@5_ci95": [
+       0.0,
+       0.0
+      ],
+      "mrr": 0.0,
+      "mrr_ci95": [
+       0.0,
+       0.0
+      ],
+      "ndcg@10": 0.0,
+      "ndcg@10_ci95": [
+       0.0,
+       0.0
+      ],
+      "hit@5": 0.0,
+      "hit@5_ci95": [
+       0.0,
+       0.0
+      ],
+      "clause_recall@5": 0.0,
+      "clause_recall@5_ci95": [
+       0.0,
+       0.0
+      ],
+      "clause_recall@10": 0.0,
+      "clause_recall@10_ci95": [
+       0.0,
+       0.0
+      ]
+     },
+     "fixed": {
+      "n": 0,
+      "recall@1": null,
+      "recall@1_ci95": null,
+      "recall@3": null,
+      "recall@3_ci95": null,
+      "recall@5": null,
+      "recall@5_ci95": null,
+      "recall@10": null,
+      "recall@10_ci95": null,
+      "precision@5": null,
+      "precision@5_ci95": null,
+      "mrr": null,
+      "mrr_ci95": null,
+      "ndcg@10": null,
+      "ndcg@10_ci95": null,
+      "hit@5": null,
+      "hit@5_ci95": null,
+      "clause_recall@5": null,
+      "clause_recall@5_ci95": null,
+      "clause_recall@10": null,
+      "clause_recall@10_ci95": null
+     }
+    }
+   },
+   "dev": {
+    "contract_clause": {
+     "n": 0,
+     "hit@1": null,
+     "hit@1_ci95": null,
+     "hit@3": null,
+     "hit@3_ci95": null,
+     "hit@5": null,
+     "hit@5_ci95": null
+    },
+    "qa_contract_clause": {
+     "n": 0,
+     "hit@1": null,
+     "hit@1_ci95": null,
+     "hit@3": null,
+     "hit@3_ci95": null,
+     "hit@5": null,
+     "hit@5_ci95": null
+    },
+    "legal_qa_path": {
+     "n": 0,
+     "recall@1": null,
+     "recall@1_ci95": null,
+     "recall@3": null,
+     "recall@3_ci95": null,
+     "recall@5": null,
+     "recall@5_ci95": null,
+     "recall@10": null,
+     "recall@10_ci95": null,
+     "precision@5": null,
+     "precision@5_ci95": null,
+     "mrr": null,
+     "mrr_ci95": null,
+     "ndcg@10": null,
+     "ndcg@10_ci95": null,
+     "hit@5": null,
+     "hit@5_ci95": null,
+     "clause_recall@5": null,
+     "clause_recall@5_ci95": null,
+     "clause_recall@10": null,
+     "clause_recall@10_ci95": null
+    },
+    "legal_clause_path": {
+     "n": 0,
+     "recall@1": null,
+     "recall@1_ci95": null,
+     "recall@3": null,
+     "recall@3_ci95": null,
+     "recall@5": null,
+     "recall@5_ci95": null,
+     "recall@10": null,
+     "recall@10_ci95": null,
+     "precision@5": null,
+     "precision@5_ci95": null,
+     "mrr": null,
+     "mrr_ci95": null,
+     "ndcg@10": null,
+     "ndcg@10_ci95": null,
+     "hit@5": null,
+     "hit@5_ci95": null,
+     "clause_recall@5": null,
+     "clause_recall@5_ci95": null,
+     "clause_recall@10": null,
+     "clause_recall@10_ci95": null
+    },
+    "legal_qa_path_by_template": {
+     "T1": {
+      "n": 0,
+      "recall@1": null,
+      "recall@1_ci95": null,
+      "recall@3": null,
+      "recall@3_ci95": null,
+      "recall@5": null,
+      "recall@5_ci95": null,
+      "recall@10": null,
+      "recall@10_ci95": null,
+      "precision@5": null,
+      "precision@5_ci95": null,
+      "mrr": null,
+      "mrr_ci95": null,
+      "ndcg@10": null,
+      "ndcg@10_ci95": null,
+      "hit@5": null,
+      "hit@5_ci95": null,
+      "clause_recall@5": null,
+      "clause_recall@5_ci95": null,
+      "clause_recall@10": null,
+      "clause_recall@10_ci95": null
+     },
+     "T2": {
+      "n": 0,
+      "recall@1": null,
+      "recall@1_ci95": null,
+      "recall@3": null,
+      "recall@3_ci95": null,
+      "recall@5": null,
+      "recall@5_ci95": null,
+      "recall@10": null,
+      "recall@10_ci95": null,
+      "precision@5": null,
+      "precision@5_ci95": null,
+      "mrr": null,
+      "mrr_ci95": null,
+      "ndcg@10": null,
+      "ndcg@10_ci95": null,
+      "hit@5": null,
+      "hit@5_ci95": null,
+      "clause_recall@5": null,
+      "clause_recall@5_ci95": null,
+      "clause_recall@10": null,
+      "clause_recall@10_ci95": null
+     },
+     "T3": {
+      "n": 0,
+      "recall@1": null,
+      "recall@1_ci95": null,
+      "recall@3": null,
+      "recall@3_ci95": null,
+      "recall@5": null,
+      "recall@5_ci95": null,
+      "recall@10": null,
+      "recall@10_ci95": null,
+      "precision@5": null,
+      "precision@5_ci95": null,
+      "mrr": null,
+      "mrr_ci95": null,
+      "ndcg@10": null,
+      "ndcg@10_ci95": null,
+      "hit@5": null,
+      "hit@5_ci95": null,
+      "clause_recall@5": null,
+      "clause_recall@5_ci95": null,
+      "clause_recall@10": null,
+      "clause_recall@10_ci95": null
+     },
+     "fixed": {
+      "n": 0,
+      "recall@1": null,
+      "recall@1_ci95": null,
+      "recall@3": null,
+      "recall@3_ci95": null,
+      "recall@5": null,
+      "recall@5_ci95": null,
+      "recall@10": null,
+      "recall@10_ci95": null,
+      "precision@5": null,
+      "precision@5_ci95": null,
+      "mrr": null,
+      "mrr_ci95": null,
+      "ndcg@10": null,
+      "ndcg@10_ci95": null,
+      "hit@5": null,
+      "hit@5_ci95": null,
+      "clause_recall@5": null,
+      "clause_recall@5_ci95": null,
+      "clause_recall@10": null,
+      "clause_recall@10_ci95": null
+     }
+    }
+   },
+   "excluded_unmapped": 0,
+   "latency_ms_p50": 975.5,
+   "latency_ms_p95": 2716.1,
+   "temporal_v04": {
+    "n_cases": 0,
+    "note": "relation_edge_ids không có trong đầu ra hệ thống (để trống)"
+   }
+  }
+ },
+ "stage_b": {
+  "detect": {
+   "test": {
+    "n": 48,
+    "micro": {
+     "tp": 18,
+     "fp": 6,
+     "fn": 6,
+     "precision": 0.75,
+     "recall": 0.75,
+     "f1": 0.75
+    },
+    "macro_f1_rules": 0.7472,
+    "per_rule": {
+     "annual_leave": {
+      "tp": 1,
+      "fp": 1,
+      "fn": 1,
+      "precision": 0.5,
+      "recall": 0.5,
+      "f1": 0.5,
+      "n": 4
+     },
+     "discipline_fine": {
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "n": 4
+     },
+     "id_papers_deposit": {
+      "tp": 2,
+      "fp": 1,
+      "fn": 0,
+      "precision": 0.6666666666666666,
+      "recall": 1.0,
+      "f1": 0.8,
+      "n": 4
+     },
+     "overtime": {
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "n": 4
+     },
+     "pregnancy": {
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "n": 4
+     },
+     "probation_length": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 1,
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1": 0.6666666666666666,
+      "n": 4
+     },
+     "probation_pay": {
+      "tp": 2,
+      "fp": 2,
+      "fn": 0,
+      "precision": 0.5,
+      "recall": 1.0,
+      "f1": 0.6666666666666666,
+      "n": 4
+     },
+     "quit_notice": {
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "n": 4
+     },
+     "social_insurance": {
+      "tp": 1,
+      "fp": 1,
+      "fn": 1,
+      "precision": 0.5,
+      "recall": 0.5,
+      "f1": 0.5,
+      "n": 4
+     },
+     "training_cost": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 1,
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1": 0.6666666666666666,
+      "n": 4
+     },
+     "wage_payment_term": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 1,
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1": 0.6666666666666666,
+      "n": 4
+     },
+     "working_hours": {
+      "tp": 1,
+      "fp": 1,
+      "fn": 1,
+      "precision": 0.5,
+      "recall": 0.5,
+      "f1": 0.5,
+      "n": 4
+     }
+    },
+    "near_miss_n": 24,
+    "near_miss_false_positive": 6,
+    "near_miss_fp_rate": 0.25,
+    "citation_gold_article_rate": 0.6667,
+    "citation_rows_with_any_citation": 27,
+    "halluc_not_in_db_rate": 0.0,
+    "halluc_not_in_context_rate": 0.0,
+    "tokens_mean": 5099.3,
+    "latency_ms_p50": 6401.6,
+    "latency_ms_p95": 12817.8,
+    "precision_ci95": [
+     0.5652,
+     0.9091
+    ],
+    "recall_ci95": [
+     0.5517,
+     0.913
+    ],
+    "f1_ci95": [
+     0.5789,
+     0.8696
+    ],
+    "near_miss_fp_rate_ci95": [
+     0.0833,
+     0.4167
+    ],
+    "error_layers": {
+     "a": 0,
+     "b": 4,
+     "c": 8,
+     "d": 3
+    },
+    "error_layers_n_cases_with_error": 15,
+    "by_source": {
+     "v2_new": {
+      "tp": 8,
+      "fp": 4,
+      "fn": 4,
+      "precision": 0.6666666666666666,
+      "recall": 0.6666666666666666,
+      "f1": 0.6666666666666666,
+      "n": 24
+     },
+     "v2_old": {
+      "tp": 10,
+      "fp": 2,
+      "fn": 2,
+      "precision": 0.8333333333333334,
+      "recall": 0.8333333333333334,
+      "f1": 0.8333333333333334,
+      "n": 24
+     }
+    }
+   },
+   "dev": {
+    "n": 0,
+    "micro": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 0,
+     "precision": null,
+     "recall": null,
+     "f1": null
+    },
+    "macro_f1_rules": null,
+    "per_rule": {},
+    "near_miss_n": 0,
+    "near_miss_false_positive": 0,
+    "near_miss_fp_rate": null,
+    "citation_gold_article_rate": 0,
+    "citation_rows_with_any_citation": 0,
+    "halluc_not_in_db_rate": 0.0,
+    "halluc_not_in_context_rate": 0.0,
+    "tokens_mean": 0,
+    "latency_ms_p50": null,
+    "latency_ms_p95": null,
+    "precision_ci95": null,
+    "recall_ci95": null,
+    "f1_ci95": null,
+    "near_miss_fp_rate_ci95": null,
+    "error_layers": {
+     "a": 0,
+     "b": 0,
+     "c": 0,
+     "d": 0
+    },
+    "error_layers_n_cases_with_error": 0,
+    "by_source": {}
+   }
+  },
+  "qa": {
+   "test": {
+    "n": 147,
+    "faithfulness": 0.8334,
+    "faithfulness_ci95": [
+     0.7917,
+     0.8743
+    ],
+    "correctness_norm": 0.5748,
+    "correctness_norm_ci95": [
+     0.5068,
+     0.6429
+    ],
+    "correctness_full": 0.4422,
+    "correctness_full_ci95": [
+     0.3605,
+     0.5238
+    ],
+    "conclusion_match": 0.6364,
+    "conclusion_match_ci95": [
+     0.5385,
+     0.7264
+    ],
+    "n_answers": 147,
+    "n_judged": 147,
+    "citation_gold_article": 0.6333,
+    "citation_gold_article_ci95": [
+     0.552,
+     0.7227
+    ],
+    "source_clause_hit": 0.7917,
+    "source_clause_hit_ci95": [
+     0.7105,
+     0.8644
+    ],
+    "cited_not_in_context_rate": 0.33,
+    "tokens_mean": 6916.9,
+    "latency_ms_p50": 6942.1,
+    "latency_ms_p95": 14489.5,
+    "by_template": {
+     "T1": {
+      "n": 48,
+      "correctness_norm": 0.625,
+      "correctness_norm_ci95": [
+       0.5104,
+       0.7292
+      ],
+      "conclusion_match": 0.7917,
+      "conclusion_match_ci95": [
+       0.6667,
+       0.8958
+      ]
+     },
+     "T2": {
+      "n": 48,
+      "correctness_norm": 0.6042,
+      "correctness_norm_ci95": [
+       0.5,
+       0.7083
+      ],
+      "conclusion_match": null,
+      "conclusion_match_ci95": null
+     },
+     "T3": {
+      "n": 51,
+      "correctness_norm": 0.5,
+      "correctness_norm_ci95": [
+       0.3627,
+       0.6471
+      ],
+      "conclusion_match": 0.4902,
+      "conclusion_match_ci95": [
+       0.3529,
+       0.6275
+      ]
+     }
+    },
+    "by_source": {
+     "v2_base": {
+      "n": 3,
+      "correctness_norm": 1.0,
+      "correctness_norm_ci95": [
+       1.0,
+       1.0
+      ],
+      "conclusion_match": 1.0,
+      "conclusion_match_ci95": [
+       1.0,
+       1.0
+      ]
+     },
+     "v2_new": {
+      "n": 72,
+      "correctness_norm": 0.5417,
+      "correctness_norm_ci95": [
+       0.4444,
+       0.6389
+      ],
+      "conclusion_match": 0.6458,
+      "conclusion_match_ci95": [
+       0.5,
+       0.7872
+      ]
+     },
+     "v2_old": {
+      "n": 72,
+      "correctness_norm": 0.5903,
+      "correctness_norm_ci95": [
+       0.4931,
+       0.6875
+      ],
+      "conclusion_match": 0.6042,
+      "conclusion_match_ci95": [
+       0.46,
+       0.75
+      ]
+     }
+    }
+   },
+   "dev": {
+    "n": 0,
+    "faithfulness": null,
+    "faithfulness_ci95": null,
+    "correctness_norm": null,
+    "correctness_norm_ci95": null,
+    "correctness_full": null,
+    "correctness_full_ci95": null,
+    "conclusion_match": null,
+    "conclusion_match_ci95": null,
+    "n_answers": 0,
+    "n_judged": 0,
+    "citation_gold_article": null,
+    "citation_gold_article_ci95": null,
+    "source_clause_hit": null,
+    "source_clause_hit_ci95": null,
+    "cited_not_in_context_rate": 0.0,
+    "tokens_mean": 0,
+    "latency_ms_p50": null,
+    "latency_ms_p95": null,
+    "by_template": {},
+    "by_source": {}
+   }
+  },
+  "judge_calibration": {
+   "n": 0,
+   "agreement": null,
+   "threshold": 0.8
+  },
+  "completed": {
+   "detect": {
+    "test": 48,
+    "dev": 0
+   },
+   "qa": {
+    "test": 147,
+    "dev": 0
+   }
+  },
+  "expected": {
+   "detect": {
+    "test": 48,
+    "dev": 0
+   },
+   "qa": {
+    "test": 147,
+    "dev": 0
+   }
+  },
+  "failed_rows": 0,
+  "models": [
+   "groq/openai/gpt-oss-120b"
+  ],
+  "judge_model": [
+   "groq/qwen/qwen3.8-27b"
+  ]
+ },
+ "zalo_locked": {
+  "fts": {
+   "n": 556,
+   "recall@1": 0.0054,
+   "recall@5": 0.009,
+   "recall@5_ci95": [
+    0.0018,
+    0.018
+   ],
+   "recall@10": 0.0144,
+   "mrr@10": 0.0068
+  },
+  "hybrid+V3": {
+   "n": 556,
+   "recall@1": 0.5899,
+   "recall@5": 0.8022,
+   "recall@5_ci95": [
+    0.768,
+    0.8345
+   ],
+   "recall@10": 0.8417,
+   "mrr@10": 0.6857
+  },
+  "hybrid": {
+   "n": 556,
+   "recall@1": 0.5809,
+   "recall@5": 0.7356,
+   "recall@5_ci95": [
+    0.7014,
+    0.7716
+   ],
+   "recall@10": 0.7914,
+   "mrr@10": 0.642
+  },
+  "vector": {
+   "n": 556,
+   "recall@1": 0.5935,
+   "recall@5": 0.795,
+   "recall@5_ci95": [
+    0.7626,
+    0.8273
+   ],
+   "recall@10": 0.8363,
+   "mrr@10": 0.6816
+  }
+ },
+ "report": "docs/bo_test_hoi_dong/KET_QUA_BO_TEST_V2.md",
+ "test_lock_info": {
+  "at": "2026-11-24T14:06:08",
+  "git": {
+   "commit": "bd779310421c2a6afa48a91f67cee122de6607d2",
+   "dirty_app": false
+  },
+  "frozen": {
+   "files": {
+    "cases.jsonl": "837553416a483f093f9f67a48b7649a664c68ff18c3fc446279413c037485dcb",
+    "gold.jsonl": "d10df3885394012b89831eb258e85f6ac97bd41c677b7552e43956af06824bba",
+    "inputs_no_gold.jsonl": "b0df8a4a8f25435fc5ffb3c34b880550d1273798b199b0f4dae466d20ddd1670",
+    "split.json": "fa4e4796e4aafc999c94d3e1949f3c8e8757e77f030eda7df8fdbcff1207e871",
+    "quarantine.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "verification.jsonl": "99d8888451072bb51af054ad93f92379f5d995aaa7848486911ae0f555dfa9d5",
+    "verification_stats.json": "3d81a61f5cecc1b59f9583fcc8cd037ac37ba9dd7445f10a3b1f3ea5e07025e9",
+    "contracts/ANNUAL-C1.txt": "7d27e7c19f7702b9c11268825ccdf4ea723cbaa8494326144f469949ce7bdd31",
+    "contracts/ANNUAL-C2.txt": "c3be200d3eba07e1a3e9901e92514043dd9da1738d06b1e2d085c730588f5519",
+    "contracts/ANNUAL-V1.txt": "b0359c4aab25932ae5507bc28708119b9559c1903ae9a7314ee4caf86899bdac",
+    "contracts/ANNUAL-V2.txt": "d9804d9967c709328fc68dc12615e175f8dc05c30971484b7e0bc07a8ccc0ad2",
+    "contracts/BASE-A.txt": "1b0b93fb3011f8ef40cf74d47ca6d1ae0baf274d21be1323e22d8d379f5a00b7",
+    "contracts/BASE-B.txt": "440f13ff7bab3a2d9d2879790706f9f7fcfd6311f9fea59e8950cc6675a6e419",
+    "contracts/BASE-C.txt": "490d4f0c74e9caf7d6c9be58d6372cceeab085235c1c7e9b3c9b84918312fe12",
+    "contracts/DISC_FINE-C1.txt": "1d834ede338c5d8be7579791be61ff5b8083db17e3c79d85d9c758e377bb0526",
+    "contracts/DISC_FINE-C2.txt": "20fdd1d3fcf6eb31408309cbc8a3b8f77e64be64afe7f8d0b493c4151ff42f81",
+    "contracts/DISC_FINE-V1.txt": "cb8e921b6298fb67fbc8c6d55d3e10949fa2f1ec50af62394cacc0301dc51b23",
+    "contracts/DISC_FINE-V2.txt": "01f5060bca711a464be35fc4473a22cc00816cb5a62f9ad1c21c411ea1a73313",
+    "contracts/HOURS-C1.txt": "bf34c41b86931ef0a9b44cf5dbf97ed9ca0480b32c7591f88a5c5ea4188780b9",
+    "contracts/HOURS-C2.txt": "0ae7ad9311b56eb213c15de94b597d01b12cb1d7190aa1f6a4b0b782e809f26a",
+    "contracts/HOURS-V1.txt": "360e2134e1c2a67cb86df59c470ce4b58e1ea86d8a35f141bcc203b2cc24f7df",
+    "contracts/HOURS-V2.txt": "6732460f4a0af471c32b2f52c86c7cccb18ed8842f764963c2778ac7433df8e6",
+    "contracts/OT-C1.txt": "9e4358fb9e208bc01cbe9d80e457c317fa63ca2bec4c4b92934fe5ad41c677e2",
+    "contracts/OT-C2.txt": "404ab123367ccd45f679a7fcfb9e27a8b921388f78ad11b4759fd43b7acd48bd",
+    "contracts/OT-V1.txt": "92011c378b6e40d3830fa154eeec41e5be5a06aee269065ae376ccdd8692da4c",
+    "contracts/OT-V2.txt": "1cce7ea0ccdb3f6075055b7fb42599af73bcc15a97b5808de9fa5e7517b9ffd0",
+    "contracts/PAPERS-C1.txt": "635750c2c65ea3d58fbff185df65029659fc46d40413b0337ee0f0160949839e",
+    "contracts/PAPERS-C2.txt": "83ca9dee4d374df18f8a36f969965ac5707f7442bcf652715156d335c3978da6",
+    "contracts/PAPERS-V1.txt": "988c515c619abc616c9508c151ad2777d4f3328efba998ec422ee81f8dc74dcb",
+    "contracts/PAPERS-V2.txt": "7579d744a5a8260d61587ce8ada1e17fa2c8866da4659de52cfde3a972f9ba4a",
+    "contracts/PREG-C1.txt": "e13eac20895e3503aab70e27e00ad3911bf903215def6f00444ba75acc647240",
+    "contracts/PREG-C2.txt": "65c511648c22147696ee362e797d66431279d9a651b861990ab0051a51ca140d",
+    "contracts/PREG-V1.txt": "540282df3af9e53fa12bee581e55ae6f32de8f3c3c4c7a0d209a5313886ef0a4",
+    "contracts/PREG-V2.txt": "0d35fb0fbf5044aafbb0bdafd44b4ddcd45c57c836ade4e8988b512f096b752f",
+    "contracts/PROB_LEN-C1.txt": "140935343106e2482f49bc89de7bf984e2647b2dec0f20153024b82b37f83729",
+    "contracts/PROB_LEN-C2.txt": "a0dfbc115badee2241ff0bc28384a58906921cd1153654def6323262da18485a",
+    "contracts/PROB_LEN-V1.txt": "f8946aa7ba48e21223d98611fa6038158e5e8d4a04788857b6a55951a41363a6",
+    "contracts/PROB_LEN-V2.txt": "009b5c4b36296ba172b9245ac02fd721b2b9b881116c71aa52728e2737d9b032",
+    "contracts/PROB_PAY-C1.txt": "9d78588ef1a8d95bcc2979ea53f5fb638d7ac301ba93894d5b63405080386967",
+    "contracts/PROB_PAY-C2.txt": "b187cf00d3bf0fee7495f9d693cb1f6672b2f042ff8b891f6f48d0344ef9938b",
+    "contracts/PROB_PAY-V1.txt": "e7a90052ee9202505fcad0516e2ead056d0d5d4c97850c0ffdf9f7e41103154e",
+    "contracts/PROB_PAY-V2.txt": "719cbbb49e2e6631bb9fb9402d5722ad5472899172a2bf37c77bf9b06d070ee1",
+    "contracts/QUIT-C1.txt": "e4ccf87de55dc76bd23078c34e5a16adfaea7bbe6c1822a17b49fcf47034f456",
+    "contracts/QUIT-C2.txt": "7196be5a454a407fac8fd69bb1fb839f14d1ec88370e65f54049414ac87f1437",
+    "contracts/QUIT-V1.txt": "f66391ad7190571894b2cd107acb4f7ecaaa5cd261fd30f3da960fd2d9cfd398",
+    "contracts/QUIT-V2.txt": "e87b327d28c706fe33a37be07a5bfa3b477ceb84aed59bafea41d7a8d97a249d",
+    "contracts/SOC_INS-C1.txt": "e5adefddf029b2d9656d1d1d8b7040c5b518c2a9faca79b8b37b93d838a9bc5c",
+    "contracts/SOC_INS-C2.txt": "87c55e372d83069338c91d62497fe43356b8e274081be82014cda73861caf60c",
+    "contracts/SOC_INS-V1.txt": "6f396a6a413cd68453ea1d7f2508dc37041da53b374669032fd4d431cef5d553",
+    "contracts/SOC_INS-V2.txt": "fdc4fc3449555f34003fd9c7ecde92f34d0a5de07c9beae081f45ae06d6892a0",
+    "contracts/TRAIN-C1.txt": "a3b924974cecd2adacafc947de717e7ab1d214c30a2ff72d3dda577d910cfda8",
+    "contracts/TRAIN-C2.txt": "acc8d9693fbb7108a57ba7c079568ad7504827f9eb5812fe1762201d5926858b",
+    "contracts/TRAIN-V1.txt": "c15fafa80ff7a7d6fd177fc76fc7e096d1a97f067400551c7c9593c0f65500e9",
+    "contracts/TRAIN-V2.txt": "9106ca68dcb15d327a7df4d40c6ae18694a2782f090719e724c9638403eec3b4",
+    "contracts/WAGE_TERM-C1.txt": "865ba93d1c44b5a9ad6a58a5ff7653013ef3c7d5f89bfbfb5fa96e17dbd59f1f",
+    "contracts/WAGE_TERM-C2.txt": "40b46481a34a5078fe194706503145cc04af0aef60b9ae45b12807e4961748b8",
+    "contracts/WAGE_TERM-V1.txt": "30c0cd8c142752fae65f2388f1734aee3a583b59482aa6ef49714d2eb8fef685",
+    "contracts/WAGE_TERM-V2.txt": "a6ec0535e0ae3b1c242b2956b4d81fb7d75da1fa5f7ba393ef510e07fb5a6764"
+   },
+   "commit_at_freeze": "bd779310421c2a6afa48a91f67cee122de6607d2",
+   "frozen_at": "2026-11-24T13:27:28",
+   "n_cases": 147,
+   "n_quarantine": 0
+  },
+  "system_version": "v1.2",
+  "previous_test_lock": null
+ }
+}

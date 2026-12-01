@@ -1,0 +1,83 @@
+{
+ "case_id": "BASE-A",
+ "slot": null,
+ "slot_unchecked": false,
+ "unchecked_clauses": [],
+ "slot_flagged": false,
+ "other_clause_flags": [
+  "11",
+  "2",
+  "3",
+  "5",
+  "6",
+  "8",
+  "9"
+ ],
+ "risks": [
+  {
+   "clause_ref": "Điều 2",
+   "severity": "warning",
+   "title": "Thiếu quy định giới hạn tổng thời gian làm việc và làm thêm",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 3",
+   "severity": "warning",
+   "title": "Chế độ nâng bậc, nâng lương chưa thỏa thuận rõ ràng",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 5",
+   "severity": "warning",
+   "title": "Điều khoản bảo hiểm chưa nêu rõ cơ quan nộp bảo hiểm y tế, thất nghiệp",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 6",
+   "severity": "warning",
+   "title": "Quy định quản lý hồ sơ người lao động",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 8",
+   "severity": "warning",
+   "title": "Tham chiếu sai Điều trong kỷ luật và bồi thường",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 9",
+   "severity": "warning",
+   "title": "Thời hạn báo trước và thanh toán khi chấm dứt hợp đồng",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 11",
+   "severity": "warning",
+   "title": "Quy trình giải quyết tranh chấp lao động chưa khớp quy định",
+   "finding_type": null,
+   "keys": []
+  }
+ ],
+ "coverage": {
+  "tong_so_dieu": 12,
+  "da_kiem": 12,
+  "chua_kiem": 0
+ },
+ "commit": "8df7e7a3d3748189685e25588293b091c755249b",
+ "llm": "groq/openai/gpt-oss-120b",
+ "flags": "off",
+ "settings": {
+  "llm_provider": "groq",
+  "groq_model": "openai/gpt-oss-120b",
+  "judge_finding_types": false,
+  "red_flag_llm_verify": false,
+  "red_flag_negation_check": false,
+  "legal_retrieval_mode": "vector"
+ }
+}

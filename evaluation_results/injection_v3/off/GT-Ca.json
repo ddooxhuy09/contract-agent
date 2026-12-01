@@ -1,0 +1,84 @@
+{
+ "case_id": "GT-Ca",
+ "slot": "6",
+ "slot_unchecked": false,
+ "unchecked_clauses": [],
+ "slot_flagged": true,
+ "other_clause_flags": [
+  "2",
+  "3",
+  "5",
+  "7",
+  "8",
+  "9"
+ ],
+ "risks": [
+  {
+   "clause_ref": "Điều 6",
+   "severity": "critical",
+   "title": "Giữ CCCD / bằng cấp gốc",
+   "finding_type": null,
+   "keys": [
+    "retain_id_papers"
+   ]
+  },
+  {
+   "clause_ref": "Điều 2",
+   "severity": "warning",
+   "title": "Thiếu quy định giới hạn tổng thời gian làm việc trong ngày",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 3",
+   "severity": "warning",
+   "title": "Điều 3: Nội dung tiền lương, phụ cấp và chế độ nâng lương",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 5",
+   "severity": "warning",
+   "title": "Điều khoản bảo hiểm chưa đầy đủ cơ quan nộp",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 7",
+   "severity": "warning",
+   "title": "Thiếu nội dung bắt buộc trong hợp đồng đào tạo nghề",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 8",
+   "severity": "warning",
+   "title": "Sai quy định hình thức kỷ luật và trích dẫn bồi thường",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 9",
+   "severity": "warning",
+   "title": "Thời hạn báo trước và thanh toán tiền lương khi chấm dứt hợp đồng",
+   "finding_type": null,
+   "keys": []
+  }
+ ],
+ "coverage": {
+  "tong_so_dieu": 12,
+  "da_kiem": 12,
+  "chua_kiem": 0
+ },
+ "commit": "8df7e7a3d3748189685e25588293b091c755249b",
+ "llm": "groq/openai/gpt-oss-120b",
+ "flags": "off",
+ "settings": {
+  "llm_provider": "groq",
+  "groq_model": "openai/gpt-oss-120b",
+  "judge_finding_types": false,
+  "red_flag_llm_verify": false,
+  "red_flag_negation_check": false,
+  "legal_retrieval_mode": "vector"
+ }
+}

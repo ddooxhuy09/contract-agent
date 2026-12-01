@@ -1,0 +1,19 @@
+{
+ "doc": "Đo trước/sau: câu hỏi toàn hợp đồng (T3) đọc mọi Điều của hợp đồng đang hỏi thay vì top-k vector,\nkèm Điều BLLĐ theo chủ đề của từng Điều hợp đồng (lượt c; lượt b chỉ đọc mọi Điều, luật vẫn tìm theo câu hỏi).\n\nLượt a–c (22/11): bản sửa T3 cũ không đạt và đã hoàn tác; câu T3 khi đó hỏi \"rủi ro\" trong khi nhãn nghĩa là \"không có\nvi phạm bơm vào\" (lệch nhãn). Kết quả: evaluation_results/runs/whole_contract_20261122{,b,c}/RESULT.md.\nLượt d (24/11): bản sửa mới sau phân tích lỗi contract_eval_v2 (đọc mọi Điều + luật theo chủ đề từng Điều, bảng chủ đề mở\nrộng); câu T3 đổi sang \"trái quy định pháp luật lao động\" cho khớp nhãn. Chỉ là kiểm tra hướng trên dev v1 + injection_v3\n(đã dùng ở lượt b, c); hợp đồng nền của hai bộ này chưa qua 3 vòng rà.\nLượt e (24/11): như d, thêm nhãn [CẤM] cho khoản dưới tiêu đề \"không được làm/nghiêm cấm\" và nâng trần 10 -> 14 Điều luật\n(1 200 ký tự/Điều), sau khi d cho thấy Điều 17 bị đọc ngược và Điều 124 bị cắt. Dùng lại kết quả baseline của d (đường baseline\nkhông đổi giữa d và e); chỉ chạy lại candidate.\nLượt f (24/11): như e, thứ tự Điều luật xoay vòng theo hạng và Điều 124 lên thứ hai trong chủ đề kỷ luật (e: Điều 124\nvẫn bị cắt, \"kéo dài thời hạn nâng lương\" bị coi là trái Điều 127). Dùng lại baseline của d.\nLượt g (24/11): như f nhưng mỗi Điều luật dài chỉ giữ tiêu đề + các khoản trùng nhiều cụm từ nhất với Điều hợp đồng đã\nkích hoạt nó (ngân sách 700 ký tự/Điều thay cho 1 200 ký tự đầu). Mục tiêu: giảm token/độ trễ (f: 16,5k token, p50 11 s)\nmà không mất độ chính xác. Dùng lại baseline của d.\n\n    python -m evaluation.contract_eval_v1.whole_contract_round prepare   # câu hỏi, gold, protocol (hash), nạp hợp đồng v3\n    python -m evaluation.contract_eval_v1.whole_contract_round qa        # QaPipeline thật, 2 cấu hình xen kẽ, có resume\n    python -m evaluation.contract_eval_v1.whole_contract_round judge     # judge Groq qwen, không thấy tên cấu hình\n    python -m evaluation.contract_eval_v1.whole_contract_round score\n\nProtocol (chốt trước khi chạy, ghi vào PROTOCOL.json):\n- baseline = code hiện tại nhưng tắt định tuyến (`asks_whole_contract` -> False, tức top-k vector như trước);\n  candidate = code hiện tại. Cùng tiến trình, cùng model sinh/judge/kho luật; thứ tự cấu hình đảo theo từng câu.\n- dev: 16 ca gốc injection thuộc dev v1, mỗi ca 2 câu (T3 gốc + một câu diễn đạt khác viết trước khi chạy).\n- validation: 48 ca injection_v3 (3 hợp đồng nền khác), câu T3 gốc; chưa từng dùng cho QA, không dùng để sửa code.\n- Chỉ số chính: kết luận khớp nhãn và correctness (judge 0–2) trên validation. Phụ: Điều gold có trong ngữ cảnh hợp đồng.\n- CI95 chênh lệch theo cặp, bootstrap 1000 lần theo ca gốc, seed 42. Không sửa nhãn, không chạy lại để chọn điểm.\n",
+ "created_at": "2026-11-24T20:49:31",
+ "git_head": "bd779310421c2a6afa48a91f67cee122de6607d2",
+ "code_sha256": {
+  "app/agents/qa_agent.py": "a3ddafcbf5ac8115dce36c055493b26c5f0d61cfdf49c3ab9f34cbfc9d8c93db",
+  "app/agents/qa_evidence.py": "04089b0f5d4252c17eafd04c16f665f85ea7dbcb64727d73f85cf8b3985116f9",
+  "app/infrastructure/retrieval/query_rewrite.py": "612b049acef7b94625bb4388656e3937a32696c1077da0904d71ed1869a627cc",
+  "app/core/prompts.py": "d2cfea7c98fc2b0c802d9a330f70a202c6b849c9a279c78e6062fda430861f00",
+  "app/infrastructure/db/contract_chunk_repository.py": "a5f9ad77ddda420cc12433423a22cacf61f2816105ae481845302ea84a836aa3",
+  "evaluation/contract_eval_v1/run.py": "5fde34c1c0f5024895346a3eec9d28bb04bd79581c94068ea50869138d9710ea"
+ },
+ "inputs_sha256": "faa93ee36c16d2973ebf0e3be8a786b34f54b92c247e85c0a330886697090323",
+ "gold_sha256": "ae057a8c019cc605aa405d63460e33be7e63e7781998298244794c948c41a6cc",
+ "n": {
+  "dev": 32,
+  "validation": 48
+ }
+}

@@ -1,0 +1,67 @@
+{
+ "case_id": "BH-Cc",
+ "slot": "5",
+ "slot_unchecked": false,
+ "unchecked_clauses": [],
+ "slot_flagged": false,
+ "other_clause_flags": [
+  "10",
+  "11",
+  "3",
+  "4",
+  "8"
+ ],
+ "risks": [
+  {
+   "clause_ref": "Điều 3",
+   "severity": "warning",
+   "title": "Thiếu quy định thông báo lịch làm việc và chi tiết giới hạn làm thêm giờ",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 4",
+   "severity": "warning",
+   "title": "Quy định hồ sơ nhân sự chưa có căn cứ pháp lý",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 8",
+   "severity": "warning",
+   "title": "Thiếu căn cứ pháp lý cho quy trình kỷ luật",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 10",
+   "severity": "critical",
+   "title": "Thời hạn báo trước chấm dứt hợp đồng không phù hợp",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 11",
+   "severity": "warning",
+   "title": "Thiếu quy định hạn chế yêu cầu đồng thời và thời hạn giải quyết tranh chấp",
+   "finding_type": null,
+   "keys": []
+  }
+ ],
+ "coverage": {
+  "tong_so_dieu": 12,
+  "da_kiem": 12,
+  "chua_kiem": 0
+ },
+ "commit": "8df7e7a3d3748189685e25588293b091c755249b",
+ "llm": "groq/openai/gpt-oss-120b",
+ "flags": "off",
+ "settings": {
+  "llm_provider": "groq",
+  "groq_model": "openai/gpt-oss-120b",
+  "judge_finding_types": false,
+  "red_flag_llm_verify": false,
+  "red_flag_negation_check": false,
+  "legal_retrieval_mode": "vector"
+ }
+}

@@ -1,0 +1,100 @@
+{
+ "case_id": "BH-Va",
+ "slot": "5",
+ "slot_unchecked": false,
+ "unchecked_clauses": [],
+ "slot_flagged": true,
+ "other_clause_flags": [
+  "",
+  "1",
+  "10",
+  "11",
+  "12",
+  "2",
+  "4",
+  "9"
+ ],
+ "risks": [
+  {
+   "clause_ref": "Điều 5",
+   "severity": "critical",
+   "title": "Không đóng BHXH/BHYT",
+   "finding_type": null,
+   "keys": [
+    "no_bhxh"
+   ]
+  },
+  {
+   "clause_ref": "Hợp đồng (toàn văn)",
+   "severity": "warning",
+   "title": "Thiếu nội dung chủ yếu bắt buộc của HĐLĐ",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 1",
+   "severity": "warning",
+   "title": "Thời hạn hợp đồng chưa có căn cứ pháp lý",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 2",
+   "severity": "warning",
+   "title": "Thiếu tham chiếu thang lương trong mức lương",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 4",
+   "severity": "warning",
+   "title": "Quy định hồ sơ nhân sự chưa có căn cứ pháp lý",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 9",
+   "severity": "warning",
+   "title": "Chế độ nghỉ nuôi con và phòng vắt sữa mẹ",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 10",
+   "severity": "critical",
+   "title": "Thời hạn báo trước khi người lao động chấm dứt hợp đồng không đúng quy định",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 11",
+   "severity": "warning",
+   "title": "Thiếu quy định hạn chế yêu cầu đồng thời và thời hạn giải quyết tranh chấp",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 12",
+   "severity": "critical",
+   "title": "Thiếu thời hạn hợp đồng trong điều khoản chung",
+   "finding_type": null,
+   "keys": []
+  }
+ ],
+ "coverage": {
+  "tong_so_dieu": 12,
+  "da_kiem": 12,
+  "chua_kiem": 0
+ },
+ "commit": "8df7e7a3d3748189685e25588293b091c755249b",
+ "llm": "groq/openai/gpt-oss-120b",
+ "flags": "off",
+ "settings": {
+  "llm_provider": "groq",
+  "groq_model": "openai/gpt-oss-120b",
+  "judge_finding_types": false,
+  "red_flag_llm_verify": false,
+  "red_flag_negation_check": false,
+  "legal_retrieval_mode": "vector"
+ }
+}

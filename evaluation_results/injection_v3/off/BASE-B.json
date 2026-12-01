@@ -1,0 +1,75 @@
+{
+ "case_id": "BASE-B",
+ "slot": null,
+ "slot_unchecked": false,
+ "unchecked_clauses": [],
+ "slot_flagged": false,
+ "other_clause_flags": [
+  "10",
+  "11",
+  "12",
+  "2",
+  "3",
+  "8"
+ ],
+ "risks": [
+  {
+   "clause_ref": "Điều 2",
+   "severity": "warning",
+   "title": "Thiếu quy định thang lương và cơ sở pháp lý cho mức lương",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 3",
+   "severity": "warning",
+   "title": "Quy định thời giờ làm việc và làm thêm giờ chưa đủ ràng buộc",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 8",
+   "severity": "warning",
+   "title": "Thiếu căn cứ pháp lý cho hình thức kỷ luật",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 10",
+   "severity": "critical",
+   "title": "Thời hạn báo trước khi người lao động chấm dứt hợp đồng",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 11",
+   "severity": "warning",
+   "title": "Thiếu thời hạn và quy định đồng thời yêu cầu giải quyết tranh chấp",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 12",
+   "severity": "critical",
+   "title": "Thiếu nội dung bắt buộc theo Bộ luật Lao động",
+   "finding_type": null,
+   "keys": []
+  }
+ ],
+ "coverage": {
+  "tong_so_dieu": 12,
+  "da_kiem": 12,
+  "chua_kiem": 0
+ },
+ "commit": "8df7e7a3d3748189685e25588293b091c755249b",
+ "llm": "groq/openai/gpt-oss-120b",
+ "flags": "off",
+ "settings": {
+  "llm_provider": "groq",
+  "groq_model": "openai/gpt-oss-120b",
+  "judge_finding_types": false,
+  "red_flag_llm_verify": false,
+  "red_flag_negation_check": false,
+  "legal_retrieval_mode": "vector"
+ }
+}

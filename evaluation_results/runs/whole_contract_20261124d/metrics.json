@@ -1,0 +1,116 @@
+{
+ "protocol": {
+  "created_at": "2026-11-24T16:26:22",
+  "git_head": "bd779310421c2a6afa48a91f67cee122de6607d2",
+  "n": {
+   "dev": 32,
+   "validation": 48
+  }
+ },
+ "groups": {
+  "dev": {
+   "n_completed": {
+    "baseline": 32,
+    "candidate": 32
+   },
+   "n_judged": {
+    "baseline": 32,
+    "candidate": 32
+   },
+   "baseline": {
+    "correctness": 0.5938,
+    "full": 0.5938,
+    "conclusion_match": 0.625,
+    "faithfulness": 0.7541,
+    "gold_in_context": 0.1875,
+    "violation_conclusion_match": 0.25,
+    "compliant_conclusion_match": 1.0,
+    "tokens_mean": 3614.5625,
+    "latency_ms_p50": 3553.7
+   },
+   "candidate": {
+    "correctness": 0.7344,
+    "full": 0.7188,
+    "conclusion_match": 0.8125,
+    "faithfulness": 0.5129,
+    "gold_in_context": 1.0,
+    "violation_conclusion_match": 0.9375,
+    "compliant_conclusion_match": 0.6875,
+    "tokens_mean": 14700.125,
+    "latency_ms_p50": 8995.7
+   },
+   "diff_correctness": {
+    "value": 0.1406,
+    "ci95": [
+     -0.1875,
+     0.4688
+    ],
+    "improved": 12,
+    "worse": 7,
+    "same": 13
+   },
+   "diff_conclusion_match": {
+    "value": 0.1875,
+    "ci95": [
+     -0.0938,
+     0.4688
+    ],
+    "improved": 11,
+    "worse": 5,
+    "same": 16
+   }
+  },
+  "validation": {
+   "n_completed": {
+    "baseline": 48,
+    "candidate": 48
+   },
+   "n_judged": {
+    "baseline": 48,
+    "candidate": 48
+   },
+   "baseline": {
+    "correctness": 0.6042,
+    "full": 0.6042,
+    "conclusion_match": 0.6042,
+    "faithfulness": 0.8031,
+    "gold_in_context": 0.7083,
+    "violation_conclusion_match": 0.25,
+    "compliant_conclusion_match": 0.9583,
+    "tokens_mean": 3669.8125,
+    "latency_ms_p50": 3301.0
+   },
+   "candidate": {
+    "correctness": 0.5833,
+    "full": 0.5625,
+    "conclusion_match": 0.6875,
+    "faithfulness": 0.3936,
+    "gold_in_context": 1.0,
+    "violation_conclusion_match": 0.8333,
+    "compliant_conclusion_match": 0.5417,
+    "tokens_mean": 15615.0417,
+    "latency_ms_p50": 8840.9
+   },
+   "diff_correctness": {
+    "value": -0.0208,
+    "ci95": [
+     -0.2292,
+     0.1771
+    ],
+    "improved": 11,
+    "worse": 12,
+    "same": 25
+   },
+   "diff_conclusion_match": {
+    "value": 0.0833,
+    "ci95": [
+     -0.125,
+     0.2708
+    ],
+    "improved": 14,
+    "worse": 10,
+    "same": 24
+   }
+  }
+ }
+}

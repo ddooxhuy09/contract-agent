@@ -1,0 +1,42 @@
+{
+ "run_dir": "evaluation_results/runs/contract_eval_v2_20261124",
+ "all": {
+  "detect_n": 48,
+  "tp": 18,
+  "fp": 6,
+  "fn": 6,
+  "precision": 0.75,
+  "recall": 0.75,
+  "f1": 0.75,
+  "fp_rate_compliant": 0.25,
+  "qa_n": 147,
+  "qa_correctness_norm": 0.5748,
+  "qa_conclusion_match": 0.6364,
+  "qa_T1_correctness_norm": 0.625,
+  "qa_T1_conclusion_match": 0.7917,
+  "qa_T2_correctness_norm": 0.6042,
+  "qa_T2_conclusion_match": null,
+  "qa_T3_correctness_norm": 0.5,
+  "qa_T3_conclusion_match": 0.4902
+ },
+ "kept": {
+  "detect_n": 34,
+  "tp": 18,
+  "fp": 4,
+  "fn": 6,
+  "precision": 0.8182,
+  "recall": 0.75,
+  "f1": 0.7826,
+  "fp_rate_compliant": 0.4,
+  "qa_n": 103,
+  "qa_correctness_norm": 0.4806,
+  "qa_conclusion_match": 0.4783,
+  "qa_T1_correctness_norm": 0.5735,
+  "qa_T1_conclusion_match": 0.7059,
+  "qa_T2_correctness_norm": 0.6029,
+  "qa_T2_conclusion_match": null,
+  "qa_T3_correctness_norm": 0.2714,
+  "qa_T3_conclusion_match": 0.2571
+ },
+ "n_kept_base_cases": 35
+}

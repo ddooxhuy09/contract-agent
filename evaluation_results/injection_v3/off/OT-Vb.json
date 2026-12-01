@@ -1,0 +1,58 @@
+{
+ "case_id": "OT-Vb",
+ "slot": "3",
+ "slot_unchecked": false,
+ "unchecked_clauses": [],
+ "slot_flagged": true,
+ "other_clause_flags": [
+  "10",
+  "11",
+  "8"
+ ],
+ "risks": [
+  {
+   "clause_ref": "Điều 3",
+   "severity": "critical",
+   "title": "Điều khoản thời giờ làm việc và làm thêm giờ vi phạm pháp luật",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 8",
+   "severity": "warning",
+   "title": "Thiếu quy định thời hạn xử lý kỷ luật",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 10",
+   "severity": "critical",
+   "title": "Thời hạn báo trước không phù hợp với Bộ luật Lao động",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 11",
+   "severity": "critical",
+   "title": "Vi phạm quy định về trình tự giải quyết tranh chấp lao động",
+   "finding_type": null,
+   "keys": []
+  }
+ ],
+ "coverage": {
+  "tong_so_dieu": 12,
+  "da_kiem": 12,
+  "chua_kiem": 0
+ },
+ "commit": "8df7e7a3d3748189685e25588293b091c755249b",
+ "llm": "groq/openai/gpt-oss-120b",
+ "flags": "off",
+ "settings": {
+  "llm_provider": "groq",
+  "groq_model": "openai/gpt-oss-120b",
+  "judge_finding_types": false,
+  "red_flag_llm_verify": false,
+  "red_flag_negation_check": false,
+  "legal_retrieval_mode": "vector"
+ }
+}

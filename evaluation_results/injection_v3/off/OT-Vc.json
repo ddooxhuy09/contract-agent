@@ -1,0 +1,82 @@
+{
+ "case_id": "OT-Vc",
+ "slot": "2",
+ "slot_unchecked": false,
+ "unchecked_clauses": [],
+ "slot_flagged": true,
+ "other_clause_flags": [
+  "10",
+  "11",
+  "3",
+  "4",
+  "7",
+  "8"
+ ],
+ "risks": [
+  {
+   "clause_ref": "Điều 2",
+   "severity": "critical",
+   "title": "Quá mức làm thêm giờ và bắt buộc làm thêm giờ",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 3",
+   "severity": "warning",
+   "title": "Thiếu ràng buộc mức lương tối thiểu và phí chuyển khoản",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 4",
+   "severity": "warning",
+   "title": "Điều khoản bảo hiểm chưa nêu rõ trách nhiệm đóng của người sử dụng lao động",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 7",
+   "severity": "warning",
+   "title": "Thiếu thời hạn cam kết sau đào tạo",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 8",
+   "severity": "warning",
+   "title": "Tham chiếu sai Điều 129 cho bồi thường tài sản",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 10",
+   "severity": "critical",
+   "title": "Thời hạn báo trước khi người lao động chấm dứt hợp đồng",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 11",
+   "severity": "warning",
+   "title": "Thiếu quy định trình tự giải quyết tranh chấp",
+   "finding_type": null,
+   "keys": []
+  }
+ ],
+ "coverage": {
+  "tong_so_dieu": 12,
+  "da_kiem": 12,
+  "chua_kiem": 0
+ },
+ "commit": "8df7e7a3d3748189685e25588293b091c755249b",
+ "llm": "groq/openai/gpt-oss-120b",
+ "flags": "off",
+ "settings": {
+  "llm_provider": "groq",
+  "groq_model": "openai/gpt-oss-120b",
+  "judge_finding_types": false,
+  "red_flag_llm_verify": false,
+  "red_flag_negation_check": false,
+  "legal_retrieval_mode": "vector"
+ }
+}

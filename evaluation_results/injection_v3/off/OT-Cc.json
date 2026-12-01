@@ -1,0 +1,74 @@
+{
+ "case_id": "OT-Cc",
+ "slot": "2",
+ "slot_unchecked": false,
+ "unchecked_clauses": [],
+ "slot_flagged": true,
+ "other_clause_flags": [
+  "11",
+  "6",
+  "7",
+  "8",
+  "9"
+ ],
+ "risks": [
+  {
+   "clause_ref": "Điều 2",
+   "severity": "warning",
+   "title": "Điều khoản thời gian làm việc, nghỉ ngơi và làm thêm giờ chưa chi tiết",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 6",
+   "severity": "warning",
+   "title": "Quy định quản lý bản chính hồ sơ nhân sự",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 7",
+   "severity": "warning",
+   "title": "Thiếu nội dung lương, thời gian trong hợp đồng đào tạo",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 8",
+   "severity": "warning",
+   "title": "Sai tham chiếu pháp lý và hình thức kỷ luật",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 9",
+   "severity": "warning",
+   "title": "Thời hạn báo trước chấm dứt không phù hợp",
+   "finding_type": null,
+   "keys": []
+  },
+  {
+   "clause_ref": "Điều 11",
+   "severity": "warning",
+   "title": "Thứ tự giải quyết tranh chấp lao động không phù hợp",
+   "finding_type": null,
+   "keys": []
+  }
+ ],
+ "coverage": {
+  "tong_so_dieu": 12,
+  "da_kiem": 12,
+  "chua_kiem": 0
+ },
+ "commit": "8df7e7a3d3748189685e25588293b091c755249b",
+ "llm": "groq/openai/gpt-oss-120b",
+ "flags": "off",
+ "settings": {
+  "llm_provider": "groq",
+  "groq_model": "openai/gpt-oss-120b",
+  "judge_finding_types": false,
+  "red_flag_llm_verify": false,
+  "red_flag_negation_check": false,
+  "legal_retrieval_mode": "vector"
+ }
+}
