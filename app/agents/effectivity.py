@@ -82,6 +82,18 @@ def evaluate_document_effectivity(
     eff_to = _as_date(row.get("eff_to"))
     doc = str(row.get("doc_num") or row.get("title") or "VB").strip()
 
+    if sf == 2 and eff_to and eff_to > as_of_d and not (eff_from and eff_from > as_of_d):
+        # status_flag is today's state; a known eff_to says it was still in force on as_of
+        # (e.g. the signing date). Judging a past date by today's flag would be wrong.
+        return Effectivity(
+            ok_to_cite=True,
+            verified=True,
+            status_label=f"Đã đối chiếu · Còn hiệu lực · {as_of_s}",
+            detail=(
+                f"{doc}: còn hiệu lực tại {as_of_s}; đã hết hiệu lực từ ngày {eff_to.isoformat()}."
+            ),
+            status_flag=sf,
+        )
     if sf == 2:
         return Effectivity(
             ok_to_cite=False,
@@ -239,6 +251,7 @@ def stamp_legal_basis(risks: list, timeline: dict[str, Any]) -> list:
 # ---------------------------------------------------------------------------
 
 _HORIZONS = ((30, "1 tháng"), (183, "6 tháng"), (365, "1 năm"))
+UPCOMING_CHANGES_REF = "Văn bản pháp luật áp dụng"
 _REPLACING = {"thay_the", "van_ban_bi_bai_bo", "REPEALS", "SUPERSEDES"}
 
 
@@ -294,7 +307,58 @@ def upcoming_changes(
     return sorted(out, key=lambda c: c["so_ngay"])
 
 
+def past_changes(
+    row: dict[str, Any],
+    related: list[dict[str, Any]],
+    since: date,
+    today: date,
+) -> list[dict[str, Any]]:
+    """``row`` was citable on ``since`` (signing) but no longer is ``today``: the lapse in between.
+
+    The preamble check judges at signing and ``upcoming_changes`` only looks ahead, so without
+    this a law that lapsed while the contract runs would go unreported.
+    """
+    if since >= today or not evaluate_document_effectivity(row, since).ok_to_cite:
+        return []
+    if evaluate_document_effectivity(row, today).ok_to_cite:
+        return []
+    successors = sorted(
+        (
+            o
+            for o in related
+            if o.get("relation_type") in _REPLACING
+            and (w := _as_date(o.get("eff_from")))
+            and since < w <= today
+            and o.get("doc_id") != row.get("doc_id")
+        ),
+        key=lambda o: _as_date(o["eff_from"]),
+    )
+    other = successors[0] if successors else {}
+    eff_to = _as_date(row.get("eff_to"))
+    when = eff_to if eff_to and since < eff_to <= today else _as_date(other.get("eff_from"))
+    return [
+        {
+            "doc_num": str(row.get("doc_num") or row.get("title") or "VB").strip(),
+            "title": row.get("title"),
+            "ngay_thay_doi": when.isoformat() if when else None,
+            "so_ngay": (when - today).days if when else 0,
+            "trong_vong": None,
+            "loai": "da_het_hieu_luc",
+            "van_ban_moi": other.get("doc_num"),
+            "van_ban_moi_title": other.get("title"),
+            "source_url": other.get("source_url") or row.get("source_url"),
+        }
+    ]
+
+
 def _change_sentence(c: dict[str, Any]) -> str:
+    if c["loai"] == "da_het_hieu_luc":
+        when = f"từ ngày {c['ngay_thay_doi']}" if c["ngay_thay_doi"] else "(kho không ghi ngày)"
+        by = f", được thay thế bởi {c['van_ban_moi']}" if c["van_ban_moi"] else ""
+        return (
+            f"[Đã thay đổi sau ngày ký] {c['doc_num']} còn hiệu lực lúc ký nhưng đã hết hiệu lực "
+            f"{when}{by} — hợp đồng còn thời hạn nên cần rà soát lại theo quy định mới."
+        )
     if c["loai"] == "het_hieu_luc":
         what = "hết hiệu lực"
     elif c["loai"] == "thay_the":
@@ -308,18 +372,18 @@ def _change_sentence(c: dict[str, Any]) -> str:
 
 
 def upcoming_change_risk(changes: list[dict[str, Any]]) -> Any:
-    """One RiskItem listing every scheduled change, or ``None`` when there is none."""
+    """One RiskItem listing every lapsed-since-signing / scheduled change, or ``None``."""
     if not changes:
         return None
     from app.schemas.contract import LegalCitation, RiskItem
 
     soonest = min(c["so_ngay"] for c in changes)
     return RiskItem(
-        clause_ref="Văn bản pháp luật áp dụng",
-        title="Văn bản pháp luật sắp thay đổi hiệu lực",
+        clause_ref=UPCOMING_CHANGES_REF,
+        title="Văn bản pháp luật đã / sắp thay đổi hiệu lực",
         issue=(
-            "Một số văn bản làm căn cứ cho hợp đồng vẫn còn hiệu lực hôm nay nhưng đã có lịch "
-            "hết hiệu lực / bị thay thế / được sửa đổi trong vòng 1 năm tới."
+            "Một số văn bản làm căn cứ cho hợp đồng đã hết hiệu lực sau ngày ký, hoặc vẫn còn hiệu lực "
+            "hôm nay nhưng đã có lịch hết hiệu lực / bị thay thế / được sửa đổi trong vòng 1 năm tới."
         ),
         severity="warning" if soonest <= _HORIZONS[0][0] else "info",
         summary_topics=["Hiệu lực văn bản"],
@@ -344,8 +408,10 @@ def upcoming_change_risk(changes: list[dict[str, Any]]) -> Any:
                 source_url=c["source_url"],
                 # Frontend formatCitationStatus collapses any «hết hiệu lực» status to "Hết hiệu lực".
                 status=(
-                    f"Văn bản mới · hiệu lực từ {c['ngay_thay_doi']}"
+                    f"Văn bản mới · hiệu lực từ {c['ngay_thay_doi'] or '?'}"
                     if c["van_ban_moi"]
+                    else f"Hết hiệu lực {c['ngay_thay_doi'] or ''}".strip()
+                    if c["loai"] == "da_het_hieu_luc"
                     else f"Hiệu lực đến {c['ngay_thay_doi']}"
                 ),
             )
@@ -355,16 +421,27 @@ def upcoming_change_risk(changes: list[dict[str, Any]]) -> Any:
     )
 
 
-def check_upcoming_changes(rows: list[dict[str, Any]], today: date | None = None) -> list:
-    """``[RiskItem]`` warning about scheduled changes to the given legal_documents rows."""
+def check_upcoming_changes(
+    rows: list[dict[str, Any]],
+    today: date | None = None,
+    until: date | None = None,
+    since: date | None = None,
+) -> list:
+    """``[RiskItem]`` warning about changes to the given legal_documents rows while the contract runs.
+
+    ``since`` = the date the law was judged at (signing): lapses between it and ``today`` are
+    reported too. ``until`` = the contract's end date: a change after it does not concern it.
+    """
     today = today or date.today()
     rows = [r for r in rows if r and r.get("doc_id")]
-    if not rows:
+    if not rows or (until and until <= today):
         return []
     try:
         from app.infrastructure.retrieval.context import get_legal_docs
 
-        related = get_legal_docs().find_related_effective_after([r["doc_id"] for r in rows], today)
+        related = get_legal_docs().find_related_effective_after(
+            [r["doc_id"] for r in rows], min(since or today, today)
+        )
     except Exception as e:
         from app.core.logging import logger
 
@@ -376,6 +453,11 @@ def check_upcoming_changes(rows: list[dict[str, Any]], today: date | None = None
         if r["doc_id"] in seen:
             continue
         seen.add(r["doc_id"])
-        changes += upcoming_changes(r, [x for x in related if x["base_doc_id"] == r["doc_id"]], today)
+        mine = [x for x in related if x["base_doc_id"] == r["doc_id"]]
+        changes += upcoming_changes(r, mine, today)
+        if since:
+            changes += past_changes(r, mine, since, today)
+    if until:  # a past lapse is before today, hence before ``until`` (> today here)
+        changes = [c for c in changes if c["loai"] == "da_het_hieu_luc" or c["ngay_thay_doi"] <= until.isoformat()]
     risk = upcoming_change_risk(sorted(changes, key=lambda c: c["so_ngay"]))
     return [risk] if risk else []

@@ -311,7 +311,10 @@ def _deterministic_node(state: AnalysisState) -> dict:
         check_labor_red_flags(text, analysis, as_of_date=as_of, contract_id=cid)
     )
     risks.extend(check_labor_completeness(text, analysis, as_of_date=as_of))
-    risks.extend(check_upcoming_changes(_governing_docs(basis, analysis, text)))
+    end = parse_vn_date(analysis.end_date) if analysis is not None else None
+    risks.extend(
+        check_upcoming_changes(_governing_docs(basis, analysis, text), until=end, since=parse_vn_date(as_of))
+    )
     # RED_FLAG_LLM_VERIFY: rule hits are judged too (as candidates), so nothing is skipped.
     skip = [] if get_settings().red_flag_llm_verify else skip_llm_clause_numbers(risks)
     logger.info(

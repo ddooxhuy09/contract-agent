@@ -51,6 +51,58 @@ def test_risk_severity_and_status_wording():
     assert upcoming_change_risk([]) is None
 
 
+def test_changes_after_contract_end_are_dropped(monkeypatch):
+    monkeypatch.setattr("app.infrastructure.retrieval.context.get_legal_docs", lambda: 1 / 0)
+    row = {**LAW, "eff_to": "2027-06-01"}
+    assert check_upcoming_changes([row], TODAY, until=date(2027, 3, 1)) == []
+    assert check_upcoming_changes([row], TODAY, until=date(2026, 6, 1)) == []  # contract already over
+    assert len(check_upcoming_changes([row], TODAY, until=date(2027, 12, 31))) == 1
+
+
+def test_info_alert_is_in_markdown_report():
+    from app.application.use_cases import report
+
+    assert report.UPCOMING_CHANGES_REF == effectivity.UPCOMING_CHANGES_REF
+    risk = upcoming_change_risk(upcoming_changes(LAW, [_rel("B", "2027-07-01")], TODAY)).model_dump()
+    md = report.render_markdown({
+        "contract": {"filename": "x.pdf", "contract_id": "c", "uploaded_at": None},
+        "summary": {"clause_count": 0, "clauses_checked": None, "clauses_unchecked": 0,
+                    "findings_by_severity": {"critical": 0, "warning": 0, "info": 1, "ok": 0}},
+        "generated_at": "2026-12-01", "analysis": {}, "risks": [risk], "usage": None, "disclaimer": "d",
+    })
+    assert "## Văn bản pháp luật sắp thay đổi" in md and "B/2026/QH15" in md
+
+
+EXPIRED = {"doc_id": "X", "doc_num": "10/2020/NĐ-CP", "title": "Nghị định X", "status_flag": 2,
+           "eff_from": "2020-07-01", "eff_to": "2026-07-01"}
+SIGNED = date(2025, 3, 1)
+
+
+def test_status_2_judged_by_eff_to_at_a_past_date():
+    assert effectivity.evaluate_document_effectivity(EXPIRED, SIGNED).ok_to_cite
+    assert not effectivity.evaluate_document_effectivity(EXPIRED, TODAY).ok_to_cite
+    assert not effectivity.evaluate_document_effectivity({**EXPIRED, "eff_to": None}, SIGNED).ok_to_cite
+
+
+def test_lapsed_after_signing_is_reported_with_successor():
+    succ = {**_rel("Y", "2026-07-01"), "base_doc_id": "X"}
+    [c] = effectivity.past_changes(EXPIRED, [succ], SIGNED, TODAY)
+    assert (c["loai"], c["ngay_thay_doi"], c["van_ban_moi"]) == ("da_het_hieu_luc", "2026-07-01", "Y/2026/QH15")
+    risk = upcoming_change_risk([c])
+    assert risk.severity == "warning" and risk.reasons[0].startswith("[Đã thay đổi sau ngày ký]")
+    # Already expired at signing, or still in force today: not this check's business.
+    assert effectivity.past_changes(EXPIRED, [], date(2026, 8, 1), TODAY) == []
+    assert effectivity.past_changes(LAW, [], SIGNED, TODAY) == []
+
+
+def test_check_reports_lapse_only_while_contract_runs(monkeypatch):
+    monkeypatch.setattr("app.infrastructure.retrieval.context.get_legal_docs", lambda: 1 / 0)
+    [risk] = check_upcoming_changes([EXPIRED], TODAY, until=date(2028, 3, 1), since=SIGNED)
+    assert "đã hết hiệu lực từ ngày 2026-07-01" in risk.reasons[0]
+    assert check_upcoming_changes([EXPIRED], TODAY, until=date(2026, 9, 1), since=SIGNED) == []
+    assert check_upcoming_changes([EXPIRED], TODAY) == []  # no signing date: nothing to look back to
+
+
 def test_check_upcoming_changes_survives_db_failure(monkeypatch):
     def boom():
         raise RuntimeError("no db")

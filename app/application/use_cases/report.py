@@ -7,6 +7,8 @@ from app.domain.errors import NotFoundError
 from app.domain.ports.repositories import ContractRepository
 
 REPORT_VERSION = 1
+# Same value as app.agents.effectivity.UPCOMING_CHANGES_REF (kept apart: this layer never imports agents).
+UPCOMING_CHANGES_REF = "Văn bản pháp luật áp dụng"
 _SEVERITY_LABEL = {"critical": "Nghiêm trọng", "warning": "Cần chú ý", "info": "Góp ý", "ok": "Ổn"}
 DISCLAIMER = (
     "Kết quả phân tích và khuyến nghị của AI chỉ mang tính tham khảo, không phải tư vấn pháp lý "
@@ -162,5 +164,11 @@ def render_markdown(report: dict) -> str:
             lines += [f"## {_SEVERITY_LABEL[severity]} ({len(group)})", ""]
             for risk in group:
                 lines += _risk_lines(risk)
+    # Scheduled law changes 6-12 months out are "info" (not a defect) but still belong in the report.
+    upcoming = [r for r in report["risks"] if r.get("severity") == "info" and r.get("clause_ref") == UPCOMING_CHANGES_REF]
+    if upcoming:
+        lines += ["## Văn bản pháp luật sắp thay đổi", ""]
+        for risk in upcoming:
+            lines += _risk_lines(risk)
     lines += ["---", "", f"_{report['disclaimer']}_", ""]
     return "\n".join(lines)
