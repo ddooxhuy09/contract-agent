@@ -91,3 +91,11 @@ Claude outputs/
 docs/prompts/
 
 CLAUDE.md
+
+# --- Local scratch / exported reports / contract scans (may hold personal data) ---
+tmp/
+/contractlens-*.json
+/contractlens-*.md
+/*.jpg
+/*.jpeg
+/*.png
