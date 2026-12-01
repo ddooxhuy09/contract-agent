@@ -90,6 +90,26 @@ export async function downloadReport(contractId, format = "json") {
   URL.revokeObjectURL(url);
 }
 
+async function legalGraphGet(path, { signal } = {}) {
+  const res = await apiFetch(`${API_BASE}/api/v1/legal-graph${path}`, {
+    headers: await authHeaders(),
+    signal,
+  });
+  return handleResponse(res);
+}
+
+export function fetchLegalRelationNetwork({ limit, offset }, options) {
+  return legalGraphGet(`/network?${new URLSearchParams({ limit, offset })}`, options);
+}
+
+export function fetchLegalNeighborhood(docId, options) {
+  return legalGraphGet(`/nodes/${encodeURIComponent(docId)}/neighborhood`, options);
+}
+
+export function searchLegalGraph(q, limit, options) {
+  return legalGraphGet(`/search?${new URLSearchParams({ q, limit })}`, options);
+}
+
 export async function fetchModels() {
   const res = await apiFetch(`${API_BASE}/api/v1/models`);
   return handleResponse(res);

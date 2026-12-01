@@ -22,6 +22,7 @@ from app.application.use_cases.contracts import (
     UploadContract,
 )
 from app.application.use_cases.report import BuildContractReport, render_markdown
+from app.application.use_cases.legal_graph import BrowseLegalGraph
 from app.core.logging import logger
 from app.core.settings import get_settings
 from app.domain.errors import AnalysisFailedError, AuthError, ConflictError, NotFoundError, ValidationError
@@ -353,5 +354,39 @@ async def chat_rewind(
         return ChatRewindResponse(**result)
     except NotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e)) from e
+    except Exception as e:
+        raise _http_error(e) from e
+
+
+# Read-only legal knowledge graph. Plain `def`: FastAPI runs the blocking queries in a threadpool.
+@router.get("/legal-graph/network", dependencies=[Depends(get_current_user_id)])
+def legal_graph_network(
+    limit: int = Query(80, ge=1, le=100), offset: int = Query(0, ge=0),
+    container: AppContainer = Depends(get_container_dep),
+):
+    try:
+        return BrowseLegalGraph(container.legal_graph).network(limit, offset)
+    except Exception as e:
+        raise _http_error(e) from e
+
+
+@router.get("/legal-graph/search", dependencies=[Depends(get_current_user_id)])
+def legal_graph_search(
+    q: str = Query(..., min_length=1, max_length=200), limit: int = Query(25, ge=1, le=100),
+    container: AppContainer = Depends(get_container_dep),
+):
+    try:
+        return BrowseLegalGraph(container.legal_graph).search(q, limit)
+    except Exception as e:
+        raise _http_error(e) from e
+
+
+@router.get("/legal-graph/nodes/{doc_id}/neighborhood", dependencies=[Depends(get_current_user_id)])
+def legal_graph_neighborhood(
+    doc_id: str, per_group: int = Query(50, ge=1, le=100),
+    container: AppContainer = Depends(get_container_dep),
+):
+    try:
+        return BrowseLegalGraph(container.legal_graph).neighborhood(doc_id, per_group)
     except Exception as e:
         raise _http_error(e) from e

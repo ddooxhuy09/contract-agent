@@ -111,6 +111,17 @@ function CiteBlock({ cite }) {
           {cite.deepLink ? "Mở đúng vị trí điều luật" : "Mở văn bản nguồn"}
         </a>
       )}
+      {cite.docNumber && (
+        <a
+          href={`/legal-graph?q=${encodeURIComponent(cite.docNumber)}`}
+          target="_blank"
+          rel="noreferrer"
+          className="mt-2 ml-6 inline-flex items-center gap-1 text-[0.8125rem] font-medium text-quiet hover:text-ink"
+        >
+          <span className="material-symbols-outlined !text-[0.875rem]">hub</span>
+          Xem trên đồ thị
+        </a>
+      )}
     </div>
   );
 }

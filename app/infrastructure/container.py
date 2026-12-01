@@ -5,6 +5,7 @@ from app.domain.ports.repositories import (
     ContractRepository,
     LegalChunkRepository,
     LegalDocumentRepository,
+    LegalGraphRepository,
     UserRepository,
 )
 from app.domain.ports.services import (
@@ -23,6 +24,7 @@ from app.infrastructure.auth.password import BcryptPasswordHasher
 from app.infrastructure.db.contract_chunk_repository import PgContractChunkRepository
 from app.infrastructure.db.contract_repository import PgContractRepository
 from app.infrastructure.db.legal_repository import PgLegalChunkRepository, PgLegalDocumentRepository
+from app.infrastructure.db import legal_graph_repository
 from app.infrastructure.db.user_repository import PgUserRepository
 from app.infrastructure.storage.local_storage import LocalObjectStorage
 from app.infrastructure.vector.pg_search import PgContractVectorSearch, PgLegalVectorSearch
@@ -44,6 +46,7 @@ class AppContainer:
     legal_search: LegalVectorSearch
     analyze_pipeline: AnalyzePipeline | None = None
     qa_pipeline: QaPipeline | None = None
+    legal_graph: LegalGraphRepository = legal_graph_repository
 
 
 def build_container() -> AppContainer:

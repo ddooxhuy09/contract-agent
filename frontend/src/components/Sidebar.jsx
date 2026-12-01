@@ -23,10 +23,11 @@ function Brand({ iconOnly = false }) {
 }
 
 export default function Sidebar({
-  activeNav, // "list" | "upload" | "analysis"
+  activeNav, // "list" | "upload" | "graph" | "analysis"
   analysisTab, // "report" | "chat"
   onGoList,
   onGoUpload,
+  onGoGraph,
   onAnalysisTab,
   onSignOut,
   issueCount,
@@ -56,6 +57,10 @@ export default function Sidebar({
     onGoUpload();
     closeMobile();
   };
+  const goGraph = () => {
+    onGoGraph();
+    closeMobile();
+  };
   const goAnalysisTab = (tab) => {
     onAnalysisTab?.(tab);
     closeMobile();
@@ -63,6 +68,7 @@ export default function Sidebar({
 
   const primaryNav = [
     { key: "list", label: "Hợp đồng", icon: "folder_open", onClick: goList },
+    { key: "graph", label: "Đồ thị pháp luật", icon: "hub", onClick: goGraph },
   ];
 
   const analysisNav = hasAnalysis

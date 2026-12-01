@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import UploadScreen from "./components/UploadScreen";
 import AnalysisResult from "./components/AnalysisResult";
 import LoginScreen from "./components/LoginScreen";
@@ -7,6 +7,9 @@ import Sidebar from "./components/Sidebar";
 import { shellMainClass, useSidebarCollapsed } from "./lib/sidebarShell";
 import { uploadContract, analyzeContract, listContracts } from "./api";
 import { useAuth } from "./useAuth";
+
+// Loaded on demand: cytoscape is large and only the graph screen needs it.
+const LegalGraph = lazy(() => import("./components/LegalGraph"));
 
 export default function App() {
   const { session, loading, signOut } = useAuth();
@@ -156,6 +159,21 @@ export default function App() {
     return <LoginScreen />;
   }
 
+  const goGraph = () => {
+    setResult(null);
+    setError(null);
+    setView("graph");
+  };
+
+  // Graph focused on one cited document, opened from the report in a new tab.
+  if (window.location.pathname === "/legal-graph") {
+    return (
+      <Suspense fallback={null}>
+        <LegalGraph initialQuery={new URLSearchParams(window.location.search).get("q")} mainClassName="" />
+      </Suspense>
+    );
+  }
+
   const activeNav = result ? "analysis" : view;
   const mainClass = shellMainClass(sidebarCollapsed);
 
@@ -168,6 +186,7 @@ export default function App() {
         issueCount={issueCount}
         onGoList={goList}
         onGoUpload={goUpload}
+        onGoGraph={goGraph}
         onAnalysisTab={(tab) => {
           if (!result) return;
           setAnalysisTab(tab);
@@ -192,6 +211,10 @@ export default function App() {
           error={error}
           mainClassName={mainClass}
         />
+      ) : view === "graph" ? (
+        <Suspense fallback={<main className={mainClass} />}>
+          <LegalGraph mainClassName={mainClass} />
+        </Suspense>
       ) : view === "upload" ? (
         <UploadScreen
           onSubmit={handleSubmit}
