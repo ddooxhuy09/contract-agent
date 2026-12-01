@@ -154,6 +154,36 @@ def test_legal_graph_rag_hydrate_roles():
     assert "C1.M1.D5.K1.a" in ctx
 
 
+class _FakeChunksCiting(_FakeChunks):
+    def expand_paths(self, seed_keys, limit=80):
+        return {
+            "sibling_paths": ["C1.M1.D5.K1.b"],
+            "ancestor_paths": [],
+            "parent_clause_paths": [],
+            "cited_paths": ["C1.M1.D3.K2"],
+            "related_docs": [],
+            "repealed_by_docs": [],
+        }
+
+
+def test_legal_graph_rag_hydrates_cited_provisions():
+    seeds = [
+        RetrievedChunk(
+            content="theo khoản 2 Điều 3",
+            score=0.85,
+            metadata={"path": "C1.M1.D5.K1.a", "doc_id": "DOC1", "doc_number": "45/2019/QH14"},
+        )
+    ]
+    hits = LegalGraphRag(_FakeSearch(seeds), _FakeChunksCiting()).retrieve_for_clause("t", "s")
+    by_path = {h.metadata["path"]: h.metadata["role"] for h in hits}
+    assert by_path["C1.M1.D3.K2"] == "cited"
+    # cited provisions rank right after seeds, before tree siblings
+    order = [h.metadata["path"] for h in hits]
+    assert order.index("C1.M1.D3.K2") < order.index("C1.M1.D5.K1.b")
+    ctx = LegalGraphRag.format_context(hits)
+    assert "được seed dẫn chiếu" in ctx and "text of C1.M1.D3.K2" in ctx
+
+
 def test_legal_graph_rag_empty_expand_returns_seeds_only():
     seeds = [
         RetrievedChunk(

@@ -1,4 +1,5 @@
-"""GraphRAG on Postgres: hybrid seeds → expand (ltree tree + legal_document_relations) → hydrate by path."""
+"""GraphRAG on Postgres: hybrid seeds → expand (ltree tree + in-doc citations +
+legal_document_relations) → hydrate by path."""
 
 import re
 from datetime import date
@@ -48,7 +49,8 @@ class LegalGraphRag:
         self._chunks = legal_chunks
 
     def _expand(self, seed_keys: list[str]) -> dict:
-        """Siblings/ancestors via ltree, related/repealing docs via legal_document_relations."""
+        """Siblings/ancestors via ltree, cited provisions via legal_path_relations,
+        related/repealing docs via legal_document_relations."""
         path_keys = [k for k in (_to_ltree_key(k) for k in seed_keys) if k]
         try:
             return self._chunks.expand_paths(path_keys or seed_keys) or {}
@@ -175,11 +177,12 @@ class LegalGraphRag:
         sibling_paths = expansion.get("sibling_paths") or []
         ancestor_paths = expansion.get("ancestor_paths") or []
         parent_clause_paths = expansion.get("parent_clause_paths") or []
+        cited_paths = expansion.get("cited_paths") or []
         related_docs = expansion.get("related_docs") or []
         repealed = set(expansion.get("repealed_by_docs") or [])
 
         hydrate_paths = list(
-            dict.fromkeys([*sibling_paths, *ancestor_paths, *parent_clause_paths])
+            dict.fromkeys([*cited_paths, *sibling_paths, *ancestor_paths, *parent_clause_paths])
         )
         texts = self._chunks.get_texts_by_paths(hydrate_paths)
         meta_rows = self._chunks.get_meta_by_paths(hydrate_paths)
@@ -190,6 +193,8 @@ class LegalGraphRag:
             role = "sibling" if path_key in sibling_paths else "ancestor"
             if path_key in parent_clause_paths:
                 role = "sibling"
+            if path_key in cited_paths:
+                role = "cited"
             by_path[path_key] = self._hydrated_chunk(path_key, text, meta_rows.get(path_key, {}), role)
 
         if related_docs:
@@ -300,6 +305,7 @@ class LegalGraphRag:
         sections = {
             "seed": [],
             "superseding": [],
+            "cited": [],
             "sibling": [],
             "ancestor": [],
             "related": [],
@@ -335,6 +341,11 @@ class LegalGraphRag:
             blocks.append(
                 "### Văn bản thay thế / kế thừa (thay cho seed đã hết hiệu lực)\n"
                 + "\n\n".join(sections["superseding"])
+            )
+        if sections["cited"]:
+            blocks.append(
+                "### Điều khoản được seed dẫn chiếu (cùng văn bản)\n"
+                + "\n\n".join(sections["cited"])
             )
         if sections["sibling"] or sections["ancestor"]:
             blocks.append(
@@ -412,7 +423,7 @@ class LegalGraphRag:
         merged; the authority hierarchy only orders hydrated context chunks,
         which have no retrieval score of their own.
         """
-        role_rank = {"seed": 0, "labor_scope": 0.5, "sibling": 1, "ancestor": 2, "related": 3, "superseding": 0}
+        role_rank = {"seed": 0, "labor_scope": 0.5, "cited": 0.8, "sibling": 1, "ancestor": 2, "related": 3, "superseding": 0}
         positions = {id(chunk): index for index, chunk in enumerate(chunks)}
 
         def key(chunk: RetrievedChunk):

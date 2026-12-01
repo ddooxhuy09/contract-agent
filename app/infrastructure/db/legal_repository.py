@@ -481,9 +481,46 @@ def _empty_expansion() -> dict:
         "sibling_paths": [],
         "ancestor_paths": [],
         "parent_clause_paths": [],
+        "cited_paths": [],
         "related_docs": [],
         "repealed_by_docs": [],
     }
+
+def _cited_paths(cur, seeds: list[str], limit: int) -> list[str]:
+    """Chunks a seed cites in its own document (legal_path_relations dan_chieu).
+
+    A target may be a Điều/Khoản without its own chunk: take the chunks under it,
+    nearest first. Self-references ("Điều này") are left to sibling/ancestor expand.
+    """
+    # Targets first, then a LATERAL index probe per target: as a plain join the planner
+    # misjudges the <@ fan-out and scans whole tables (100 ms – seconds instead of ~ms).
+    cur.execute(
+        """
+        WITH t AS MATERIALIZED (
+            SELECT DISTINCT target_path
+            FROM legal_path_relations
+            WHERE ref_type = 'dan_chieu'
+              AND source_path = ANY(%s::ltree[])
+              AND NOT target_path @> source_path
+        )
+        SELECT path FROM (
+            SELECT e.path::text AS path, min(nlevel(e.path) - nlevel(t.target_path)) AS depth
+            FROM t
+            CROSS JOIN LATERAL (
+                SELECT path FROM legal_embeddings
+                WHERE path <@ t.target_path
+                ORDER BY nlevel(path), path
+                LIMIT 6
+            ) e
+            WHERE e.path <> ALL(%s::ltree[])
+            GROUP BY 1
+        ) x
+        ORDER BY depth, path
+        LIMIT %s
+        """,
+        (seeds, seeds, min(limit, 6)),
+    )
+    return [r[0] for r in cur.fetchall()]
 
 
 def _seed_path_candidates(seed_keys: list[str]) -> list[str]:
@@ -786,6 +823,9 @@ class PgLegalChunkRepository:
             with conn.cursor() as cur:
                 if not path_candidates:
                     return _empty_expansion()
+                # The gist <@ estimates are huge, so these small lookups cross jit_above_cost:
+                # JIT compile cost ~150 ms per query vs a few ms of real work.
+                cur.execute("SET LOCAL jit = off")
                 cur.execute(
                     """
                     SELECT path::text, doc_id FROM legal_embeddings
@@ -803,6 +843,7 @@ class PgLegalChunkRepository:
                     "sibling_paths": _sibling_paths(cur, seeds, limit),
                     "ancestor_paths": _ancestor_paths(cur, seeds, limit),
                     "parent_clause_paths": _parent_clause_paths(seeds),
+                    "cited_paths": _cited_paths(cur, seeds, limit),
                     "related_docs": _related_docs(cur, doc_ids),
                     "repealed_by_docs": _repealed_by_docs(cur, doc_ids),
                 }
