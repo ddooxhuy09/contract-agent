@@ -232,3 +232,150 @@ def stamp_legal_basis(risks: list, timeline: dict[str, Any]) -> list:
             upd["findings"] = [f.model_copy(update={"legal_citations": fix_cites(f.legal_citations)}) for f in r.findings]
         out.append(r.model_copy(update=upd))
     return out
+
+
+# ---------------------------------------------------------------------------
+# Laws still in force today but scheduled to lapse / be replaced / be amended soon
+# ---------------------------------------------------------------------------
+
+_HORIZONS = ((30, "1 tháng"), (183, "6 tháng"), (365, "1 năm"))
+_REPLACING = {"thay_the", "van_ban_bi_bai_bo", "REPEALS", "SUPERSEDES"}
+
+
+def upcoming_changes(
+    row: dict[str, Any],
+    related: list[dict[str, Any]],
+    today: date,
+) -> list[dict[str, Any]]:
+    """Scheduled changes to ``row`` within a year of ``today`` (soonest first).
+
+    Two sources: the document's own ``eff_to``, and a newer related document (replacing /
+    repealing / amending) whose ``eff_from`` is still ahead. Nothing is reported for a
+    document that is not in force today: that is the effectivity check's job.
+    """
+    if not evaluate_document_effectivity(row, today).ok_to_cite:
+        return []
+    horizon = today.toordinal() + _HORIZONS[-1][0]
+    doc = str(row.get("doc_num") or row.get("title") or "VB").strip()
+    base_from = _as_date(row.get("eff_from")) or _as_date(row.get("issue_date"))
+    found: dict[tuple, dict[str, Any]] = {}
+
+    def add(when: date, kind: str, other: dict[str, Any] | None) -> None:
+        days = (when - today).days
+        if days <= 0 or when.toordinal() > horizon:
+            return
+        key = (when, (other or {}).get("doc_id"))
+        found.setdefault(
+            key,
+            {
+                "doc_num": doc,
+                "title": row.get("title"),
+                "ngay_thay_doi": when.isoformat(),
+                "so_ngay": days,
+                "trong_vong": next(label for limit, label in _HORIZONS if days <= limit),
+                "loai": kind,
+                "van_ban_moi": (other or {}).get("doc_num"),
+                "van_ban_moi_title": (other or {}).get("title"),
+                "source_url": (other or {}).get("source_url") or row.get("source_url"),
+            },
+        )
+
+    eff_to = _as_date(row.get("eff_to"))
+    if eff_to:
+        add(eff_to, "het_hieu_luc", None)
+    for other in related:
+        when = _as_date(other.get("eff_from"))
+        if not when or (base_from and when <= base_from) or other.get("doc_id") == row.get("doc_id"):
+            continue
+        add(when, "thay_the" if other.get("relation_type") in _REPLACING else "sua_doi", other)
+    # A bare eff_to on the day a named successor takes over says nothing more: keep the successor.
+    replaced_on = {c["ngay_thay_doi"] for c in found.values() if c["loai"] == "thay_the"}
+    out = [c for c in found.values() if not (c["loai"] == "het_hieu_luc" and c["ngay_thay_doi"] in replaced_on)]
+    return sorted(out, key=lambda c: c["so_ngay"])
+
+
+def _change_sentence(c: dict[str, Any]) -> str:
+    if c["loai"] == "het_hieu_luc":
+        what = "hết hiệu lực"
+    elif c["loai"] == "thay_the":
+        what = f"bị thay thế / bãi bỏ bởi {c['van_ban_moi']}"
+    else:
+        what = f"được sửa đổi, bổ sung bởi {c['van_ban_moi']}"
+    return (
+        f"[Trong vòng {c['trong_vong']}] {c['doc_num']} còn hiệu lực hôm nay nhưng sẽ {what} "
+        f"từ ngày {c['ngay_thay_doi']} (còn {c['so_ngay']} ngày)."
+    )
+
+
+def upcoming_change_risk(changes: list[dict[str, Any]]) -> Any:
+    """One RiskItem listing every scheduled change, or ``None`` when there is none."""
+    if not changes:
+        return None
+    from app.schemas.contract import LegalCitation, RiskItem
+
+    soonest = min(c["so_ngay"] for c in changes)
+    return RiskItem(
+        clause_ref="Văn bản pháp luật áp dụng",
+        title="Văn bản pháp luật sắp thay đổi hiệu lực",
+        issue=(
+            "Một số văn bản làm căn cứ cho hợp đồng vẫn còn hiệu lực hôm nay nhưng đã có lịch "
+            "hết hiệu lực / bị thay thế / được sửa đổi trong vòng 1 năm tới."
+        ),
+        severity="warning" if soonest <= _HORIZONS[0][0] else "info",
+        summary_topics=["Hiệu lực văn bản"],
+        reasons=[_change_sentence(c) for c in changes],
+        impact=[
+            "Điều khoản đang dẫn chiếu văn bản cũ có thể không còn phù hợp sau ngày thay đổi.",
+            "Hợp đồng còn thời hạn qua ngày thay đổi cần rà soát lại theo quy định mới.",
+        ],
+        actions=[
+            "Đọc văn bản mới và đối chiếu các điều khoản đang dẫn chiếu văn bản cũ.",
+            "Cân nhắc phụ lục điều chỉnh hoặc điều khoản «áp dụng quy định pháp luật hiện hành».",
+        ],
+        recommendation=(
+            "- Đọc văn bản mới và đối chiếu các điều khoản đang dẫn chiếu văn bản cũ.\n"
+            "- Cân nhắc phụ lục điều chỉnh hoặc điều khoản «áp dụng quy định pháp luật hiện hành»."
+        ),
+        legal_citations=[
+            LegalCitation(
+                title=str(c["van_ban_moi_title"] or c["title"] or c["doc_num"]),
+                summary=_change_sentence(c),
+                doc_number=str(c["van_ban_moi"] or c["doc_num"]),
+                source_url=c["source_url"],
+                # Frontend formatCitationStatus collapses any «hết hiệu lực» status to "Hết hiệu lực".
+                status=(
+                    f"Văn bản mới · hiệu lực từ {c['ngay_thay_doi']}"
+                    if c["van_ban_moi"]
+                    else f"Hiệu lực đến {c['ngay_thay_doi']}"
+                ),
+            )
+            for c in changes
+        ],
+        confidence=0.8,
+    )
+
+
+def check_upcoming_changes(rows: list[dict[str, Any]], today: date | None = None) -> list:
+    """``[RiskItem]`` warning about scheduled changes to the given legal_documents rows."""
+    today = today or date.today()
+    rows = [r for r in rows if r and r.get("doc_id")]
+    if not rows:
+        return []
+    try:
+        from app.infrastructure.retrieval.context import get_legal_docs
+
+        related = get_legal_docs().find_related_effective_after([r["doc_id"] for r in rows], today)
+    except Exception as e:
+        from app.core.logging import logger
+
+        logger.warning("upcoming law changes lookup failed: %s", e)
+        related = []
+    changes: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for r in rows:
+        if r["doc_id"] in seen:
+            continue
+        seen.add(r["doc_id"])
+        changes += upcoming_changes(r, [x for x in related if x["base_doc_id"] == r["doc_id"]], today)
+    risk = upcoming_change_risk(sorted(changes, key=lambda c: c["so_ngay"]))
+    return [risk] if risk else []

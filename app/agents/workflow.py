@@ -2,6 +2,7 @@ import asyncio
 import operator
 import re
 import uuid
+from datetime import date
 from typing import Annotated, TypedDict
 
 from langgraph.graph import StateGraph, START, END
@@ -13,7 +14,7 @@ from app.core.masking import mask_for_log
 from app.domain.errors import AnalysisFailedError
 from app.domain.errors import NotFoundError
 from app.agents.clause_parser import parse_contract
-from app.agents.effectivity import legal_timeline, stamp_legal_basis
+from app.agents.effectivity import check_upcoming_changes, legal_timeline, stamp_legal_basis
 from app.core.dates import parse_vn_date
 from app.agents.risk_flagger import JudgeUnparsable, evaluate_clause
 from app.agents.llm_client import DEFAULT_PROVIDER
@@ -277,6 +278,18 @@ def _require_clauses(analysis: ContractAnalysis | None, contract_id: str) -> Con
     return analysis
 
 
+def _governing_docs(basis: list[str], analysis: ContractAnalysis | None, text: str) -> list[dict]:
+    """legal_documents rows the contract rests on: its «Căn cứ» laws + today's Labor Code for an HĐLĐ."""
+    from app.agents.labor_code_resolver import resolve_labor_code_document
+    from app.agents.labor_completeness import is_labor_contract
+    from app.agents.preamble_citations import _lookup_doc
+
+    rows = [_lookup_doc(n) for n in basis]
+    if is_labor_contract(analysis, text):
+        rows.append(resolve_labor_code_document(date.today()))
+    return [r for r in rows if r]
+
+
 def _deterministic_node(state: AnalysisState) -> dict:
     """Cheap pre-pass: red-flags (+ hydrated quotes) + completeness + preamble.
 
@@ -298,6 +311,7 @@ def _deterministic_node(state: AnalysisState) -> dict:
         check_labor_red_flags(text, analysis, as_of_date=as_of, contract_id=cid)
     )
     risks.extend(check_labor_completeness(text, analysis, as_of_date=as_of))
+    risks.extend(check_upcoming_changes(_governing_docs(basis, analysis, text)))
     # RED_FLAG_LLM_VERIFY: rule hits are judged too (as candidates), so nothing is skipped.
     skip = [] if get_settings().red_flag_llm_verify else skip_llm_clause_numbers(risks)
     logger.info(

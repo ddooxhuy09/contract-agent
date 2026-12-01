@@ -261,6 +261,39 @@ class PgLegalDocumentRepository:
                 )
                 return cur.fetchone()
 
+    def find_related_effective_after(self, doc_ids: list[str], after: date) -> list[dict]:
+        """Documents replacing / repealing / amending ``doc_ids`` that take effect after ``after``.
+
+        The relation is read in both directions (crawler buckets are not consistent about it);
+        callers keep only the side that is newer than the base document.
+        """
+        if not doc_ids:
+            return []
+        with get_db() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT DISTINCT r.base, d.doc_id, d.doc_num, d.title, d.eff_from,
+                           d.source_url, r.relation_type
+                    FROM (
+                        SELECT from_doc_id AS base, to_doc_id AS other, relation_type
+                        FROM legal_document_relations WHERE from_doc_id = ANY(%s)
+                        UNION ALL
+                        SELECT to_doc_id, from_doc_id, relation_type
+                        FROM legal_document_relations WHERE to_doc_id = ANY(%s)
+                    ) r
+                    JOIN legal_documents d ON d.doc_id = r.other
+                    WHERE r.relation_type IN (
+                        'thay_the', 'van_ban_bi_bai_bo', 'REPEALS', 'SUPERSEDES',
+                        'sua_doi_bo_sung', 'AMENDS'
+                    )
+                      AND d.eff_from > %s
+                    """,
+                    (doc_ids, doc_ids, after),
+                )
+                cols = ("base_doc_id", "doc_id", "doc_num", "title", "eff_from", "source_url", "relation_type")
+                return [dict(zip(cols, row, strict=True)) for row in cur.fetchall()]
+
 
 def _upsert_part(cur, n: LegalNode, title: str, content: str, eff: tuple) -> None:
     cur.execute(
