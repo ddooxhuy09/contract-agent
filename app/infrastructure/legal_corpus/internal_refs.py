@@ -51,6 +51,28 @@ _EXTERNAL_BEFORE = re.compile(
     r"[^.]{0,60}?\bsố\s+\d{1,4}/\d{4}/[A-ZĐ0-9.\-]+\s*$",
     re.IGNORECASE,
 )
+# "… Điều 13 Luật Hòa giải", "… Điều 22 Quyết định số 39/2008" (no "của"/số needed).
+# Case-sensitive: lowercase "quyết định"/"luật" are ordinary words.
+_DOC_TYPE = (
+    r"(?:Luật|Bộ\s+[Ll]uật|Nghị\s+định|Nghị\s+quyết|Thông\s+tư(?:\s+liên\s+tịch)?"
+    r"|Quyết\s+định|Pháp\s+lệnh|Hiến\s+pháp|Chỉ\s+thị)"
+)
+_EXTERNAL_NAMED = re.compile(
+    rf"^\s*,?\s*(?:của\s+)?{_DOC_TYPE}\b(?!\s+(?:này|nói\s+trên|trên)\b)(?!\s*(?:[.,;:)]|$))"
+)
+# Skip a following citation chain: "Điều 9, Điều 13 của Luật Đất đai".
+_TRAILING_CITES = re.compile(
+    r"^(?:\s*(?:,|\bvà\b|\bhoặc\b)\s*(?:các\s+)?(?:Điều|điều|khoản|Khoản|điểm|Điểm)\s+\w+)+"
+)
+# Amending clauses cite the amended instrument: "Khoản 1 Điều 10 được sửa đổi…",
+# "Sửa đổi, bổ sung các khoản 1, 2 Điều 178", "bổ sung khoản 6 vào sau khoản 5 Điều 8".
+_AMEND = r"(?:sửa\s+đổi|bổ\s+sung|bãi\s+bỏ|thay\s+thế|đính\s+chính|h[uủ]ỷ?\s+bỏ)"
+_AMEND_AFTER = re.compile(rf"^\s*(?:được\s+|đã\s+được\s+)?{_AMEND}", re.IGNORECASE)
+_AMEND_BEFORE = re.compile(
+    rf"(?:{_AMEND}\s*(?:,\s*{_AMEND}\s*)?(?:toàn\s+bộ\s+|một\s+số\s+|các\s+)?"
+    r"|\bvào\s+(?:sau\s+|trước\s+|cuối\s+)?)$",
+    re.IGNORECASE,
+)
 
 _POINT_LETTER = r"[a-zđ]"
 _ROMAN_OR_INT = r"(?:XXVI|XXV|XXIV|XXIII|XXII|XXI|XX|XIX|XVIII|XVII|XVI|XV|XIV|XIII|XII|XI|IX|VIII|VII|VI|IV|V|III|II|X|I|\d+)"
@@ -70,9 +92,10 @@ _RE_CLAUSE_ITEM = re.compile(
     rf"(?:({_POINTS})\s+)?khoản\s*(\d+(?:{_SEP}\d+)*)", re.IGNORECASE
 )
 _RE_LETTER = re.compile(rf"(?<=[\s,])({_LETTER})", re.IGNORECASE)
-# Article heading lines ("Điều 4. Tên điều", "## **Điều 5. …**") are not citations.
+# Article heading labels ("Điều 4." in "Điều 4. Tên điều", "## **Điều 5. …**") are not
+# citations; the title after the label is kept (it may cite "khoản 1 Điều 1 Thông tư này").
 _ARTICLE_HEADING = re.compile(
-    rf"^[ \t#*]*Điều\s+\d+{_POINT_LETTER}?\s*\.[^\n]*", re.IGNORECASE | re.MULTILINE
+    rf"^[ \t#*]*Điều\s+\d+{_POINT_LETTER}?\s*\.", re.IGNORECASE | re.MULTILINE
 )
 _PAT_ART_RANGE = re.compile(
     r"(?:các\s+)?(?:điều|Điều)\s+từ\s+(?:Điều\s+)?(\d+)\s+đến\s+(?:Điều\s+)?(\d+)",
@@ -151,11 +174,14 @@ def _source_clause_num(source_path: str) -> int | None:
 
 def _window_has_external(text: str, start: int, end: int) -> bool:
     """Skip citations that attach to another named instrument by số hiệu."""
-    after = text[end : end + 120]
-    if _EXTERNAL_AFTER.search(after):
+    after = text[end : end + 160]
+    if _EXTERNAL_AFTER.search(after) or _AMEND_AFTER.search(after):
+        return True
+    chain = _TRAILING_CITES.match(after)
+    if _EXTERNAL_NAMED.search(after[chain.end() :] if chain else after):
         return True
     before = text[max(0, start - 120) : start]
-    if _EXTERNAL_BEFORE.search(before):
+    if _EXTERNAL_BEFORE.search(before) or _AMEND_BEFORE.search(before):
         return True
     return False
 
@@ -177,16 +203,16 @@ def parse_internal_refs(text: str) -> list[StructuralRef]:
         return True
 
     def _add(m: re.Match[str], ref: StructuralRef) -> None:
-        if _window_has_external(body, m.start(), m.end()):
-            return
         if not _claim(m.start(), m.end()):
+            return
+        if _window_has_external(body, m.start(), m.end()):
             return
         refs.append(ref)
 
     for m in _PAT_CLAUSE_LIST_ART.finditer(body):
-        if _window_has_external(body, m.start(), m.end()):
-            continue
         if not _claim(m.start(), m.end()):
+            continue
+        if _window_has_external(body, m.start(), m.end()):
             continue
         art_tok = m.group(1).lower()
         art = None if art_tok == "này" else int(art_tok)
@@ -220,18 +246,18 @@ def parse_internal_refs(text: str) -> list[StructuralRef]:
         a, b = int(m.group(1)), int(m.group(2))
         if a > b:
             a, b = b, a
-        if _window_has_external(body, m.start(), m.end()):
-            continue
         if not _claim(m.start(), m.end()):
+            continue
+        if _window_has_external(body, m.start(), m.end()):
             continue
         for n in range(a, b + 1):
             refs.append(StructuralRef(article=n))
 
     for m in _PAT_ARTS_LIST.finditer(body):
         nums = [int(x) for x in re.findall(r"\d+", m.group(0))]
-        if _window_has_external(body, m.start(), m.end()):
-            continue
         if not _claim(m.start(), m.end()):
+            continue
+        if _window_has_external(body, m.start(), m.end()):
             continue
         for n in nums:
             refs.append(StructuralRef(article=n))
@@ -302,43 +328,43 @@ def resolve_structural_ref(
     if art_num is None:
         return None
 
+    # Only link to nodes that exist; a missing Điều is almost always another
+    # instrument's article, a missing Khoản/Điểm falls back to the nearest parent.
     art = arts.get(art_num)
-    base = art.path if art else f"D{art_num}"
+    if art is None:
+        return None
 
     clause_num = ref.clause
     if ref.use_source_clause:
         clause_num = _source_clause_num(source_path)
 
     if clause_num is None:
-        return base
+        return art.path
 
-    clause_path = f"{base}.K{clause_num}"
-    if art:
-        for n in index.nodes:
-            if n.level == "Clause" and n.path == clause_path:
-                clause_path = n.path
-                break
-            if n.level == "Clause" and n.path.startswith(art.path + ".") and n.path.endswith(
-                f".K{clause_num}"
-            ):
-                clause_path = n.path
-                break
-
+    clause = next(
+        (
+            n
+            for n in index.nodes
+            if n.level == "Clause"
+            and n.path.startswith(art.path + ".")
+            and n.path.endswith(f".K{clause_num}")
+        ),
+        None,
+    )
+    if clause is None:
+        return art.path
     if ref.point is None:
-        return clause_path
+        return clause.path
 
-    point_path = f"{clause_path}.{ref.point}"
-    if art:
-        for n in index.nodes:
-            if n.level == "Point" and n.path == point_path:
-                return n.path
-            if (
-                n.level == "Point"
-                and n.path.startswith(art.path + ".")
-                and n.path.endswith(f".K{clause_num}.{ref.point}")
-            ):
-                return n.path
-    return point_path
+    point = next(
+        (
+            n
+            for n in index.nodes
+            if n.level == "Point" and n.path == f"{clause.path}.{ref.point}"
+        ),
+        None,
+    )
+    return point.path if point else clause.path
 
 
 def extract_path_relations(

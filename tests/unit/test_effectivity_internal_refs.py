@@ -94,6 +94,9 @@ def test_parse_ignores_article_heading_lines():
         "b) Tuân thủ khoản 1 Điều 3 Thông tư này.\n## **Điều 5. Mật độ tập luyện**"
     )
     assert _acp(text) == {(3, 1, None)}
+    # Citations inside the heading title are kept.
+    titled = "Điều 7. Hồ sơ theo quy định tại điểm c khoản 1 Điều 1 Thông tư này\n2. Báo cáo."
+    assert _acp(titled) == {(1, 1, "c")}
 
 
 def test_parse_skips_external_doc_number():
@@ -109,6 +112,40 @@ def test_parse_skips_external_doc_number():
     refs = parse_internal_refs(text_keep)
     arts = [r.article for r in refs if r.article]
     assert 56 in arts
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Khoản 1 Điều 10 được sửa đổi, bổ sung như sau:",
+        "Bổ sung khoản 6, khoản 7 vào sau khoản 5 Điều 8 như sau:",
+        "Sửa đổi, bổ sung các khoản 1, 2, 3 và 4 Điều 178 như sau:",
+        "Bãi bỏ điểm c khoản 2 Điều 5.",
+        "thuộc điểm b khoản 1 Điều 13 Luật Hòa giải, đối thoại tại Tòa án",
+        "quy định tại Điều 22 Quyết định số 39/2008/QĐ-TTg",
+        "quy định tại Điều 9, Điều 13 của Luật Đất đai năm 2003",
+    ],
+)
+def test_parse_skips_amending_and_named_external(text):
+    assert parse_internal_refs(text) == []
+
+
+def test_parse_keeps_this_instrument_and_lowercase_words():
+    assert _acp("tại điểm b khoản 2 Điều 10 Thông tư này.") == {(10, 2, "b")}
+    assert _acp("theo khoản 3 Điều 12 Nghị định.") == {(12, 3, None)}
+    assert _acp("khoản 1 Điều 3 quyết định việc thu hồi") == {(3, 1, None)}
+
+
+def test_resolve_falls_back_to_existing_parent():
+    index = _mini_index()
+
+    def res(**kw):
+        return resolve_structural_ref(StructuralRef(**kw), source_path="doc.C3.D14.K1", index=index)
+
+    assert res(article=999) is None  # not in this document
+    assert res(article=113, clause=9).endswith("D113")
+    assert res(article=113, clause=2, point="z").endswith("D113.K2")
+    assert res(article=113, clause=2, point="a").endswith("D113.K2.a")
 
 
 def _mini_index() -> MucLucIndex:
