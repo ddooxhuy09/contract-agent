@@ -24,7 +24,7 @@ from app.agents.clause_text import (
     strip_signature_block,
 )
 from app.agents.effectivity import citation_status_for_labor
-from app.agents.labor_code_resolver import fetch_provision, resolve_labor_code_document
+from app.agents.labor_code_resolver import fetch_provision, resolve_rules_code_document
 from app.agents.labor_completeness import is_labor_contract
 from app.agents.legal_citations import (
     build_source_deep_link,
@@ -570,7 +570,7 @@ def check_labor_red_flags(
     if not is_labor_contract(analysis, text):
         return []
     body = _nfc(text)
-    labor = resolve_labor_code_document(as_of_date)
+    labor = resolve_rules_code_document(as_of_date)
     doc_num = (labor or {}).get("doc_num") or "45/2019/QH14"
     doc_title = (labor or {}).get("title") or "Bộ luật Lao động"
 

@@ -210,3 +210,55 @@ def test_scope_header_lists_docs_once_and_keeps_scope_excerpt():
     assert out.count("84/2015/QH13") == 1
     assert "[ngoài mục Căn cứ của HĐ]" in out and "Trích phạm vi: Điều 43." in out
     assert scope_header([]) == ""
+
+
+def test_ungrounded_citation_titles_do_not_imply_high_confidence():
+    from app.agents.legal_citations import evidence_confidence
+    from app.schemas.contract import LegalCitation
+
+    confidence, notes = evidence_confidence([LegalCitation(title="Điều 26 Bộ luật Lao động")], 0.95)
+    assert confidence == 0.45
+    assert "Không có căn cứ pháp lý đã xác minh trong kho." in notes
+
+
+def test_grounded_normalized_quote_keeps_verified_confidence():
+    from app.agents.legal_citations import evidence_confidence
+
+    docs = [{"metadata": {
+        "path": "139264.C3.M1.D17.K1", "doc_number": "45/2019/QH14",
+        "title": "Bộ luật Lao động", "eff_from": "2021-01-01", "status_flag": 0,
+    }, "page_content": "Điều 17. Hành vi không được làm\n1. Giữ bản chính giấy tờ tùy thân.\n2. Yêu cầu bảo đảm bằng tiền."}]
+    citations = ground_citations([], ["139264.C3.M1.D17.K1"], docs, as_of_date="2026-12-01")
+    assert len(citations) == 1
+    assert "\n" not in citations[0].quote
+    assert evidence_confidence(citations, 0.95) == (0.95, [])
+
+
+def test_quote_from_another_clause_still_lowers_confidence():
+    from app.agents.legal_citations import citation_issues
+    from app.schemas.contract import LegalCitation
+
+    cite = LegalCitation(title="Bộ luật Lao động", evidence_path="139264.C3.M1.D17.K1",
+                         quote="Điều 17. Hành vi không được làm 2. Yêu cầu bảo đảm bằng tiền.")
+    assert "quote không chứa nội dung khoản 1" in citation_issues(cite)
+
+
+def test_merged_topic_anchor_exposes_and_grounds_actual_second_clause():
+    from app.agents.legal_citations import evidence_confidence
+    from app.vectorstore.retriever import format_legal_context
+    from langchain_core.documents import Document
+
+    first = "Điều 25. Thời gian thử việc\n1. Không quá 180 ngày với người quản lý."
+    second = "Điều 25. Thời gian thử việc\n2. Không quá 60 ngày với công việc yêu cầu cao đẳng trở lên."
+    docs = [Document(page_content=first + "\n" + second, metadata={
+        "path": "139264.C3.M1.D25.K1", "doc_number": "45/2019/QH14",
+        "title": "Bộ luật Lao động", "eff_from": "2021-01-01", "status_flag": 1,
+        "role": "topic_anchor", "evidence_paths": ["139264.C3.M1.D25.K1", "139264.C3.M1.D25.K2"],
+        "evidence_chunks": [(first, "139264.C3.M1.D25.K1"), (second, "139264.C3.M1.D25.K2")],
+    })]
+    assert "139264.C3.M1.D25.K2" in format_legal_context(docs)
+    citations = ground_citations([], ["139264.C3.M1.D25.K2"], docs, as_of_date="2026-12-01")
+    assert citations[0].clause == "Khoản 2"
+    assert "60 ngày" in citations[0].quote
+    assert "180 ngày" not in citations[0].quote
+    assert evidence_confidence(citations, 0.95) == (0.95, [])

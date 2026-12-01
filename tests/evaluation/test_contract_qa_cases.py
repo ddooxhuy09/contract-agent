@@ -20,7 +20,7 @@ CASES = json.loads((ROOT / "tests" / "fixtures" / "contract_qa_cases.json").read
 def _sample_risks():
     text = SAMPLE.read_text(encoding="utf-8")
     analysis = ContractAnalysis(contract_id="qa-sample", contract_type="Hợp đồng lao động")
-    with patch("app.agents.labor_red_flags.resolve_labor_code_document", return_value=None):
+    with patch("app.agents.labor_red_flags.resolve_rules_code_document", return_value=None):
         with patch("app.agents.labor_red_flags.fetch_provision", return_value=None):
             return text, check_labor_red_flags(text, analysis, as_of_date="15/07/2026")
 

@@ -18,6 +18,8 @@ from app.core.logging import logger
 
 _PREFERRED = (1, 5)
 _ACCEPTABLE = (1, 5, 4, 0)
+# The fixed rules (red flags, Điều 21 checklist) hard-code this code's article numbers.
+RULES_CODE = "45/2019/QH14"
 
 
 def resolve_labor_code_document(as_of: str | date | None = None) -> dict[str, Any] | None:
@@ -51,6 +53,16 @@ def resolve_labor_code_document(as_of: str | date | None = None) -> dict[str, An
         "issue_date": str(row[8]) if row[8] else None,
         "source_url": row[9],
     }
+
+
+def resolve_rules_code_document(as_of: str | date | None = None) -> dict[str, Any] | None:
+    """The labor code on ``as_of`` only if it is the one the fixed rules number their articles by.
+
+    For another code (a contract signed under 10/2012/QH13) the same Điều number says something
+    else, so the rules must treat it as unverified rather than quote it.
+    """
+    row = resolve_labor_code_document(as_of)
+    return row if row and row.get("doc_num") == RULES_CODE else None
 
 
 def fetch_article_21_snippet(doc_id: str | None) -> str | None:

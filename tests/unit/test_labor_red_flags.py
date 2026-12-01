@@ -78,7 +78,7 @@ def _analysis():
 @pytest.fixture
 def risks():
     """Sample contract checked against a fake corpus shaped like the real one."""
-    with patch("app.agents.labor_red_flags.resolve_labor_code_document", return_value=LABOR), patch.object(
+    with patch("app.agents.labor_red_flags.resolve_rules_code_document", return_value=LABOR), patch.object(
         ctx, "get_legal_chunks", lambda: _FakeChunks()
     ):
         return check_labor_red_flags(SAMPLE.read_text(encoding="utf-8"), _analysis(), as_of_date="15/07/2026")
@@ -89,7 +89,7 @@ def _by(risks, ref):
 
 
 def _run_without_corpus(text: str):
-    with patch("app.agents.labor_red_flags.resolve_labor_code_document", return_value=None):
+    with patch("app.agents.labor_red_flags.resolve_rules_code_document", return_value=None):
         return check_labor_red_flags(text, _analysis(), as_of_date="15/07/2026")
 
 

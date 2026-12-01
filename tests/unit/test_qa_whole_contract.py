@@ -1,5 +1,7 @@
 import asyncio
 
+import pytest
+
 from langchain_core.documents import Document
 from langchain_core.messages import HumanMessage
 
@@ -43,10 +45,11 @@ def test_whole_contract_mode_reads_every_clause_and_each_clause_topic_law(monkey
     assert seen["contract"] == "c1"
     assert result["_whole_contract"] is True
     assert result["_valid_clause_numbers"] == ["1", "2", "3", "4"]
-    # Main article of each Điều first (thông tin các bên 21, thử việc 24, giờ làm 105, chấm dứt 35), then the rest, capped.
-    assert seen["articles"][:4] == (21, 24, 105, 35) and len(seen["articles"]) <= qa._WHOLE_LAW_ARTICLES
+    # Main article of each Điều first, then every secondary topic without an article cap.
+    assert seen["articles"][:4] == (21, 24, 105, 35)
+    assert seen["limit"] is None
     assert result["_max_score"] is None
-    assert "x" * (qa._WHOLE_LAW_CHARS + 1) not in result["_legal_context"]
+    assert result["_legal_context"].count("x" * 5000) == len(seen["articles"])
 
 
 def test_single_clause_question_keeps_top_k_path(monkeypatch):
@@ -77,3 +80,60 @@ def test_prohibition_heading_labels_each_clause_as_banned():
     assert "1. [CẤM] Giữ bản chính" in out and "2. [CẤM] Yêu cầu" in out
     plain = "Điều 105. Thời giờ làm việc bình thường\n1. Không quá 08 giờ."
     assert qa._mark_prohibitions(plain) == plain
+
+
+@pytest.mark.parametrize("has_anchor", [True, False])
+def test_whole_contract_keeps_last_clause_and_full_law_after_old_caps(monkeypatch, has_anchor):
+    class Repo:
+        def list_clauses(self, contract_id):
+            return [("1", "Điều 1. " + "Nội dung hợp đồng. " * 1100),
+                    ("99", "Điều 99. Điều khoản cuối cần kiểm tra.")]
+
+    law = "Điều 17. Quy định và điều kiện áp dụng.\n" + "Nội dung luật. " * 1300 + "\nNgoại lệ ở cuối Điều."
+    documents = [Document(page_content=law, metadata={"role": "topic_anchor" if has_anchor else "retrieved"})]
+
+    async def no_memory(_):
+        return ""
+
+    monkeypatch.setattr(qa, "get_contract_chunks", lambda: Repo())
+    monkeypatch.setattr(qa, "retrieve_contract", lambda *a, **k: pytest.fail("whole review must not use top-k"))
+    monkeypatch.setattr(qa, "retrieve_legal", lambda *a, **k: documents)
+    monkeypatch.setattr(qa, "augment_legal_evidence", lambda docs, *a, **k: docs)
+    monkeypatch.setattr(qa, "matching_law_blurbs", lambda _: ["Căn cứ bổ sung."])
+    monkeypatch.setattr(qa, "load_qa_memory", no_memory)
+    result = asyncio.run(qa._retrieve_node({
+        "messages": [HumanMessage(content="Rà soát toàn bộ hợp đồng giúp tôi")],
+        "query": "truy vấn đã viết lại", "contract_id": "long-contract",
+    }))
+
+    assert len(result["_contract_context"]) > 16000
+    assert "[Điều 99] Điều 99. Điều khoản cuối cần kiểm tra." in result["_contract_context"]
+    assert law in result["_legal_context"]
+    assert result["_valid_clause_numbers"] == ["1", "99"]
+    assert result["_whole_contract"] is True
+
+
+def test_whole_contract_without_clauses_does_not_fall_back_to_partial_context(monkeypatch):
+    class Repo:
+        def list_clauses(self, contract_id):
+            return []
+
+    async def no_memory(_):
+        return ""
+
+    monkeypatch.setattr(qa, "get_contract_chunks", lambda: Repo())
+    monkeypatch.setattr(qa, "retrieve_contract", lambda *a, **k: pytest.fail("must not review only top-k"))
+    monkeypatch.setattr(qa, "retrieve_legal", lambda *a, **k: pytest.fail("contract is missing"))
+    monkeypatch.setattr(qa, "load_qa_memory", no_memory)
+    result = asyncio.run(qa._retrieve_node({
+        "messages": [HumanMessage(content="Rà soát toàn bộ hợp đồng giúp tôi")], "contract_id": "missing",
+    }))
+    assert result["_has_context"] is False
+    assert result["_valid_clause_numbers"] == []
+    assert qa._route_after_retrieve({**result, "attempts": qa._MAX_RETRIEVAL_ATTEMPTS}) == "refusal"
+
+
+def test_whole_contract_keeps_topics_beyond_fourteen_articles(monkeypatch):
+    monkeypatch.setattr(qa, "topic_articles", lambda text: (int(text), int(text) + 100))
+    articles = qa._whole_contract_articles([Document(page_content=str(i)) for i in range(1, 21)])
+    assert set(articles) == {*range(1, 21), *range(101, 121)}

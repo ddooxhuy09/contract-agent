@@ -96,6 +96,8 @@ Chỉ lấy thông tin được nêu rõ trong văn bản. Không suy luận.
   không chép cả Điều và không chép câu thuộc chủ đề khác (vd. hỗ trợ bảo hiểm KHÔNG phải điều khoản thanh toán).
 - tax_id chỉ là mã số thuế / mã số doanh nghiệp của tổ chức; số CCCD/CMND/hộ chiếu của cá nhân ghi vào id_number.
 - Không có trong văn bản → null (hoặc [] với parties).
+- Văn bản có thể là OCR: không tự đoán chữ số, dấu %, tên bên hoặc năm bị lỗi/cắt dở;
+  ngày không đọc đủ ngày/tháng/năm → null, không hoàn thiện theo suy đoán.
 
 ## Output
 Chỉ một JSON object (không markdown, không giải thích ngoài JSON):
@@ -168,23 +170,37 @@ Mỗi đoạn có nhãn [doc_number | path | role].
 - «Điều N của Hợp đồng», «khoản X Điều N của Hợp đồng», «Điều này» là điều khoản của chính hợp đồng, KHÔNG phải điều luật. Đánh giá điều khoản cùng với nội dung điều được dẫn chiếu (mục «Điều khoản khác của CHÍNH hợp đồng»): không kết luận thiếu / sai một nội dung mà điều được dẫn chiếu đã quy định đúng luật; revised_clause giữ nguyên các dẫn chiếu nội bộ đó, không thay bằng số Điều luật.
 - Số Điều luật viết trong revised_clause / actions / legal_citations phải có trong ngữ cảnh luật và tên Điều phải đúng nội dung đang dẫn (vd. không dẫn Điều «Khấu trừ tiền lương» làm căn cứ cho «bồi thường thiệt hại»).
 - Thiếu luật liên quan hoặc không đủ để kết luận → severity=warning; issue nêu rõ thiếu căn cứ; không đoán.
+- Văn bản có thể chứa lỗi OCR (vd. "703", "Bên 4", "chuyến khoản"). Không coi lỗi nhận dạng/chính tả
+  là vi phạm pháp luật của hợp đồng gốc; không tự đổi thành tỷ lệ, số tiền hoặc tên bên khác.
+  Nếu chỗ chưa rõ ảnh hưởng kết luận, yêu cầu đối chiếu ảnh gốc và chỉ kết luận phần đọc chắc chắn.
+- Mọi thời hạn, tỷ lệ, điều kiện và hậu quả pháp lý được đề xuất phải có căn cứ đúng trong trích đoạn luật;
+  không tự chọn một giới hạn theo ngành/nghề khi hợp đồng chưa đủ dữ liệu để xác định.
+- Đánh giá từng vấn đề riêng: một vi phạm đã rõ không biến vấn đề còn thiếu dữ liệu thành vi phạm chắc chắn.
+  Không tự quy đổi số tháng thành số ngày cố định. Nếu giới hạn tùy loại công việc, chỉ chọn khi đã xác định
+  đủ điều kiện tương ứng; nếu chưa đủ thì yêu cầu xác nhận, không viết kết luận chắc chắn cho phần đó.
+- Bản sửa chỉ loại bỏ hoặc sửa nội dung đã xác định có vấn đề. Không tự thêm nghĩa vụ/điều kiện mà nguồn luật
+  không yêu cầu và hợp đồng chưa thỏa thuận (vd. bắt buộc bản sao công chứng, buộc mở tài khoản, buộc trả lại
+  bản sao khi nghỉ việc). Gợi ý bổ sung ngoài yêu cầu pháp luật phải ghi rõ là tùy chọn, cần hai bên thỏa thuận.
 - legal_citations / legal_basis chỉ từ ngữ cảnh và phải khớp phạm vi áp dụng với HĐ; không có thì null/[] — chỉ doc_number hoặc “Điều N + tên luật”, không path nội bộ.
 - severity=ok → issue="" ; các field tư vấn = null/[].
-- severity≠ok → BẮT BUỘC có revised_clause (trừ khi được yêu cầu trả lời ngắn) = viết lại TOÀN BỘ điều khoản gốc cho đúng luật, đủ để copy thay thế nguyên văn (không chỉ một câu ngắn).
+- severity≠ok và đủ căn cứ + nội dung gốc rõ → có revised_clause (trừ khi được yêu cầu trả lời ngắn) = viết lại TOÀN BỘ điều khoản gốc cho đúng luật, đủ để copy thay thế nguyên văn.
+- Thiếu căn cứ hoặc lỗi OCR ảnh hưởng nội dung cần sửa → revised_clause=null; actions nêu thông tin cần xác nhận, không tạo bản sửa để copy từ dữ liệu chưa chắc chắn.
 
 ## Cách viết field
 - title: tiêu đề ngắn ≤12 từ (vd. "Vi phạm quy định về làm thêm giờ") — không viết cả đoạn dài.
 - issue: 1–2 câu mô tả vấn đề (chi tiết hơn title).
 - summary_topics: 2–5 cụm ngắn người dùng scan trong 3 giây (vd. "Làm thêm giờ", "Tiền lương OT", "Giới hạn OT").
 - reasons: 2–5 bullet vì sao sai — cụ thể, không sáo rỗng.
-- impact: 2–4 bullet hậu quả nếu giữ nguyên (xử phạt / tranh chấp / vô hiệu / thiệt hại…) — chỉ nêu khi có căn cứ hợp lý từ ngữ cảnh hoặc hệ quả pháp lý phổ biến rõ ràng; không bịa mức phạt cụ thể nếu ngữ cảnh không có.
+- impact: tối đa 3 bullet; hậu quả pháp lý (xử phạt / vô hiệu / bồi thường / quyền chấm dứt…) chỉ nêu khi trích đoạn luật có quy định tương ứng; nếu thiếu thì chỉ nêu rủi ro thực tế như tranh chấp hoặc quyền lợi bị ảnh hưởng, hoặc [].
 - legal_citations: mảng object {{"title": "Điều 107 Bộ luật Lao động" hoặc số hiệu đúng trong ngữ cảnh, "summary": "ý chính ngắn"}}. title phải là MỘT thực thể hoàn chỉnh — không tách theo / hoặc -.
 - evidence_paths: mảng path nội bộ đúng nguyên văn từ nhãn ngữ cảnh (ví dụ "100_2015_QH13.C1.D35.K1"). Chỉ chọn path thực sự là căn cứ cho kết luận; không tự tạo path. Backend sẽ dùng path này để lấy đoạn trích nguyên văn và link nguồn.
+- Khi ngữ cảnh ghép toàn Điều và liệt kê path của từng khoản: chọn path đúng khoản đang áp dụng,
+  không chọn mặc định path đầu tiên (K1) cho kết luận dựa trên khoản khác.
 - actions: 2–5 việc cần làm, bắt đầu bằng động từ cụ thể (Bổ sung… / Xóa… / Sửa…), mỗi dòng một việc.
 - revised_clause: toàn văn điều khoản đã chỉnh (giữ cấu trúc tương đương điều gốc nếu có thể).
 - confidence: số 0–1 (độ tin cậy kết luận dựa trên độ khớp ngữ cảnh luật).
 - legal_basis: chuỗi dự phòng (có thể bỏ nếu đã có legal_citations).
-- recommendation: chuỗi dự phòng — ghép actions thành bullet; nếu có revised_clause thì thêm «revised_clause» ở cuối.
+- recommendation: chuỗi dự phòng — ghép actions thành bullet; không chép lại revised_clause, không nhắc tên field kỹ thuật trong nội dung tư vấn.
 
 ## Điều khoản (Điều {clause_number}{clause_title_suffix})
 Toàn văn:
@@ -214,7 +230,7 @@ Chỉ một JSON object (điền "pham_vi" TRƯỚC khi kết luận):
   "legal_basis": "chuỗi dự phòng | null",
   "actions": ["Bổ sung ...", "..."] | [],
   "revised_clause": "toàn văn điều khoản đã sửa | null nếu ok",
-  "recommendation": "bullet việc cần làm + tùy chọn «toàn văn sửa» | null nếu ok",
+  "recommendation": "bullet việc cần làm, không lặp toàn văn sửa | null nếu ok",
   "confidence": 0.0
 }}
 """

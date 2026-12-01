@@ -388,6 +388,8 @@ def evaluate_clause(
         referenced_clauses=fence(_referenced_clauses(clause_text, clause.clause_number, contract_id) or "(không có)"),
         legal_context=legal_context,
     )
+    if job_context:
+        prompt += "\n\n## Bối cảnh công việc từ CHÍNH hợp đồng (chỉ dùng thông tin nêu rõ)\n" + fence(job_context[:2000])
     # With the governing BLLĐ Điều in context, "no basis found" is reliable enough to split violations from
     # missing-content advice; without it the split would also demote real violations whose law was not retrieved.
     finding_types = get_settings().judge_finding_types or any(

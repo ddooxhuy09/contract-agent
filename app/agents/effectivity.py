@@ -102,6 +102,9 @@ def evaluate_document_effectivity(
             detail=f"{doc}: hết hiệu lực toàn bộ ({cached}) — không dùng làm căn cứ tại {as_of_s}.",
             status_flag=sf,
         )
+    if sf == 3 and eff_from and eff_from <= as_of_d:
+        # Stale flag: the start date has arrived but nothing refreshed the status yet.
+        sf, cached = 1, _STATUS_LABEL[1]
     if sf == 3 or (eff_from and eff_from > as_of_d):
         return Effectivity(
             ok_to_cite=False,
@@ -219,10 +222,10 @@ def _law_change_note(then: date, now: date) -> str | None:
             f"Bộ luật Lao động {a['doc_num']} giữ nguyên trạng thái giữa {then.isoformat()} và {now.isoformat()} "
             "trong kho pháp điển. Nội dung điều khoản được trích là bản còn hiệu lực hiện tại."
         )
+    # No status labels here: status_flag describes today, not the state on ``then``.
     return (
-        f"Văn bản đối chiếu đã thay đổi: tại {then.isoformat()} là {a['doc_num']} "
-        f"({_STATUS_LABEL.get(a['status_flag'], '?')}), tại {now.isoformat()} là {b['doc_num']} "
-        f"({_STATUS_LABEL.get(b['status_flag'], '?')}) — cần rà soát lại các điều khoản trích dẫn."
+        f"Văn bản đối chiếu đã thay đổi: tại {then.isoformat()} là {a['doc_num']}, "
+        f"tại {now.isoformat()} là {b['doc_num']} — cần rà soát lại các điều khoản trích dẫn."
     )
 
 

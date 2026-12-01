@@ -329,6 +329,13 @@ def ground_citations(
         path = str(meta.get("path") or "").strip()
         if path:
             by_path[path] = (meta, content)
+        if meta.get("role") == "topic_anchor":
+            # A topic anchor merges an entire article. Preserve its real per-khoản
+            # chunks so requesting K2 does not silently resolve to the first chunk K1.
+            for source_text, source_path in meta.get("evidence_chunks") or []:
+                source_path = str(source_path).strip()
+                if source_path:
+                    by_path[source_path] = ({**meta, "path": source_path}, str(source_text))
 
     requested = [str(p).strip() for p in (evidence_paths or []) if str(p).strip()]
     selected: list[tuple[dict, str, LegalCitation | None]] = []
@@ -478,7 +485,9 @@ def citation_issues(c: LegalCitation) -> list[str]:
     if len(re.findall(r"(?:^|\n)\s*#*\s*Điều\s+\d+\s*\.", quote)) > 1:
         issues.append("quote ghép nhiều Điều hoặc lặp tiêu đề")
     k = re.search(r"\d+", loc["clause"] or "")
-    if k and quote and not re.search(rf"(?:^|\n)\s*{k.group(0)}\.\s", quote):
+    # Grounded quotes are whitespace-normalised by _clean_quote, so a khoản
+    # marker can follow the article heading on the same line.
+    if k and quote and not re.search(rf"(?<!\S){k.group(0)}\.\s", quote):
         issues.append(f"quote không chứa nội dung khoản {k.group(0)}")
     if len(quote) > _MAX_QUOTE_CHARS + 20:
         issues.append("quote quá dài")
@@ -495,4 +504,7 @@ def evidence_confidence(citations: list[LegalCitation] | None, ceiling: float) -
         if issues:
             cap -= 0.1
             notes += [f"{c.article or c.title}: {i}" for i in issues]
+    if not any(c.evidence_path and c.quote and not citation_issues(c) for c in citations):
+        cap = min(cap, 0.45)
+        notes.append("Không có căn cứ pháp lý đã xác minh trong kho.")
     return max(0.3, min(cap, ceiling)), notes

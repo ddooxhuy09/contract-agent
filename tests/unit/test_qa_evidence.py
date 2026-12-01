@@ -49,6 +49,7 @@ def test_exact_statute_evidence_uses_repository_and_actual_paths(monkeypatch):
     assert result[0].metadata["path"] == "law.C3.D17.K1"
     assert result[0].metadata["role"] == "topic_anchor"
     assert result[0].metadata["evidence_paths"] == ["law.C3.D17.K1"]
+    assert result[0].metadata["evidence_chunks"] == [("Điều 17. Hành vi bị cấm\n1. Giữ bản chính.", "law.C3.D17.K1")]
     assert lookups == [("law", r"\.D17(\.|$)", 64)]
 
 

@@ -111,3 +111,19 @@ def test_check_upcoming_changes_survives_db_failure(monkeypatch):
     [risk] = check_upcoming_changes([{**LAW, "eff_to": "2027-02-01"}], TODAY)
     assert risk.reasons[0].startswith("[Trong vòng 6 tháng]")
     assert effectivity.check_upcoming_changes([], TODAY) == []
+
+
+def test_stale_not_yet_effective_flag_follows_the_date():
+    stale = {**LAW, "status_flag": 3, "eff_flag": "Chưa có hiệu lực", "eff_from": "2026-12-01"}
+    eff = effectivity.evaluate_document_effectivity(stale, TODAY)
+    assert eff.ok_to_cite and "Chưa có hiệu lực" not in eff.detail
+    assert not effectivity.evaluate_document_effectivity(stale, date(2026, 11, 30)).ok_to_cite
+    assert not effectivity.evaluate_document_effectivity({**stale, "eff_from": None}, TODAY).ok_to_cite
+
+
+def test_fixed_rules_never_quote_another_labor_code(monkeypatch):
+    from app.agents import labor_code_resolver as resolver
+
+    for doc_num, expected in (("10/2012/QH13", None), (resolver.RULES_CODE, {"doc_num": resolver.RULES_CODE})):
+        monkeypatch.setattr(resolver, "resolve_labor_code_document", lambda as_of, n=doc_num: {"doc_num": n})
+        assert resolver.resolve_rules_code_document("2020-06-01") == expected

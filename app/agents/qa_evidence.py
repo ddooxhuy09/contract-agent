@@ -61,12 +61,13 @@ def _exact_documents(repo, law, articles):
             result.append(Document(page_content=content, metadata={
                 **law, "doc_number": law["doc_num"], "path": chunks[0][1],
                 "article": article, "role": "topic_anchor", "evidence_paths": [x[1] for x in chunks],
+                "evidence_chunks": [(text, path) for text, path in chunks],
             }))
     return result
 
 
 def augment_legal_evidence(docs: list[Document], focus: str, as_of_date: str | None, *, contract_context: str = "",
-                           articles: tuple[int, ...] | None = None, limit: int = 5) -> list[Document]:
+                           articles: tuple[int, ...] | None = None, limit: int | None = 5) -> list[Document]:
     """``articles`` overrides the topic lookup of ``focus`` (a whole-contract review passes every Điều's topics)."""
     if not re.search(r"lao\s*động|\bNLĐ\b|\bNSDLĐ\b|\bHĐLĐ\b|BHXH|BHYT", f"{focus}\n{contract_context}", re.I):
         return docs

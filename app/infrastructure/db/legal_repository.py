@@ -193,7 +193,12 @@ class PgLegalDocumentRepository:
                         OR title ILIKE %s
                         OR doc_num IN ('45/2019/QH14', '10/2012/QH13')
                       )
-                      AND status_flag = ANY(%s)
+                      -- status_flag is today's state: a known eff_to / eff_from decides for as_of
+                      AND (
+                        status_flag = ANY(%s)
+                        OR eff_to > %s
+                        OR (status_flag = 3 AND eff_from <= %s)
+                      )
                       AND (eff_from IS NULL OR eff_from <= %s)
                       AND (eff_to IS NULL OR eff_to > %s)
                     ORDER BY
@@ -209,6 +214,8 @@ class PgLegalDocumentRepository:
                         "Bộ luật Lao động%",
                         "Bộ Luật lao động%",
                         statuses,
+                        as_of,
+                        as_of,
                         as_of,
                         as_of,
                     ),
@@ -485,6 +492,7 @@ def _empty_expansion() -> dict:
         "related_docs": [],
         "repealed_by_docs": [],
     }
+
 
 def _cited_paths(cur, seeds: list[str], limit: int) -> list[str]:
     """Chunks a seed cites in its own document (legal_path_relations dan_chieu).

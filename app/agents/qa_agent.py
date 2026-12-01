@@ -151,8 +151,6 @@ _WHOLE_CONTRACT = re.compile(
     r"|rà\s*soát\s*(?:toàn\s*bộ\s*|cả\s*)?hợp\s*đồng",
     re.I,
 )
-_WHOLE_LAW_ARTICLES = 14
-_WHOLE_LAW_CHARS = 1200
 _PROHIBITION_HEADING = re.compile(r"không\s*được|nghiêm\s*cấm|bị\s*cấm", re.I)
 
 
@@ -178,12 +176,11 @@ def _all_contract_docs(contract_id: str) -> list[Document]:
 
 
 def _whole_contract_articles(contract_docs: list[Document]) -> tuple[int, ...]:
-    """Topic articles of every Điều, round-robin by rank (every main article, then every second one, …),
-    so each Điều keeps its most relevant law under the cap."""
+    """All topic articles, with each contract clause's main article first."""
     per_clause = [topic_articles(d.page_content) for d in contract_docs]
     depth = max((len(a) for a in per_clause), default=0)
     ordered = [a[i] for i in range(depth) for a in per_clause if i < len(a)]
-    return tuple(dict.fromkeys(ordered))[:_WHOLE_LAW_ARTICLES]
+    return tuple(dict.fromkeys(ordered))
 
 
 async def _retrieve_node(state: QAState) -> dict:
@@ -191,8 +188,14 @@ async def _retrieve_node(state: QAState) -> dict:
     history = state["messages"][:-1]
     # Follow-ups like "đúng luật không?" must carry topics (mang thai + chấm dứt),
     # not the prior AI conclusion about "nghỉ thai sản" — that poisoned BHXH retrieval.
-    whole = asks_whole_contract(question) and bool(all_docs := _all_contract_docs(state["contract_id"]))
-    contract_docs = all_docs if whole else _retrieve_contract_docs(question, state["contract_id"])
+    whole = asks_whole_contract(state["messages"][-1].content)
+    contract_docs = _all_contract_docs(state["contract_id"]) if whole else _retrieve_contract_docs(question, state["contract_id"])
+    if whole and not contract_docs:
+        return {
+            "_has_context": False, "_max_score": None, "_whole_contract": True,
+            "_contract_context": "", "_legal_context": "", "_legal_evidence": [],
+            "_valid_clause_numbers": [], "_long_term_memory": await load_qa_memory(state["contract_id"]),
+        }
     refs = set(contract_clause_references(question))
     legal_query = ground_qa_retrieval_query(
         question, history,
@@ -210,9 +213,9 @@ async def _retrieve_node(state: QAState) -> dict:
         legal_docs = augment_legal_evidence(
             legal_docs, question, state.get("as_of_date"),
             contract_context="\n".join(d.page_content for d in contract_docs),
-            articles=_whole_contract_articles(contract_docs), limit=_WHOLE_LAW_ARTICLES,
+            articles=_whole_contract_articles(contract_docs), limit=None,
         )
-        legal_docs = [Document(page_content=_mark_prohibitions(d.page_content[:_WHOLE_LAW_CHARS]), metadata=d.metadata)
+        legal_docs = [Document(page_content=_mark_prohibitions(d.page_content), metadata=d.metadata)
                       for d in legal_docs]
     else:
         legal_docs = augment_legal_evidence(
@@ -221,14 +224,19 @@ async def _retrieve_node(state: QAState) -> dict:
         )
     memory = await load_qa_memory(state["contract_id"])
 
-    contract_ctx = _format_contract_context(contract_docs)[:16000 if whole else 8000]
-    legal_ctx = _format_legal_context(legal_docs)[:16000 if whole else 6000]
+    contract_ctx = _format_contract_context(contract_docs)
+    legal_ctx = _format_legal_context(legal_docs)
+    if not whole:
+        contract_ctx = contract_ctx[:8000]
+        legal_ctx = legal_ctx[:6000]
     # Deterministic BLLĐ blurbs when contract/Q match known illegal labor patterns
     # (pregnancy fire, keep CCCD, …) so wrong vector seeds can't blank the answer.
     has_anchors = any(d.metadata.get("role") == "topic_anchor" for d in legal_docs)
     blurbs = [] if has_anchors else matching_law_blurbs(f"{question}\n{legal_query}\n{contract_ctx}")
     if blurbs:
-        legal_ctx = ("\n\n".join(blurbs) + "\n\n" + legal_ctx).strip()[:6000]
+        legal_ctx = ("\n\n".join(blurbs) + "\n\n" + legal_ctx).strip()
+        if not whole:
+            legal_ctx = legal_ctx[:6000]
     # Outside the character caps above, so the scope list never pushes law text out.
     legal_ctx = scope_header(legal_docs) + legal_ctx
 

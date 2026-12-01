@@ -332,6 +332,10 @@ class LegalGraphRag:
                 header += f" [{issue_date[:4]}]"
             if note:
                 header += f" ({note})"
+            if c.metadata.get("role") == "topic_anchor":
+                paths = c.metadata.get("evidence_paths") or []
+                if len(paths) > 1:
+                    header += "\nCác path nguồn của từng khoản trong Điều này: " + ", ".join(paths)
             sections[role].append(f"{header}\n{c.content}")
 
         blocks = []
@@ -395,7 +399,7 @@ class LegalGraphRag:
         # Hard expire: status=2 OR eff_to already passed (even if VBPL cache says còn HL)
         if sf == 2 or (to_d and to_d <= ref):
             priority = 99
-        elif sf == 3 or (from_d and from_d > ref):
+        elif (from_d and from_d > ref) or (sf == 3 and not from_d):
             priority = 50  # chưa có hiệu lực
         else:
             priority = 0  # 0/? 1 còn 4/5 một phần

@@ -10,7 +10,7 @@ import re
 import unicodedata
 from dataclasses import dataclass
 
-from app.agents.labor_code_resolver import resolve_labor_code_document
+from app.agents.labor_code_resolver import resolve_rules_code_document
 from app.schemas.contract import ContractAnalysis, LegalCitation, RiskItem
 
 
@@ -323,7 +323,7 @@ def check_labor_completeness(
         return []
     not_applicable = [a for a in assessments if a.status == KHONG_AP_DUNG]
 
-    labor = resolve_labor_code_document(as_of_date)
+    labor = resolve_rules_code_document(as_of_date)
     doc_num = (labor or {}).get("doc_num") or "45/2019/QH14"
     doc_title = (labor or {}).get("title") or "Bộ luật Lao động"
 

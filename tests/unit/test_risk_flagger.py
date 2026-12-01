@@ -137,6 +137,13 @@ def test_prompt_carries_clause_title(env):
     assert "Điều 3 - Chấm dứt" in env.prompts[0]
 
 
+def test_job_context_reaches_judge_as_fenced_contract_data(env):
+    env.llm_outputs.append(_llm())
+    context = "Bên B làm nhân viên kinh doanh tại trụ sở Bên A."
+    rf.evaluate_clause(CLAUSE, contract_id="c1", job_context=context)
+    assert f"<du_lieu_nguoi_dung>\n{context}\n</du_lieu_nguoi_dung>" in env.prompts[0]
+
+
 def test_unparsable_once_then_ok_retries(env):
     env.llm_outputs.extend(["không phải json", _llm()])
     risk = rf.evaluate_clause(CLAUSE, contract_id="c1")

@@ -6,6 +6,7 @@ from pydantic import ValidationError
 
 from app.schemas.contract import ContractAnalysis, Party, Clause
 from app.core.logging import logger
+from app.core.dates import parse_vn_date
 from app.core.masking import mask_for_log
 from app.core.prompt_guard import fence
 from app.core.prompts import EXTRACTION_PROMPT
@@ -71,7 +72,7 @@ _COMPANY_NAME_RE = re.compile(
 )
 
 _EMPLOYEE_TABLE_RE = re.compile(
-    r"(?:Họ\s+và\s+tên|HỌ\s+TÊN|Họ\s+tên)\s*\|?\s*[:\t]+\s*(.+?)(?:\t|\||\n|Giới\s+tính|Sinh\s+ngày)",
+    r"(?:Họ\s+và\s+tên|HỌ\s+TÊN|Họ\s+tên)\s*\|?\s*[:\t]+\s*(.+?)(?:\t|\||\n|Ngày\s+sinh|Giới\s+tính|Sinh\s+ngày|$)",
     re.IGNORECASE,
 )
 
@@ -81,7 +82,7 @@ _CMND_RE = re.compile(
 )
 
 _ADDRESS_RE = re.compile(
-    r"(?:Địa\s+chỉ|Đia\s+chỉ)\s*[:\|\t]+\s*(.+?)(?:\t|\||\n|Điện\s+thoại|$)",
+    r"(?:Địa\s+chỉ(?:\s+(?:thường\s+trú|tạm\s+trú|cư\s+trú|liên\s+hệ))?|Đia\s+chỉ|Nơi\s+cư\s+trú|Thường\s+trú)\s*[:\|\t]+\s*(.+?)(?:\t|\||\n|Điện\s+thoại|$)",
     re.IGNORECASE,
 )
 
@@ -104,7 +105,8 @@ def _extract_party_a(text: str, match, parties: list[Party]):
 
     role = (match.group("role") or "Người sử dụng lao động").strip()
     start = match.end()
-    end = start + 2000
+    next_party = _PARTY_B_RE.search(text, start)
+    end = next_party.start() if next_party else start + 2000
     block = text[start:end]
 
     name = None
@@ -141,21 +143,26 @@ def _extract_party_b(text: str, match, parties: list[Party]):
     address = None
     id_number = None
 
-    tail_start = max(0, len(text) * 3 // 4)
-    tail = text[tail_start:]
+    # Never borrow the employer's address or representative's ID for the employee.
+    block = text[match.end():] if match else text
+    if not match:
+        employee = _EMPLOYEE_TABLE_RE.search(block)
+        if employee:
+            block = block[employee.start():]
+    heading = re.search(r"(?im)^\s*Điều\s+\d+[.:]", block)
+    if heading:
+        block = block[:heading.start()]
 
-    m = _EMPLOYEE_TABLE_RE.search(text)
+    m = _EMPLOYEE_TABLE_RE.search(block)
     if m:
         name = m.group(1).strip()
         name = re.sub(r"\s*\|.*$", "", name).strip()
 
-    m = _CMND_RE.search(text)
+    m = _CMND_RE.search(block)
     if m:
         id_number = m.group(1).strip()  # personal ID — never the tax_id field
 
-    m = _ADDRESS_RE.search(tail)
-    if not m:
-        m = _ADDRESS_RE.search(text)
+    m = _ADDRESS_RE.search(block)
     if m:
         address = m.group(1).strip()
         address = re.sub(r"\s*\|.*$", "", address).strip()
@@ -169,7 +176,7 @@ def _extract_party_b(text: str, match, parties: list[Party]):
 #  Nhóm 2: Hiệu lực & Thực thi
 # ============================================================
 
-_DATE_VI = r"\d{1,2}\s*(?:/|\.|\-|tháng)\s*\d{1,2}\s*(?:/|\.|\-|năm|$)\s*\d{2,4}"
+_DATE_VI = r"(?<!\d)\d{1,2}\s*(?:/|\.|\-|tháng)\s*\d{1,2}\s*(?:/|\.|\-|năm)\s*(?:\d{4}|\d{2})(?!\d)"
 
 _EXECUTION_PATTERNS = [
     r"(?:Hôm\s+nay|hôm\s+nay),?\s*ngày\s+(" + _DATE_VI + ")",
@@ -205,9 +212,12 @@ def _extract_dates(text: str) -> dict:
             end_date = m.group(1).strip()
 
     return {
-        "execution_date": _find_first_match(text, _EXECUTION_PATTERNS),
-        "start_date": start_date,
-        "end_date": end_date,
+        field: value if parse_vn_date(value) else None
+        for field, value in {
+            "execution_date": _find_first_match(text, _EXECUTION_PATTERNS),
+            "start_date": start_date,
+            "end_date": end_date,
+        }.items()
     }
 
 
@@ -423,6 +433,16 @@ _FIELD_MAX_CHARS = 500
 
 
 def _clean_llm_field(field: str, value, text: str):
+    if field in ("execution_date", "start_date", "end_date"):
+        if not isinstance(value, str) or not (parsed := parse_vn_date(value)):
+            return None
+        # A damaged OCR year must not be completed by the model and used to select law.
+        source_dates = {
+            parse_vn_date(match.group())
+            for pattern in (_DATE_VI, r"(?<!\d)\d{4}-\d{2}-\d{2}(?!\d)")
+            for match in re.finditer(pattern, text, re.I)
+        }
+        return value if parsed in source_dates else None
     if not isinstance(value, str) or field not in _FIELD_TOPIC:
         return value
     topic, reject = _FIELD_TOPIC[field]

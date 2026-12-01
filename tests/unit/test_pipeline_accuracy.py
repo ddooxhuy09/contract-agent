@@ -89,7 +89,7 @@ def test_checklist_table_and_risk_item_carry_the_statuses():
     table = {r["key"]: r for r in required_content_table(assess_mandatory_fields(TEXT))}
     assert table["wage"]["trang_thai"] == CHUA_DAY_DU and table["wage"]["can_cu"] == "Điều 21 khoản 1 điểm đ"
     assert table["ppe"]["trang_thai"] == KHONG_AP_DUNG and table["ppe"]["ghi_chu"]
-    with patch("app.agents.labor_completeness.resolve_labor_code_document", return_value=None):
+    with patch("app.agents.labor_completeness.resolve_rules_code_document", return_value=None):
         item = check_labor_completeness(TEXT, ContractAnalysis(contract_id="x", contract_type="Hợp đồng lao động"))[0]
     joined = " ".join(item.reasons)
     assert "[Chưa đầy đủ] Mức lương" in joined and "Giới tính" in joined and "Địa điểm làm việc cụ thể" in joined
@@ -292,7 +292,10 @@ def test_evidence_confidence_caps_and_explains():
     assert evidence_confidence([ok], 0.9) == (0.9, [])
     assert evidence_confidence([], 0.9)[0] == 0.45
     conf, notes = evidence_confidence([ok.model_copy(update={"clause": "Khoản 2"}), LegalCitation(title="u")], 0.9)
-    assert conf == pytest.approx(0.7) and len(notes) == 2
+    # Neither citation is verified: a mismatched provision plus an ungrounded title
+    # must not retain a high score just because the model supplied citations.
+    assert conf == pytest.approx(0.45) and len(notes) == 3
+    assert "Không có căn cứ pháp lý đã xác minh trong kho." in notes
 
 
 # ---- report shows the basis, the scope of coverage and the checklist ---------------------------------
