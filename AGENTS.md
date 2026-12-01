@@ -1,6 +1,12 @@
 # AGENTS.md — contract-agent (ContractLens)
 
 Quy tắc cốt lõi cho coding agent.
+
+## Cách làm mặc định — Ponytail
+- Áp dụng skill `ponytail` mức `full` cho toàn bộ dự án: viết, sửa, refactor, review code và chọn dependency. Đọc `SKILL.md` của skill trước khi làm; chỉ đổi mức hoặc tắt khi người dùng yêu cầu.
+- Chọn thay đổi nhỏ nhất giải quyết trọn yêu cầu; tái dùng code có sẵn, không thêm abstraction, cấu hình hoặc tính năng dự phòng chưa cần.
+- Hoàn tất các caller/test/fixture bị ảnh hưởng; giữ validation, xử lý lỗi, bảo mật và accessibility. Kiểm tra đúng phạm vi thay đổi và nói rõ phần chưa kiểm tra, giới hạn còn lại.
+
 ## Kiến trúc trong 6 dòng
 - Backend FastAPI (`app/`), frontend React/Vite (`frontend/`), Postgres+pgvector qua `docker-compose.yml`.
 - Phân lớp: `api` → `application/use_cases` → `domain/ports` ← `infrastructure` (adapter). `AppContainer` (`app/infrastructure/container.py`) nối port với adapter.
@@ -30,7 +36,7 @@ python -m pytest tests -q --ignore=tests/integration   # unit + evaluation fixtu
 python -m pytest tests/integration -q                  # cần Postgres đang chạy
 cd frontend && npm run lint && npm run build
 ```
-- Baseline hiện tại: 188 passed, 1 skipped, 0 failed (không cần DB). Test luồng đồ thị dùng fixture `stub_deterministic_checks` (`tests/unit/conftest.py`); fake `evaluate_clause`/`retrieve_legal` phải khớp chữ ký thật (nhận `job_context`, `skip_topics`, `title`...).
+- Kiểm chứng WIP ngày 29/11/2026: 473 passed, 1 skipped, 0 failed (không cần DB, `--ignore=tests/integration`). Test luồng đồ thị dùng fixture `stub_deterministic_checks` (`tests/unit/conftest.py`); fake `evaluate_clause`/`retrieve_legal` phải khớp chữ ký thật (nhận `job_context`, `skip_topics`, `title`...).
 - Không có CI (dự án chạy local). Trước khi commit chạy: `python -m ruff check app scripts evaluation --select F`, `pytest --ignore=tests/integration`, và `npm run lint` + `npm run build` trong `frontend/`.
 - Đổi hành vi agent/retrieval phải có hoặc cập nhật test trong `tests/unit/`.
 

@@ -126,6 +126,10 @@ Ngữ cảnh luật (rút gọn): `[45/2019/QH14 | C3.D35.K1]` quy định thờ
 
 ## Vận hành
 
+- Khi đánh giá từng Điều, bối cảnh công việc được đưa vào prompt dưới thẻ dữ liệu hợp đồng để model không tự chọn nhóm thử việc. Prompt phân biệt vấn đề đã rõ với phần còn thiếu điều kiện, không tự thêm nghĩa vụ như công chứng bản sao hoặc hậu quả pháp lý chưa có trong trích đoạn. Các anchor ghép toàn Điều hiển thị path thật của từng khoản; backend ground theo chunk nguồn tương ứng và kiểm tra cả quote đã chuẩn hóa khoảng trắng.
+
+- Đầu vào OCR có thể sai chữ/số. Extraction giữ nguyên nguồn và trả null cho ngày hỏng; backend loại năm chỉ có 3 chữ số và ngày LLM không có trong nguồn. Clause Risk không coi lỗi nhận dạng là vi phạm, không đoán tỷ lệ/tên bên và không bắt buộc bản sửa toàn văn khi nội dung hoặc căn cứ chưa rõ. Đây là ràng buộc prompt, không bảo đảm model luôn tuân thủ; backend hạ confidence xuống tối đa 0.45 nếu không có trích đoạn luật nhất quán kèm vị trí đã xác minh. Cần kiểm tra lại đầu ra LLM trên dữ liệu thực khi đổi prompt/model.
+
 - Sửa văn phong / grounding → chỉ sửa `GLOBAL_*` trong `prompts.py`.  
 - Sửa schema JSON task → sửa `_…_TASK` tương ứng; cập nhật parser nếu đổi tên field.  
 - Sau khi đổi: `docker compose restart api` (bind-mount `app/`).

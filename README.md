@@ -8,6 +8,8 @@ Bản tích hợp ngày 28/11/2026: xem [ghi chú bàn giao cho team](docs/MAIN_
 
 ## Giới hạn
 
+- WIP local: QA rà toàn hợp đồng gửi đủ các Điều và căn cứ theo chủ đề đã truy xuất, không tự cắt phần cuối theo các ngưỡng 16.000/1.200 ký tự hay 14 Điều luật. Nếu không lấy được toàn bộ các Điều, hệ thống không thay bằng top-k để kết luận. Ngữ cảnh dài vẫn chịu giới hạn của nhà cung cấp LLM và có thể báo không trả lời được; chi phí/độ chính xác sau thay đổi này chưa được đo trên bộ hợp đồng mới. Lượt LLM kiểm chứng bản nháp đã được bỏ trước đó, nên các điểm QA lịch sử không mô tả mã WIP hiện tại.
+
 - Đã chạy full 369 câu QA và 117 hợp đồng (18/11/2026): test QA correctness 76,4%, đúng đủ 68,8%; F1 tại 93 Điều test có nhãn sau toàn workflow là 71,2%, với báo nhầm cao. Xem [báo cáo full và nguyên nhân lỗi](docs/bo_test_hoi_dong/KET_QUA_FULL_QA_WORKFLOW.md). Kết quả tự động trên dữ liệu tổng hợp, không phải xác nhận pháp lý. [Báo cáo v1](docs/bo_test_hoi_dong/KET_QUA_BO_TEST_V1.md) là mốc lịch sử theo cách chấm cũ; F1 0,86 ở đó đo trên Điều đã chỉ sẵn. Chưa có gold đầy đủ mọi rủi ro để công bố F1 toàn hợp đồng.
 - Điều khoản mà mô hình không đánh giá được (lỗi, hết quota, JSON hỏng) được báo là "chưa kiểm" trong `analysis.coverage`, không phải "ổn".
 - Một nhà cung cấp LLM mỗi lần chạy, chọn bằng `LLM_PROVIDER`: mặc định `groq` (model `openai/gpt-oss-120b`, cấu hình đã dùng để đánh giá), tuỳ chọn `gemini`. Tham số `provider` của API chỉ có một giá trị.
@@ -18,7 +20,13 @@ Bản tích hợp ngày 28/11/2026: xem [ghi chú bàn giao cho team](docs/MAIN_
 
 ## Chạy bằng Docker
 
+WIP local có màn hình **Đồ thị pháp luật** sau đăng nhập: tìm văn bản, xem quan hệ và toàn văn; thẻ trích dẫn trong báo cáo mở văn bản tương ứng trên đồ thị. Bốn API chỉ đọc dưới `/api/v1/legal-graph` đi qua `BrowseLegalGraph` và port `LegalGraphRepository`, nối tại `AppContainer`; không đổi schema DB. Xem [luồng API](docs/diagrams/api-request-lifecycle.md).
+
 OCR ảnh chạy local bằng Tesseract với bộ tiếng Việt (`vie`), không gửi ảnh tới LLM. Sau khi cập nhật từ bản OCR Gemini, cần rebuild API bằng `docker compose up -d --build --no-deps api` để cài `pytesseract`, `tesseract-ocr` và `tesseract-ocr-vie`. Chạy Python trực tiếp trên máy cần cài Tesseract cùng dữ liệu `vie` và đưa executable vào PATH.
+
+OCR xoay theo EXIF, ghép nền trắng cho ảnh trong suốt và giữ thứ tự dòng. Khi lượt đọc đầu có từ độ tin cậy thấp, hệ thống thử thêm ảnh nhị phân và chỉ chọn nếu điểm OCR cao hơn, số từ và độ dài còn ít nhất 90% lượt đầu; không sửa đoán số tiền, tỷ lệ hay tên bên. Điểm OCR chỉ dùng chọn lượt đọc, không phải tỷ lệ chính xác. Ảnh quá nhỏ vẫn có thể sai chữ/số: nên tải PDF có lớp chữ, DOCX hoặc ảnh rõ hơn. Ngày bị cắt dở không được dùng để chọn hiệu lực luật; ngày do LLM bổ sung phải xuất hiện trong nguồn. Sau khi cập nhật code cần restart API và tải lại ảnh để OCR lại; báo cáo đã lưu không tự thay đổi.
+
+Khi cập nhật `.env`: dùng `GROQ_API_KEY` (không khai báo đồng thời alias cũ `GROG_KEY`); bỏ `NEO4J_URI`, `NEO4J_USER`, `NEO4J_PASSWORD`, `NEO4J_BOLT_PORT`, `MAX_CHUNK_SIZE` và `CHUNK_OVERLAP`. Chunking hiện dùng `EMBEDDING_MAX_SEQ_LENGTH`. `DATABASE_URL` cho công cụ chạy trên máy phải khớp `POSTGRES_PORT` và `POSTGRES_*`; trong container API, Compose tự dùng host `postgres` với cổng nội bộ 5432. Giữ `LANGCHAIN_TRACING_V2=false` với hợp đồng thật.
 
 Cần [Docker Desktop](https://www.docker.com/products/docker-desktop/). Không cần cài Python/Node trên máy.
 

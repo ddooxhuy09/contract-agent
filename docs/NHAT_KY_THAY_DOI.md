@@ -1,6 +1,15 @@
 # Nhật ký thay đổi theo kế hoạch 1 tuần
 
+## 2026-11-29: hoàn thiện WIP local
+
+- Áp dụng Ponytail mức full mặc định trong `AGENTS.md`. QA rà toàn hợp đồng không còn cắt ngữ cảnh 16.000 ký tự, Điều luật 1.200 ký tự hoặc 14 Điều luật; giữ định tuyến từ câu hỏi gốc sau rewrite, không thay toàn hợp đồng bằng top-k khi thiếu các Điều. Thêm test cho Điều cuối hợp đồng dài và ngoại lệ cuối Điều luật; không đổi node/cạnh, retry, checkpointer hay SSE.
+- Bốn API đồ thị giữ đường dẫn, schema và xác thực; chuyển qua `BrowseLegalGraph` → `LegalGraphRepository` do `AppContainer` nối với adapter hiện có. Test API bao phủ dependency injection, 401/404, giới hạn query và không lộ lỗi driver; smoke test chỉ đọc trên Postgres thật đạt cho network/search/document/neighborhood.
+- Đánh giá chất lượng LLM hiện tại chờ bộ hợp đồng mới do chủ dự án/nhóm cung cấp. Không dùng lại điểm QA cũ sau khi lượt kiểm chứng bản nháp đã bị bỏ; chưa commit/push WIP.
+- Kiểm chứng sau sửa: `473 passed, 1 skipped` với `tests --ignore=tests/integration`; Ruff `--select F` đạt. Chưa chạy toàn bộ integration hoặc LLM thật; trình duyệt kiểm thử mới xác nhận màn hình đăng nhập, chưa kiểm tra giao diện đồ thị sau đăng nhập.
+
 ## 2026-11-28: tích hợp main và tách WIP local
+
+- Rà cấu hình môi trường theo Settings, code, script và Compose: loại 6 biến Neo4j/chunking không còn dùng, chuẩn hóa `GROG_KEY` thành `GROQ_API_KEY`, đồng bộ cổng DB host và giữ tracing tắt. Giữ nguyên giá trị credential; `.env` và bản sao lưu chỉ ở local, không commit. Cập nhật `.env.example`/README để tránh khai báo lặp alias và tái thêm biến cũ.
 
 - Pull/merge tiếp `c2874bf` từ `origin/feat/pii-masking-prompt-guard`: OCR ảnh chuyển sang Tesseract (`vie`) local, thêm dependency/Docker và test không gửi ảnh tới LLM. Giữ nguyên giao diện đã duyệt và các bản sửa JSON. Cần rebuild API sau cập nhật; không thay đổi dữ liệu Postgres.
 

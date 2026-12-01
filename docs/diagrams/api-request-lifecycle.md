@@ -45,6 +45,17 @@ sequenceDiagram
 ```
 
 ## Evidence
+
+Đồ thị pháp luật dùng cùng xác thực JWT và container: `GET /api/v1/legal-graph/{network,search,nodes/{id}/neighborhood}` → `BrowseLegalGraph` → port `LegalGraphRepository` → adapter module `legal_graph_repository` → Postgres. Adapter là module không trạng thái, được gán vào `AppContainer.legal_graph` và có thể thay bằng fake khi test. Lỗi driver đi qua `_http_error`, không lộ chi tiết cho client.
+
+```mermaid
+flowchart LR
+    UI["Đồ thị / báo cáo"] --> API["JWT + legal-graph routes"]
+    API --> UC["BrowseLegalGraph"]
+    UC --> PORT["LegalGraphRepository"]
+    PG["legal_graph_repository"] -.-> PORT
+    PG --> DB[(Postgres)]
+```
 - `app/api/routes.py`: `analyze`, `chat_stream`, `_http_error`; `app/api/deps.py`.
 - `app/application/use_cases/contracts.py`: `AnalyzeContract.execute` (`get_owned`, `_pipeline.run` / `run_review`, `save_analysis`).
 - `app/infrastructure/agents/pipelines.py`: `LangGraphQaPipeline.stream`.

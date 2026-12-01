@@ -14,18 +14,19 @@ Tra cứu nhanh "sửa gì ở đâu". Tên symbol lấy từ mã hiện tại; 
 | `evaluation_results/`, `data/` | Kết quả và dữ liệu cục bộ; không đọc/index |
 | `schema.sql` | Schema Postgres (nạp lúc khởi động) |
 | `docker-compose.yml`, `Dockerfile`, `docker/` | Triển khai (postgres, api, frontend) |
+| `.env.example` | Mẫu cấu hình: tên chuẩn `GROQ_API_KEY`, chunking qua `EMBEDDING_MAX_SEQ_LENGTH`, DB host theo `POSTGRES_PORT`; `.env` thật chỉ ở local |
 
 ## `app/` theo lớp
 
 | Gói | Nội dung chính |
 |---|---|
 | `main.py` | `lifespan` (khởi tạo), `health`, CORS, mount `frontend/dist` |
-| `api/` | `routes.py` (12 route dưới `/api/v1`), `deps.py` (`get_current_user_id`, `get_container_dep`), `login_throttle.py` (giới hạn đăng nhập sai, trong bộ nhớ) |
-| `application/use_cases/` | `auth.py` (`RegisterUser`, `LoginUser`), `contracts.py` (`UploadContract`, `AnalyzeContract`, `ResumeAnalysisReview`, `ListContracts`, `ChatWithContract`, `GetChatHistory`, `GetChatStates`, `RewindChat`), `legal_ingest.py` (`IngestLegalDocument`) |
+| `api/` | `routes.py` (16 route dưới `/api/v1`), `deps.py` (`get_current_user_id`, `get_container_dep`), `login_throttle.py` (giới hạn đăng nhập sai, trong bộ nhớ) |
+| `application/use_cases/` | `auth.py` (`RegisterUser`, `LoginUser`), `contracts.py` (`UploadContract`, `AnalyzeContract`, `ResumeAnalysisReview`, `ListContracts`, `ChatWithContract`, `GetChatHistory`, `GetChatStates`, `RewindChat`), `legal_ingest.py` (`IngestLegalDocument`), `legal_graph.py` (`BrowseLegalGraph`) |
 | `domain/` | `entities/`, `ports/repositories.py`, `ports/services.py`, `errors.py` |
 | `schemas/contract.py` | Pydantic: request/response, `ContractAnalysis`, `Clause`, `RiskItem`, `LegalCitation` |
 | `core/` | `settings.py` (`Settings`, `get_settings`), `logging.py` (`logger`), `prompts.py`, `dates.py` (`parse_as_of`), `masking.py` (`PiiVault`, `mask_for_log`: che dữ liệu cá nhân trước LLM và trong log), `prompt_guard.py` (`fence`, `looks_like_prompt_injection`) |
-| `document/` | `parser.py` (`parse_document`, `parse_image`: Tesseract tiếng Việt chạy local, cần executable và dữ liệu `vie`), `chunker.py` (`chunk_by_clause`) |
+| `document/` | `parser.py` (`parse_document`, `parse_image`, `_ocr_candidate`: Tesseract `vie` local, EXIF/nền trắng, chọn giữa lượt xám và nhị phân theo độ tin cậy + độ phủ), `chunker.py` (`chunk_by_clause`) |
 | `vectorstore/retriever.py` | `retrieve_contract`, `retrieve_legal`, `format_legal_context` (cầu nối agents → search) |
 | `agents/` | Xem bảng dưới |
 | `infrastructure/` | Adapter; xem bảng dưới |
@@ -35,8 +36,8 @@ Tra cứu nhanh "sửa gì ở đâu". Tên symbol lấy từ mã hiện tại; 
 | File | Việc |
 |---|---|
 | `workflow.py` | Đồ thị phân tích: `run_analysis_workflow`, `run_analysis_workflow_review`, `resume_analysis_review`; node `_supervisor_node`, `_extract_node`, `_deterministic_node`, `_judge_clause_node`, `_review_node` |
-| `qa_agent.py` | Đồ thị hỏi đáp: `answer_question`, `stream_answer_events`, `get_state_history`, `rewind_state`, `get_conversation_history`; `_retrieve_contract_docs` lấy Điều được hỏi và bối cảnh |
-| `qa_evidence.py` | `topic_articles`, `augment_legal_evidence`: chọn Điều luật theo chủ đề lao động, lấy văn bản thật qua repository, ghép đúng Điều và đặt căn cứ chính xác trước vector; không quyết định nhãn vi phạm |
+| `qa_agent.py` | Đồ thị hỏi đáp: `answer_question`, `stream_answer_events`, `get_state_history`, `rewind_state`, `get_conversation_history`; `_retrieve_contract_docs` lấy Điều được hỏi; rà toàn hợp đồng qua `_all_contract_docs`/`_whole_contract_articles`, không cắt ngữ cảnh hoặc fallback sang top-k khi thiếu các Điều |
+| `qa_evidence.py` | `topic_articles`, `augment_legal_evidence`: chọn Điều luật theo chủ đề lao động, lấy văn bản thật qua repository, ghép đúng Điều và giữ `evidence_chunks`/`evidence_paths` từng khoản để format ngữ cảnh + ground trích dẫn đúng nguồn; không quyết định nhãn vi phạm |
 | `clause_parser.py` | `parse_contract` (LLM trích xuất điều khoản) |
 | `risk_flagger.py` | `evaluate_clause` (LLM + RAG cho một điều khoản; điều khoản chứa câu lệnh nhắm vào AI được báo rủi ro, không gửi LLM) |
 | `labor_red_flags.py` | Pattern xác định cho điều khoản trái luật lao động: `check_labor_red_flags`, `skip_llm_clause_numbers` |
@@ -72,6 +73,8 @@ Tra cứu nhanh "sửa gì ở đâu". Tên symbol lấy từ mã hiện tại; 
 | `POST /chat`, `/chat/stream` | `ChatWithContract`; stream gọi `qa_pipeline.stream` | `qa_pipeline` → `agents/qa_agent.py` |
 | `GET /chat/{id}/history`, `/states`; `POST /chat/{id}/rewind` | `GetChatHistory`, `GetChatStates`, `RewindChat` | `qa_pipeline` |
 | `GET /models` | gọi thẳng `get_providers` | `agents/llm_client.py` |
+| `GET /legal-graph/network`, `/search`, `/nodes/{id}/neighborhood` | `BrowseLegalGraph` qua `AppContainer.legal_graph` (`LegalGraphRepository`) | adapter module `infrastructure/db/legal_graph_repository.py` → `legal_documents`, `legal_document_relations`; test `tests/unit/test_legal_graph_repository.py`, `tests/unit/test_legal_graph_api.py` |
+| UI đồ thị (`frontend/src/components/`) | `LegalGraph.jsx` (khung, tìm kiếm), `LegalOverview.jsx` (tổng quan), `LegalFocus.jsx` (một văn bản, quan hệ gộp nhóm), toàn văn mở thẳng `source_url` trên vbpl.vn; báo cáo (`IssueCard.jsx`) mở `/legal-graph?q=<số hiệu>` | nhãn quan hệ và màu hiệu lực: `frontend/src/lib/legalGraph.js` |
 | `GET /health` (ngoài prefix) | — | `app/main.py` |
 
 ## Sửa gì ở đâu
@@ -83,8 +86,8 @@ Tra cứu nhanh "sửa gì ở đâu". Tên symbol lấy từ mã hiện tại; 
 | Thêm red-flag lao động | `agents/labor_red_flags.py` (`_FLAGS`) | `test_labor_red_flags.py` |
 | Đổi cách kiểm tra hiệu lực/trích dẫn | `agents/effectivity.py`, `legal_citations.py`, `preamble_citations.py` | `test_effectivity.py`, `test_legal_citations.py`, `test_preamble_citations.py` |
 | Đổi truy xuất điều luật | `infrastructure/retrieval/`, `vector/pg_search.py` | `test_graphrag.py`, `test_qa_query_rewrite.py`, `test_scope_match.py` |
-| Đổi luồng hỏi đáp | `agents/qa_agent.py`, `memory.py` | `test_qa_memory.py`, `test_qa_self_correct.py` |
-| Đổi parse/chunk hợp đồng | `document/` | `test_parser.py`, `test_chunker.py`, `test_upload.py` |
+| Đổi luồng hỏi đáp | `agents/qa_agent.py`, `memory.py` | `test_qa_memory.py`, `test_qa_self_correct.py`, `test_qa_whole_contract.py` |
+| Đổi parse/chunk hợp đồng | `document/`, `agents/clause_parser.py`, `core/dates.py` | `test_parser.py`, `test_extraction_dates.py`, `test_chunker.py`, `test_upload.py` |
 | Đổi nạp corpus pháp luật | `infrastructure/legal_corpus/`, `application/use_cases/legal_ingest.py`, `scripts/ingest_*.py` | `test_legal_corpus_parser.py`, `test_legal_ingest_unit.py`, `test_ingest_checkpoint.py`, `test_clause_amendments.py` |
 | Đổi schema DB | `schema.sql` (cần migration thủ công, ngoài phạm vi refactor) | — |
 | Thêm biến môi trường | `core/settings.py`, `.env.example`, README | — |

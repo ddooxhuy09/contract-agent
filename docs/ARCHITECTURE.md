@@ -23,7 +23,7 @@ api  ──►  application/use_cases  ──►  domain (entities, ports, error
 ```
 
 - `domain/`: entity, `ports` (Protocol cho repository và service), `errors`. Docstring ghi rõ không import framework.
-- `application/use_cases/`: `auth.py`, `contracts.py`, `legal_ingest.py`. Nhận port qua constructor.
+- `application/use_cases/`: `auth.py`, `contracts.py`, `legal_ingest.py`, `legal_graph.py` (`BrowseLegalGraph`). Nhận port qua constructor; đồ thị pháp luật dùng port `LegalGraphRepository`, nối với adapter module không trạng thái qua `AppContainer.legal_graph`.
 - `infrastructure/`: adapter Postgres (`db/`), vector search, embedding, Gemini, JWT/bcrypt, lưu file, `legal_corpus/` (parse folder crawl), `retrieval/`, `agents/pipelines.py`.
 - `infrastructure/container.py`: `AppContainer` + `build_container()` dựng adapter; `lifespan` trong `app/main.py` gán `analyze_pipeline`, `qa_pipeline`, gọi `bind_retrieval(...)`.
 - `agents/`: logic LangGraph và các bộ kiểm tra xác định (red-flag lao động, đủ nội dung Điều 21, trích dẫn phần căn cứ, hiệu lực văn bản).
