@@ -56,16 +56,23 @@ _POINT_LETTER = r"[a-zđ]"
 _ROMAN_OR_INT = r"(?:XXVI|XXV|XXIV|XXIII|XXII|XXI|XX|XIX|XVIII|XVII|XVI|XV|XIV|XIII|XII|XI|IX|VIII|VII|VI|IV|V|III|II|X|I|\d+)"
 
 # Longest-first citation patterns (structural targets).
-_PAT_POINT_CLAUSE_ART = re.compile(
-    rf"(?:điểm|Điểm)\s*({_POINT_LETTER})\s+"
-    rf"(?:khoản|Khoản)\s*(\d+)\s+"
-    rf"(?:Điều|điều)\s+(\d+|này)",
+# Lists share the trailing khoản/Điều: "điểm a và điểm b khoản 1 Điều 3",
+# "điểm a, b và c khoản 1 Điều 3", "khoản 1, khoản 2 và 3 Điều 3".
+_SEP = r"\s*(?:,|\bvà\b|\bhoặc\b)(?:\s*(?:và|hoặc)\b)?\s*"
+_LETTER = rf"{_POINT_LETTER}(?![A-Za-zÀ-ỹđĐ])"
+_POINTS = rf"điểm\s*{_LETTER}(?:{_SEP}(?:điểm\s*)?{_LETTER})*"
+_CLAUSE_ITEM = rf"(?:{_POINTS}\s+)?khoản\s*\d+(?:{_SEP}\d+)*"
+_PAT_CLAUSE_LIST_ART = re.compile(
+    rf"{_CLAUSE_ITEM}(?:{_SEP}{_CLAUSE_ITEM})*\s+điều\s+(\d+|này)",
     re.IGNORECASE,
 )
-_PAT_CLAUSE_ART = re.compile(
-    r"(?:khoản|Khoản)\s*(\d+)\s+"
-    r"(?:Điều|điều)\s+(\d+|này)",
-    re.IGNORECASE,
+_RE_CLAUSE_ITEM = re.compile(
+    rf"(?:({_POINTS})\s+)?khoản\s*(\d+(?:{_SEP}\d+)*)", re.IGNORECASE
+)
+_RE_LETTER = re.compile(rf"(?<=[\s,])({_LETTER})", re.IGNORECASE)
+# Article heading lines ("Điều 4. Tên điều", "## **Điều 5. …**") are not citations.
+_ARTICLE_HEADING = re.compile(
+    rf"^[ \t#*]*Điều\s+\d+{_POINT_LETTER}?\s*\.[^\n]*", re.IGNORECASE | re.MULTILINE
 )
 _PAT_ART_RANGE = re.compile(
     r"(?:các\s+)?(?:điều|Điều)\s+từ\s+(?:Điều\s+)?(\d+)\s+đến\s+(?:Điều\s+)?(\d+)",
@@ -155,8 +162,8 @@ def _window_has_external(text: str, start: int, end: int) -> bool:
 
 def parse_internal_refs(text: str) -> list[StructuralRef]:
     """Parse citation phrases from chunk body (same-doc only)."""
-    body = _nfc(text)
-    if not body:
+    body = _ARTICLE_HEADING.sub("", _nfc(text))
+    if not body.strip():
         return []
 
     occupied: list[tuple[int, int]] = []
@@ -176,26 +183,27 @@ def parse_internal_refs(text: str) -> list[StructuralRef]:
             return
         refs.append(ref)
 
-    for m in _PAT_POINT_CLAUSE_ART.finditer(body):
-        art_tok = m.group(3).lower()
-        if art_tok == "này":
-            _add(
-                m,
-                StructuralRef(
-                    clause=int(m.group(2)),
-                    point=_point_token(m.group(1)),
-                    use_source_article=True,
-                ),
-            )
-        else:
-            _add(
-                m,
-                StructuralRef(
-                    article=int(art_tok),
-                    clause=int(m.group(2)),
-                    point=_point_token(m.group(1)),
-                ),
-            )
+    for m in _PAT_CLAUSE_LIST_ART.finditer(body):
+        if _window_has_external(body, m.start(), m.end()):
+            continue
+        if not _claim(m.start(), m.end()):
+            continue
+        art_tok = m.group(1).lower()
+        art = None if art_tok == "này" else int(art_tok)
+        for item in _RE_CLAUSE_ITEM.finditer(m.group(0)):
+            clauses = [int(x) for x in re.findall(r"\d+", item.group(2))]
+            # Points belong to the first khoản of their item.
+            letters = _RE_LETTER.findall(" " + item.group(1)) if item.group(1) else []
+            for i, clause in enumerate(clauses):
+                for pt in (letters if i == 0 and letters else [None]):
+                    refs.append(
+                        StructuralRef(
+                            article=art,
+                            clause=clause,
+                            point=_point_token(pt) if pt else None,
+                            use_source_article=art is None,
+                        )
+                    )
 
     for m in _CLAUSE_THIS.finditer(body):
         ctok = m.group(1).lower()
@@ -207,19 +215,6 @@ def parse_internal_refs(text: str) -> list[StructuralRef]:
                 use_source_clause=(ctok == "này"),
             ),
         )
-
-    for m in _PAT_CLAUSE_ART.finditer(body):
-        art_tok = m.group(2).lower()
-        if art_tok == "này":
-            _add(
-                m,
-                StructuralRef(clause=int(m.group(1)), use_source_article=True),
-            )
-        else:
-            _add(
-                m,
-                StructuralRef(article=int(art_tok), clause=int(m.group(1))),
-            )
 
     for m in _PAT_ART_RANGE.finditer(body):
         a, b = int(m.group(1)), int(m.group(2))

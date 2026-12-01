@@ -71,6 +71,31 @@ def test_parse_dieu_nay():
     assert any(r.use_source_article and r.clause == 1 for r in refs)
 
 
+def _acp(text: str) -> set[tuple]:
+    return {(r.article, r.clause, r.point) for r in parse_internal_refs(text)}
+
+
+def test_parse_point_and_clause_lists_share_tail():
+    assert _acp("tại điểm a và điểm b khoản 1 Điều 3 Thông tư này.") == {
+        (3, 1, "a"),
+        (3, 1, "b"),
+    }
+    assert _acp("điểm a, b và c khoản 1 Điều 3") == {(3, 1, "a"), (3, 1, "b"), (3, 1, "c")}
+    assert _acp("khoản 1 và khoản 2 Điều 3") == {(3, 1, None), (3, 2, None)}
+    assert _acp("điểm a khoản 1, khoản 2 Điều 3") == {(3, 1, "a"), (3, 2, None)}
+    refs = parse_internal_refs("khoản 1, 2 và 3 Điều này")
+    assert {r.clause for r in refs} == {1, 2, 3}
+    assert all(r.use_source_article for r in refs)
+
+
+def test_parse_ignores_article_heading_lines():
+    text = (
+        "Điều 4. Cơ sở vật chất, trang thiết bị thi đấu\n1. Cơ sở vật chất:\n"
+        "b) Tuân thủ khoản 1 Điều 3 Thông tư này.\n## **Điều 5. Mật độ tập luyện**"
+    )
+    assert _acp(text) == {(3, 1, None)}
+
+
 def test_parse_skips_external_doc_number():
     # Citation of another instrument by số hiệu — skip
     text_skip = "theo Điều 5 của Luật Doanh nghiệp số 59/2020/QH14."
