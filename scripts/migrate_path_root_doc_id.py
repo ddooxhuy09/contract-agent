@@ -83,8 +83,44 @@ def _owner_sql(i: int) -> str:
     return f"SELECT n{i}.id, sanitize_doc_id_for_ltree(n0.doc_id) AS root " + " ".join(joins)
 
 
+def _suspend_guards(cur) -> list[tuple[str, str, str]]:
+    """Off for this transaction only: schema.sql's NOT VALID date CHECKs still fire on UPDATE of
+    old rows with eff_from >= eff_to, and trg_hier_emb_eff would run once per re-rooted node
+    although is_effective is recomputed at the end."""
+    cur.execute(
+        "SELECT conrelid::regclass::text, conname, pg_get_constraintdef(oid) "
+        "FROM pg_constraint WHERE conname LIKE 'chk%eff_from_before_to'"
+    )
+    checks = cur.fetchall()
+    for table, name, _ in checks:
+        cur.execute(f"ALTER TABLE {table} DROP CONSTRAINT {name}")
+    for t in _TABLES:
+        cur.execute(f"ALTER TABLE {t} DISABLE TRIGGER trg_hier_emb_eff")
+    return checks
+
+
+def _restore_guards(cur, checks: list[tuple[str, str, str]]) -> None:
+    for table, name, definition in checks:
+        cur.execute(f"ALTER TABLE {table} ADD CONSTRAINT {name} {definition}")
+    for t in _TABLES:
+        cur.execute(f"ALTER TABLE {t} ENABLE TRIGGER trg_hier_emb_eff")
+
+
 def _reroot_new_layout(cur, stats: dict) -> None:
     for i, table in enumerate(_TABLES):
+        # A numeric số hiệu root can equal another document's doc_id root, and UNIQUE (path) is
+        # checked row by row: park those squatters on a temporary root first.
+        cur.execute(
+            f"""
+            UPDATE {table} t
+            SET path = pg_temp.reroot(t.path, 'tmp_mv_' || subpath(t.path, 0, 1)::text)
+            FROM ({_owner_sql(i)}) o
+            WHERE o.id = t.id AND subpath(t.path, 0, 1)::text <> o.root
+              AND subpath(t.path, 0, 1)::text IN (
+                  SELECT sanitize_doc_id_for_ltree(doc_id) FROM legal_documents)
+            """
+        )
+        stats[f"parked {table}"] = cur.rowcount
         cur.execute(
             f"""
             UPDATE {table} t
@@ -270,12 +306,14 @@ def migrate(cur) -> dict:
         _rebuild_legacy(cur, stats)
     else:
         cur.execute(_schema_sql())
+        checks = _suspend_guards(cur)
         cur.execute(
             "UPDATE legal_documents SET path = sanitize_doc_id_for_ltree(doc_id)::ltree "
             "WHERE path IS DISTINCT FROM sanitize_doc_id_for_ltree(doc_id)::ltree"
         )
         stats["legal_documents path"] = cur.rowcount
         _reroot_new_layout(cur, stats)
+        _restore_guards(cur, checks)
     _map_path_relations(cur, stats)
     _recompute_is_effective(cur, stats)
 
