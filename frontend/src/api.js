@@ -74,16 +74,34 @@ export async function listContracts() {
   return handleResponse(res);
 }
 
-/** Download the report of an analysed contract ("json" or "md") as a file. */
-export async function downloadReport(contractId, format = "json") {
-  const res = await apiFetch(`${API_BASE}/api/v1/contracts/${contractId}/report?format=${format}`, {
-    headers: await authHeaders(),
-  });
+/** Print server-rendered HTML through a hidden frame; the browser's print dialog saves it as PDF. */
+function printHtml(html) {
+  const frame = document.createElement("iframe");
+  frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
+  frame.srcdoc = html;
+  frame.onload = () => {
+    frame.contentWindow.addEventListener("afterprint", () => frame.remove());
+    frame.contentWindow.print();
+  };
+  document.body.appendChild(frame);
+}
+
+/**
+ * Download an analysed contract's report (kind "report": json/md/docx) or the contract with the
+ * suggested fixes applied (kind "revised": docx). Format "pdf" opens the print dialog instead.
+ */
+export async function downloadReport(contractId, format = "json", kind = "report") {
+  const serverFormat = format === "pdf" ? "html" : format;
+  const res = await apiFetch(
+    `${API_BASE}/api/v1/contracts/${contractId}/report?format=${serverFormat}&kind=${kind}`,
+    { headers: await authHeaders() },
+  );
   if (!res.ok) await handleResponse(res); // throws with the server's message
+  if (format === "pdf") return printHtml(await res.text());
   const url = URL.createObjectURL(await res.blob());
   const link = document.createElement("a");
   link.href = url;
-  link.download = `contractlens-${contractId.slice(0, 8)}.${format}`;
+  link.download = `contractlens-${contractId.slice(0, 8)}${kind === "revised" ? "-da-sua" : ""}.${format}`;
   document.body.appendChild(link);
   link.click();
   link.remove();
@@ -104,6 +122,12 @@ export function fetchLegalRelationNetwork({ limit, offset }, options) {
 
 export function fetchLegalNeighborhood(docId, options) {
   return legalGraphGet(`/nodes/${encodeURIComponent(docId)}/neighborhood`, options);
+}
+
+export function fetchProvisionGraph(paths, options) {
+  const params = new URLSearchParams();
+  paths.forEach((path) => params.append("path", path));
+  return legalGraphGet(`/provisions?${params}`, options);
 }
 
 export function searchLegalGraph(q, limit, options) {

@@ -1,5 +1,3 @@
-import { severityLabel } from "../lib/riskDisplay";
-
 const TONES = {
   stamp: { card: "border-stamp/25 bg-stamp-soft/40", icon: "bg-stamp text-white", name: "error" },
   caution: { card: "border-caution/30 bg-caution-soft/50", icon: "bg-caution text-white", name: "warning" },
@@ -12,12 +10,8 @@ export default function ExecutiveSummary({
   okClauseCount,
   uncheckedCount = 0,
   clauseCount = 0,
-  topIssues,
-  onOpenIssue,
   onFilter,
 }) {
-  const hasProblems = criticalCount + warningCount > 0;
-
   let tone = TONES.ok;
   let verdict = "Không phát hiện vấn đề trọng yếu";
   let detail = "Trong phạm vi các điều khoản đã rà soát.";
@@ -97,46 +91,6 @@ export default function ExecutiveSummary({
             })}
           </div>
 
-          {hasProblems && topIssues.length > 0 && (
-            <div className="mt-5">
-              <p className="meta-text text-ink-faint uppercase mb-2">Ưu tiên xử lý</p>
-              <ol className="rounded-xl border border-rule bg-paper-raised divide-y divide-rule overflow-hidden">
-                {topIssues.map((item, i) => (
-                  <li key={item.key}>
-                    <button
-                      type="button"
-                      onClick={() => onOpenIssue?.(item.key)}
-                      className="group w-full text-left flex items-center gap-3 px-3.5 py-3 hover:bg-quiet-soft/50 transition-colors"
-                    >
-                      <span
-                        className={`w-6 h-6 rounded-full text-[0.75rem] font-semibold flex items-center justify-center shrink-0 tabular-nums ${
-                          item.severity === "critical" ? "bg-stamp-soft text-stamp" : "bg-caution-soft text-caution"
-                        }`}
-                      >
-                        {i + 1}
-                      </span>
-                      <span className="flex-1 min-w-0">
-                        <span className="flex flex-wrap items-center gap-2">
-                          <span className="text-[0.9375rem] font-semibold text-ink">{item.clauseRef}</span>
-                          <span
-                            className={`text-[0.6875rem] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded-full ${
-                              item.severity === "critical" ? "bg-stamp-soft text-stamp" : "bg-caution-soft text-caution"
-                            }`}
-                          >
-                            {severityLabel(item.severity)}
-                          </span>
-                        </span>
-                        <span className="block text-[0.875rem] text-ink-muted line-clamp-2 mt-0.5">{item.conclusion}</span>
-                      </span>
-                      <span className="material-symbols-outlined text-ink-faint group-hover:text-quiet group-hover:translate-x-0.5 transition shrink-0">
-                        arrow_forward
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          )}
         </div>
       </div>
     </section>

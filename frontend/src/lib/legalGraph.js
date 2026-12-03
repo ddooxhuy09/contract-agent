@@ -41,19 +41,21 @@ const order = (type) => {
   return index < 0 ? RELATIONS.length : index;
 };
 
+/** Colour and label of a relation, seen from the acting document (outgoing) or the affected one. */
+export function relationStyle(type, outgoing) {
+  const [, color = "#7c3aed", incoming = type, acting = type] = RELATIONS[order(type)] || [];
+  return { color, label: outgoing ? acting : incoming };
+}
+
 /** Add key, label and colour to the API groups and sort the important ones first. */
 export function describeGroups(groups) {
   return [...groups]
     .sort((a, b) => order(a.type) - order(b.type))
-    .map((group) => {
-      const [, color = "#7c3aed", incoming = group.type, outgoing = group.type] = RELATIONS[order(group.type)] || [];
-      return {
-        ...group,
-        key: `${group.type}:${group.direction}`,
-        color,
-        label: group.direction === "incoming" ? incoming : outgoing,
-      };
-    });
+    .map((group) => ({
+      ...group,
+      key: `${group.type}:${group.direction}`,
+      ...relationStyle(group.type, group.direction !== "incoming"),
+    }));
 }
 
 /** Zoom around the middle of the canvas, not its top-left corner. */

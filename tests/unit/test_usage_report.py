@@ -1,6 +1,7 @@
 """LLM usage collection and the shareable contract report."""
 
 import asyncio
+import io
 from datetime import datetime
 from uuid import UUID
 
@@ -8,7 +9,8 @@ import pytest
 from langchain_core.messages import AIMessage
 from langchain_core.outputs import ChatGeneration, LLMResult
 
-from app.application.use_cases.report import BuildContractReport, render_markdown
+from app.application.use_cases.report import BuildContractReport, BuildRevisedContract, render_markdown
+from app.document.export import contract_blocks, markdown_blocks, to_docx, to_html
 from app.core.usage import UsageCallback, track_usage
 from app.domain.entities.contract import Contract
 from app.domain.errors import NotFoundError
@@ -103,6 +105,49 @@ def test_markdown_shows_usage_and_findings():
 def test_markdown_for_analysis_without_usage_says_so():
     md = render_markdown(BuildContractReport(_Repo(_contract({"clauses": []}, []))).execute("abcd1234-0000", _USER))
     assert "Không có số liệu" in md
+
+
+_TEXT = "HỢP ĐỒNG LAO ĐỘNG\nĐiều 3. Thử việc\nThời gian thử việc là   90 ngày.\nĐiều 4. Lương\nLương 10 triệu."
+
+
+def test_revised_contract_swaps_rewritten_clauses_despite_spacing_and_lists_unplaced_ones():
+    fixes = [
+        {**_RISK, "original_clause": "Điều 3. Thử việc Thời gian thử việc là 90 ngày.",
+         "revised_clause": "Điều 3. Thử việc\nThời gian thử việc là 60 ngày (\\1)."},
+        {"clause_ref": "Điều 9", "severity": "warning", "original_clause": "Điều 9. Không có",
+         "revised_clause": "Điều 9. Bảo hiểm xã hội"},
+    ]
+    contract = _contract({"clauses": []}, fixes)
+    contract.full_text = _TEXT
+    text = BuildRevisedContract(_Repo(contract)).execute("abcd1234-0000", _USER)["text"]
+    assert "60 ngày (\\1)" in text and "90 ngày" not in text  # replacement text taken literally
+    assert "Lương 10 triệu." in text
+    assert text.endswith("PHỤ LỤC: ĐIỀU KHOẢN SỬA ĐỔI CHƯA GHÉP ĐƯỢC VÀO VĂN BẢN\nĐiều 9. Bảo hiểm xã hội")
+
+
+def test_revised_contract_needs_a_suggested_fix():
+    contract = _contract({"clauses": []}, [_RISK])
+    contract.full_text = _TEXT
+    with pytest.raises(NotFoundError):
+        BuildRevisedContract(_Repo(contract)).execute("abcd1234-0000", _USER)
+
+
+def test_exports_render_report_markdown_and_contract_text():
+    from docx import Document
+
+    md = render_markdown(BuildContractReport(_Repo(_contract({"clauses": [], "usage": _USAGE}, [_RISK])))
+                         .execute("abcd1234-0000", _USER))
+    blocks = markdown_blocks(md)
+    assert ("h3", "Điều 3 — Thử việc vượt mức") in blocks
+    assert any(kind == "table" and ["Tổng token", "10,200"] in rows for kind, rows in blocks)
+    page = to_html(blocks + [("p", "<script>x</script> **đậm**")], "T")
+    assert "&lt;script&gt;" in page and "<script>" not in page and "<strong>đậm</strong>" in page
+
+    contract = contract_blocks(_TEXT)
+    assert contract[:2] == [("title", "HỢP ĐỒNG LAO ĐỘNG"), ("clause", "**Điều 3.** Thử việc")]
+    doc = Document(io.BytesIO(to_docx(contract, "Hợp đồng")))
+    assert [p.text for p in doc.paragraphs][:3] == ["HỢP ĐỒNG LAO ĐỘNG", "Điều 3. Thử việc", "Thời gian thử việc là   90 ngày."]
+    assert [(r.text, r.bold) for r in doc.paragraphs[1].runs] == [("Điều 3.", True), (" Thử việc", None)]
 
 
 def test_usage_reaches_the_use_case_through_langgraph_fan_out():

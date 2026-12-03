@@ -295,27 +295,38 @@ export function normalizeRiskView(risk, clauseFallback) {
   };
 }
 
-/** Very light token mark: words in revised not in original (case-insensitive). */
-export function markChangedTokens(original, revised) {
-  const rev = String(revised || "");
-  if (!rev) return [{ t: "text", v: "" }];
-  if (!original) return [{ t: "text", v: rev }];
-
-  const origSet = new Set(
-    String(original)
-      .toLowerCase()
-      .split(/(\s+)/)
-      .filter((t) => t.trim())
-      .map((t) => t.replace(/[«»""''.,;:!?()]/g, "")),
-  );
-
-  const tokens = rev.split(/(\s+)/);
-  return tokens.map((tok) => {
-    if (!tok.trim()) return { t: "text", v: tok };
-    const bare = tok.replace(/[«»""''.,;:!?()]/g, "").toLowerCase();
-    if (bare.length >= 3 && !origSet.has(bare)) return { t: "add", v: tok };
-    return { t: "text", v: tok };
-  });
+/**
+ * Word-level diff of a clause and its rewrite (LCS over words, punctuation-insensitive).
+ * Returns runs [{t: "same" | "del" | "add", v}] in reading order, each run with its trailing spaces.
+ */
+export function diffWords(original, revised) {
+  const a = String(original || "").split(/(?<=\s)(?=\S)/);
+  const b = String(revised || "").split(/(?<=\s)(?=\S)/);
+  if (!b.join("").trim()) return [];
+  const key = (w) => w.trim().toLowerCase().replace(/[«»"“”'‘’.,;:!?()]/g, "");
+  // shortcut: O(n·m) table, fine for one clause (a few hundred words); switch to Myers if clauses grow past ~2k words.
+  const n = a.length;
+  const m = b.length;
+  const lcs = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--)
+    for (let j = m - 1; j >= 0; j--)
+      lcs[i][j] = key(a[i]) === key(b[j]) ? lcs[i + 1][j + 1] + 1 : Math.max(lcs[i + 1][j], lcs[i][j + 1]);
+  const runs = [];
+  const push = (t, v) => (runs.at(-1)?.t === t ? (runs.at(-1).v += v) : runs.push({ t, v }));
+  let i = 0;
+  let j = 0;
+  while (i < n || j < m) {
+    if (i < n && j < m && key(a[i]) === key(b[j])) {
+      push("same", b[j]);
+      i++;
+      j++;
+    } else if (i < n && (j === m || lcs[i + 1][j] >= lcs[i][j + 1])) {
+      push("del", a[i++]); // removed words read before their replacement
+    } else {
+      push("add", b[j++]);
+    }
+  }
+  return runs;
 }
 
 export function sortRisks(risks) {

@@ -7,7 +7,7 @@ import ChatTab from "./ChatTab";
 import AiDisclaimer from "./AiDisclaimer";
 import ReportActions from "./ReportActions";
 import UsageSummary from "./UsageSummary";
-import { parseIssue, normalizeRiskView, riskKey, sortRisks, dedupeRisks } from "../lib/riskDisplay";
+import { riskKey, sortRisks, dedupeRisks } from "../lib/riskDisplay";
 
 const NOT_SEEN = Symbol("not-seen");
 
@@ -65,20 +65,6 @@ export default function AnalysisResult({
       })),
     ],
     [keyedRisks, risks],
-  );
-
-  const topIssues = useMemo(
-    () =>
-      keyedRisks.slice(0, 3).map((r) => {
-        const view = normalizeRiskView(r);
-        return {
-          key: r.key,
-          clauseRef: r.clause_ref || "Điều khoản",
-          severity: r.severity,
-          conclusion: view.title || parseIssue(r.issue).conclusion,
-        };
-      }),
-    [keyedRisks],
   );
 
   const clausesByNumber = useMemo(() => {
@@ -175,8 +161,6 @@ export default function AnalysisResult({
               okClauseCount={okClauseCount}
               uncheckedCount={uncheckedCount}
               clauseCount={clauseCount}
-              topIssues={topIssues}
-              onOpenIssue={openIssue}
             />
             <IssueList
               filter={filter}
