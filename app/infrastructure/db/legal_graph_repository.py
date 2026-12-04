@@ -1,8 +1,11 @@
 """Read-only document-to-document graph over legal_documents / legal_document_relations."""
 
+import re
+
 from psycopg2.extras import RealDictCursor
 
 from app.infrastructure.db.connection import get_db
+from app.infrastructure.legal_corpus.muc_luc_paths import sanitize_doc_id_for_ltree
 
 # luoc_do code -> edge type the frontend colours and labels.
 _RELATION_TYPES = {
@@ -119,6 +122,145 @@ def neighborhood(doc_id: str, per_group: int) -> list[dict]:
             group["total"] += row["total"]
         group["documents"].append(_node(row))
     return list(groups.values())
+
+
+# ---------------------------------------------------------------------------
+# Provision graph: where cited Điều/Khoản sit in their document, what refers to them,
+# and which documents act on those documents.
+# ---------------------------------------------------------------------------
+
+# Hierarchy tables top-down; level 0 is the document itself.
+_HIERARCHY = ("legal_parts", "legal_chapters", "legal_sections", "legal_sub_sections",
+              "legal_articles", "legal_clauses", "legal_points")
+_HIER_UNION = " UNION ALL ".join(
+    f"SELECT {level} AS level, path, title, eff_flag, eff_from, eff_to FROM {table}"
+    for level, table in enumerate(_HIERARCHY, 1)
+)
+# Order matters: "TM" before "M".
+_LABEL_LEVELS = (("TM", 4, "Tiểu mục"), ("P", 1, "Phần"), ("C", 2, "Chương"),
+                 ("M", 3, "Mục"), ("D", 5, "Điều"), ("K", 6, "Khoản"))
+# Relations that change or explain a document; "căn cứ"/"dẫn chiếu" number in the thousands.
+_SHOWN_DOC_RELATIONS = ["thay_the", "van_ban_bi_bai_bo", "tam_ngung_hieu_luc", "dinh_chi_thi_hanh",
+                        "sua_doi_bo_sung", "bo_sung", "quy_dinh_chi_tiet_huong_dan_thi_hanh",
+                        "huong_dan_ap_dung", "dinh_chinh", "giai_thich", "hop_nhat"]
+_REFS_PER_ARTICLE = 8
+_EXTRA_DOCS = 4
+
+
+def label_level(label: str) -> tuple[int, str]:
+    """(level, readable name) of one ltree label: D98 -> (5, "Điều 98"), a -> (7, "Điểm a")."""
+    for prefix, level, name in _LABEL_LEVELS:
+        if re.fullmatch(prefix + r"\d+\w*", label):
+            return level, f"{name} {label[len(prefix):]}"
+    return 7, f"Điểm {label}"
+
+
+def article_of(path: str) -> str:
+    """The Điều a provision path belongs to (the path itself when it has no Điều label)."""
+    labels = path.split(".")
+    cut = next((i for i, label in enumerate(labels) if i and re.fullmatch(r"D\d+\w*", label)), len(labels) - 1)
+    return ".".join(labels[: cut + 1])
+
+
+def _chain(path: str, doc: dict) -> list[dict]:
+    """Hierarchy rows from the top of the document down to ``path`` (an embedding/relation
+    path rooted at the sanitized doc_id). The hierarchy tables use their own root and may hold
+    levels the embedding path skips (C7.D107 vs C7.M1.D107), hence the ``*`` between labels."""
+    labels = [label for label in path.split(".")[1:] if not label.startswith("_")]
+    if not labels:
+        return []
+    if doc.get("hier_root"):
+        lquery = doc["hier_root"] + "".join(f".*.{label}" for label in labels)
+        hit = _query(f"SELECT path::text AS path FROM ({_HIER_UNION}) h WHERE path ~ %s::lquery "
+                     "ORDER BY nlevel(path) LIMIT 1", (lquery,))
+        if hit:
+            rows = _query(f"SELECT level, path::text AS path, title, eff_flag, eff_from, eff_to "
+                          f"FROM ({_HIER_UNION}) h WHERE path @> %s::ltree ORDER BY nlevel(path)", (hit[0]["path"],))
+            # Scaffold rows ("Không có", labels like _P) stand for a missing level.
+            chain = [r for r in rows if r["title"] != "Không có" and not r["path"].rsplit(".", 1)[-1].startswith("_")]
+            if chain:
+                return chain
+    # No hierarchy rows for this document: name the levels from the path itself.
+    root = path.split(".", 1)[0]
+    return [
+        {"level": level, "path": ".".join([root, *labels[: i + 1]]), "title": title,
+         "eff_flag": None, "eff_from": None, "eff_to": None}
+        for i, (level, title) in enumerate(label_level(label) for label in labels)
+    ]
+
+
+def provision_graph(paths: list[str]) -> dict:
+    cited = list(dict.fromkeys(paths))
+    refs = []
+    for article in dict.fromkeys(article_of(p) for p in cited):
+        # Cross-document and non-"dẫn chiếu" edges first; a Điều's own Khoản pointing at it is noise.
+        refs += _query(
+            "SELECT source_path::text AS source, target_path::text AS target, ref_type "
+            "FROM legal_path_relations WHERE (source_path <@ %s::ltree OR target_path <@ %s::ltree) "
+            "AND NOT (source_path <@ %s::ltree AND target_path <@ %s::ltree) "
+            "ORDER BY subpath(source_path, 0, 1) = subpath(target_path, 0, 1), ref_type = 'dan_chieu', id LIMIT %s",
+            (article,) * 4 + (_REFS_PER_ARTICLE,),
+        )
+    endpoints = list(dict.fromkeys(cited + [p for r in refs for p in (r["source"], r["target"])]))
+
+    roots = {p.split(".", 1)[0] for p in endpoints}
+    candidates = list(roots | {root.replace("_", "-") for root in roots})  # uuid doc_ids lose their dashes
+    rows = _query(f"SELECT {_DOC_COLUMNS}, path::text AS hier_root FROM legal_documents WHERE doc_id = ANY(%s)",
+                  (candidates,))
+    doc_by_root = {sanitize_doc_id_for_ltree(row["doc_id"]): row for row in rows}
+
+    documents: dict[str, dict] = {}
+    nodes: dict[str, dict] = {}
+    leaf_of: dict[str, str] = {}
+    cited_set = set(cited)
+    for path in endpoints:
+        doc = doc_by_root.get(path.split(".", 1)[0])
+        if not doc:
+            continue
+        doc_node = f"doc:{doc['doc_id']}"
+        entry = documents.setdefault(doc["doc_id"], {**_node(doc), "id": doc_node, "cited": False})
+        entry["cited"] |= path in cited_set
+        parent = doc_node
+        for row in _chain(path, doc):
+            node = nodes.setdefault(row["path"], {
+                "id": row["path"], "document_id": doc["doc_id"], "level": row["level"], "title": row["title"],
+                "legal_status": row["eff_flag"], "effective_date": row["eff_from"], "expiry_date": row["eff_to"],
+                "parent": parent, "cited": False,
+            })
+            parent = node["id"]
+        leaf_of[path] = parent
+        if path in cited_set and parent in nodes:
+            nodes[parent]["cited"] = True
+
+    edges = [
+        {"source": leaf_of[r["source"]], "target": leaf_of[r["target"]], "kind": "reference",
+         "relation_type": r["ref_type"]}
+        for r in refs if r["source"] in leaf_of and r["target"] in leaf_of and leaf_of[r["source"]] != leaf_of[r["target"]]
+    ]
+
+    shown = list(documents)
+    rows = _query(
+        f"SELECT r.from_doc_id, r.to_doc_id, r.relation_type, {', '.join('d.' + c.strip() for c in _DOC_COLUMNS.split(','))} "
+        "FROM legal_document_relations r JOIN legal_documents d "
+        "ON d.doc_id = CASE WHEN r.from_doc_id = ANY(%s) THEN r.to_doc_id ELSE r.from_doc_id END "
+        "WHERE (r.from_doc_id = ANY(%s) OR r.to_doc_id = ANY(%s)) AND r.relation_type = ANY(%s) "
+        "AND d.doc_type <> 'Unknown' "
+        "ORDER BY array_position(%s, r.relation_type), d.issue_date DESC NULLS LAST LIMIT 60",
+        (shown, shown, shown, _SHOWN_DOC_RELATIONS, _SHOWN_DOC_RELATIONS),
+    ) if shown else []
+    extra = 0
+    for row in rows:
+        other = row["doc_id"]
+        if other not in documents:
+            if extra >= _EXTRA_DOCS:
+                continue
+            extra += 1
+            documents[other] = {**_node(row), "id": f"doc:{other}", "cited": False}
+        edge = {"source": f"doc:{row['from_doc_id']}", "target": f"doc:{row['to_doc_id']}", "kind": "document",
+                "relation_type": _RELATION_TYPES.get(row["relation_type"], row["relation_type"])}
+        if edge["source"] != edge["target"] and edge not in edges:
+            edges.append(edge)
+    return {"documents": list(documents.values()), "nodes": list(nodes.values()), "edges": edges}
 
 
 def search_documents(term: str, limit: int) -> list[dict]:

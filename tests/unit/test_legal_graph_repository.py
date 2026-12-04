@@ -28,3 +28,30 @@ def test_neighborhood_groups_by_type_and_direction(monkeypatch):
     ]
     # doc_num equal to the internal id is not a real document number
     assert groups[0]["documents"][0]["document_number"] is None
+
+
+def test_provision_labels_and_article_prefix():
+    assert graph.label_level("D98") == (5, "Điều 98")
+    assert graph.label_level("TM2") == (4, "Tiểu mục 2")
+    assert graph.label_level("M1") == (3, "Mục 1")
+    assert graph.label_level("a") == (7, "Điểm a")
+    assert graph.article_of("139264.C6.D98.K1.a") == "139264.C6.D98"
+    assert graph.article_of("139264.C6") == "139264.C6"
+
+
+def test_provision_chain_falls_back_to_path_labels_without_hierarchy(monkeypatch):
+    monkeypatch.setattr(graph, "_query", lambda sql, params: [])
+    chain = graph._chain("139264.C6.D98.K1", {"hier_root": "45_2019_QH14"})
+    assert [(r["level"], r["path"], r["title"]) for r in chain] == [
+        (2, "139264.C6", "Chương 6"), (5, "139264.C6.D98", "Điều 98"), (6, "139264.C6.D98.K1", "Khoản 1"),
+    ]
+
+
+def test_provisions_rejects_lquery_syntax():
+    import pytest
+    from app.application.use_cases.legal_graph import BrowseLegalGraph
+    from app.domain.errors import ValidationError
+
+    for bad in (["139264.*"], ["a|b"], [], ["x"] * 13):
+        with pytest.raises(ValidationError):
+            BrowseLegalGraph(graph).provisions(bad)

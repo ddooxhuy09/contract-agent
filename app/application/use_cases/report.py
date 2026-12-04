@@ -1,5 +1,7 @@
 """Shareable report for one analysed contract: findings plus the AI usage behind them."""
 
+import re
+import unicodedata
 from datetime import UTC, datetime
 from uuid import UUID
 
@@ -17,16 +19,56 @@ DISCLAIMER = (
 )
 
 
+def _analysed(contracts: ContractRepository, contract_id: str, user_id: UUID):
+    contract = contracts.get_owned(contract_id, user_id)
+    if contract is None:
+        raise NotFoundError(f"No documents found for contract: {contract_id}")
+    if not contract.analysis:
+        raise NotFoundError("Hợp đồng này chưa được phân tích.")
+    return contract
+
+
+def revise_contract_text(full_text: str, risks: list[dict]) -> tuple[str, list[dict]]:
+    """Swap each finding's original Điều for its suggested rewrite; also return rewrites whose original was not found."""
+    text, unplaced = unicodedata.normalize("NFC", full_text), []
+    for risk in risks:
+        original = unicodedata.normalize("NFC", (risk.get("original_clause") or "").strip())
+        revised = unicodedata.normalize("NFC", (risk.get("revised_clause") or "").strip())
+        if not original or not revised:
+            continue
+        # Line breaks and spacing differ between the parsed text and the stored excerpt.
+        pattern = r"\s+".join(map(re.escape, original.split()))
+        text, found = re.subn(pattern, lambda _, r=revised: r, text, count=1)
+        if not found:
+            unplaced.append(risk)
+    return text, unplaced
+
+
+class BuildRevisedContract:
+    """The contract text with every suggested rewrite applied, ready to export."""
+
+    def __init__(self, contracts: ContractRepository):
+        self._contracts = contracts
+
+    def execute(self, contract_id: str, user_id: UUID) -> dict:
+        contract = _analysed(self._contracts, contract_id, user_id)
+        risks = [r for r in contract.risks or [] if r.get("revised_clause")]
+        if not contract.full_text or not risks:
+            raise NotFoundError("Hợp đồng này không có điều khoản nào được đề xuất sửa.")
+        text, unplaced = revise_contract_text(contract.full_text, risks)
+        if unplaced:  # never drop a fix silently: list it where the reader will see it
+            text += "\n\nPHỤ LỤC: ĐIỀU KHOẢN SỬA ĐỔI CHƯA GHÉP ĐƯỢC VÀO VĂN BẢN\n" + "\n\n".join(
+                r["revised_clause"].strip() for r in unplaced
+            )
+        return {"filename": contract.filename, "text": text}
+
+
 class BuildContractReport:
     def __init__(self, contracts: ContractRepository):
         self._contracts = contracts
 
     def execute(self, contract_id: str, user_id: UUID) -> dict:
-        contract = self._contracts.get_owned(contract_id, user_id)
-        if contract is None:
-            raise NotFoundError(f"No documents found for contract: {contract_id}")
-        if not contract.analysis:
-            raise NotFoundError("Hợp đồng này chưa được phân tích.")
+        contract = _analysed(self._contracts, contract_id, user_id)
         analysis = dict(contract.analysis)
         usage = analysis.pop("usage", None)  # reported on its own, not as a contract field
         risks = list(contract.risks or [])

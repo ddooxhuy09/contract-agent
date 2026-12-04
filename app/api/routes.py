@@ -21,7 +21,8 @@ from app.application.use_cases.contracts import (
     RewindChat,
     UploadContract,
 )
-from app.application.use_cases.report import BuildContractReport, render_markdown
+from app.application.use_cases.report import BuildContractReport, BuildRevisedContract, render_markdown
+from app.document.export import contract_blocks, markdown_blocks, to_docx, to_html
 from app.application.use_cases.legal_graph import BrowseLegalGraph
 from app.core.logging import logger
 from app.core.settings import get_settings
@@ -231,21 +232,40 @@ async def contracts(
         raise _http_error(e) from e
 
 
+_DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+
 @router.get("/contracts/{contract_id}/report")
 async def contract_report(
     contract_id: str,
-    fmt: Literal["json", "md"] = Query("json", alias="format"),
+    fmt: Literal["json", "md", "docx", "html"] = Query("json", alias="format"),
+    kind: Literal["report", "revised"] = Query("report"),
     user_id: UUID = Depends(get_current_user_id),
     container: AppContainer = Depends(get_container_dep),
 ):
-    """Downloadable report (findings + AI usage) of an analysed contract, as JSON or Markdown."""
+    """Download the findings report (JSON/Markdown/DOCX/HTML) or the contract with every suggested fix applied
+    (DOCX/HTML). HTML is the printable page the browser saves as PDF."""
+    if kind == "revised" and fmt not in ("docx", "html"):
+        raise HTTPException(status_code=400, detail="Hợp đồng đã sửa chỉ xuất được dạng DOCX hoặc PDF.")
     try:
-        report = BuildContractReport(container.contracts).execute(contract_id, user_id)
+        if kind == "revised":
+            revised = BuildRevisedContract(container.contracts).execute(contract_id, user_id)
+            title, blocks = f"Hợp đồng đã sửa - {revised['filename']}", contract_blocks(revised["text"])
+        else:
+            report = BuildContractReport(container.contracts).execute(contract_id, user_id)
+            title = f"Báo cáo rà soát - {report['contract']['filename']}"
     except NotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e)) from e
     except Exception as e:
         raise _http_error(e) from e
-    headers = {"Content-Disposition": f'attachment; filename="contractlens-{contract_id[:8]}.{fmt}"'}
+    suffix = "-da-sua" if kind == "revised" else ""
+    headers = {"Content-Disposition": f'attachment; filename="contractlens-{contract_id[:8]}{suffix}.{fmt}"'}
+    if kind == "report" and fmt in ("docx", "html"):
+        blocks = markdown_blocks(render_markdown(report))
+    if fmt == "docx":
+        return Response(to_docx(blocks, title), media_type=_DOCX_TYPE, headers=headers)
+    if fmt == "html":
+        return Response(to_html(blocks, title), media_type="text/html; charset=utf-8")
     if fmt == "md":
         return Response(render_markdown(report), media_type="text/markdown; charset=utf-8", headers=headers)
     return JSONResponse(report, headers=headers)
@@ -377,6 +397,19 @@ def legal_graph_search(
 ):
     try:
         return BrowseLegalGraph(container.legal_graph).search(q, limit)
+    except Exception as e:
+        raise _http_error(e) from e
+
+
+@router.get("/legal-graph/provisions", dependencies=[Depends(get_current_user_id)])
+def legal_graph_provisions(
+    path: list[str] = Query(..., description="Đường dẫn điều khoản được trích dẫn (evidence_path)"),
+    container: AppContainer = Depends(get_container_dep),
+):
+    try:
+        return BrowseLegalGraph(container.legal_graph).provisions(path)
+    except ValidationError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
     except Exception as e:
         raise _http_error(e) from e
 
