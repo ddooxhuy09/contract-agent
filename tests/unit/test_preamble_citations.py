@@ -1,7 +1,10 @@
 """Preamble «Căn cứ …» citation parsing + validation helpers."""
 
 from pathlib import Path
+from datetime import date
 from unittest.mock import patch
+
+import pytest
 
 from app.agents.preamble_citations import (
     check_preamble_citations,
@@ -28,7 +31,7 @@ def test_parse_can_cu_from_sample():
 def test_preamble_flags_expired_doc():
     text = SAMPLE.read_text(encoding="utf-8")
 
-    def fake_lookup(doc_num: str):
+    def fake_lookup(doc_num: str, **kwargs):
         if doc_num.startswith("45/"):
             return {
                 "doc_id": "1",
@@ -72,7 +75,7 @@ def test_preamble_flags_date_mismatch():
         "Điều 1\n"
     )
 
-    def fake_lookup(doc_num: str):
+    def fake_lookup(doc_num: str, **kwargs):
         return {
             "doc_id": "1",
             "doc_num": "45/2019/QH14",
@@ -95,7 +98,7 @@ def test_preamble_flags_date_mismatch():
 def test_preamble_ok_when_docs_valid():
     text = SAMPLE.read_text(encoding="utf-8")
 
-    def fake_lookup(doc_num: str):
+    def fake_lookup(doc_num: str, **kwargs):
         if doc_num.startswith("45/"):
             title, issue = "Bộ luật Lao động", "2019-11-20"
         else:
@@ -122,7 +125,7 @@ def test_preamble_partial_effect_alone_is_not_a_risk():
     """status_flag=4 still in force: no concrete defect in the contract → no warning (false positive)."""
     text = SAMPLE.read_text(encoding="utf-8")
 
-    def fake_lookup(doc_num: str):
+    def fake_lookup(doc_num: str, **kwargs):
         return {
             "doc_id": doc_num,
             "doc_num": doc_num,
@@ -144,7 +147,7 @@ def test_preamble_partial_effect_alone_is_not_a_risk():
 def test_preamble_partial_effect_is_context_next_to_a_real_problem():
     text = SAMPLE.read_text(encoding="utf-8")
 
-    def fake_lookup(doc_num: str):
+    def fake_lookup(doc_num: str, **kwargs):
         expired = doc_num.startswith("91/")
         return {
             "doc_id": doc_num, "doc_num": doc_num, "title": "Bộ luật Lao động" if not expired else "Bộ luật Dân sự",
@@ -251,7 +254,7 @@ def test_review_preamble_basis_keeps_only_verified_effective_laws():
 
     text = SAMPLE.read_text(encoding="utf-8")
 
-    def fake_lookup(doc_num: str):
+    def fake_lookup(doc_num: str, **kwargs):
         ok = doc_num.startswith("45/")
         return {
             "doc_id": "1", "doc_num": doc_num, "title": "x", "doc_type": "Bộ luật",
@@ -265,3 +268,75 @@ def test_review_preamble_basis_keeps_only_verified_effective_laws():
     assert basis == ["45/2019/QH14"]
     assert risks and risks[0].severity == "critical"  # the expired 91/2015 is still reported
     assert lookup.call_count == 2  # one store lookup per «Căn cứ» line, shared by risks and basis
+
+
+def _document_row(title, kind, issued="2020-04-20", status=1):
+    return (title, "12/2020/QH14", title, kind, status, None,
+            date(2021, 1, 1), None, date.fromisoformat(issued), None)
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("kind,other", [("Luật", "Nghị quyết"), ("Thông tư", "Quyết định")])
+def test_number_collisions_use_type_and_name_not_row_order(kind, other, reverse):
+    from app.infrastructure.db.legal_repository import _select_document_row
+
+    wanted = _document_row(f"{kind} Bảo vệ dữ liệu", kind, status=2)
+    unrelated = _document_row(f"{other} về chương trình giám sát", other)
+    rows = [wanted, unrelated][::-1] if reverse else [wanted, unrelated]
+    assert _select_document_row(rows, name_hint="Bảo vệ dữ liệu", doc_type=kind) == wanted
+    assert _select_document_row(rows) is None
+    assert _select_document_row([unrelated], name_hint="Bảo vệ dữ liệu", doc_type=kind) is None
+
+
+def test_same_type_collisions_use_name_then_date_and_keep_real_date_mismatches():
+    from app.infrastructure.db.legal_repository import _select_document_row
+
+    first = _document_row("Bộ Luật Bảo vệ dữ liệu", "Luật")
+    second = _document_row("Bộ luật Bảo vệ dữ liệu", "Bộ luật", "2020-05-20")
+    other = _document_row("Luật Quản lý tài sản", "Luật")
+    assert _select_document_row([other, first], name_hint="bảo vệ dữ liệu", doc_type="Bộ luật") == first
+    assert _select_document_row([first, second], name_hint="Bảo vệ dữ liệu", doc_type="Luật") is None
+    assert _select_document_row([first, second], issue_date=date(2020, 5, 20)) == second
+    # One matching identity with a wrong cited date must still reach the date-mismatch check.
+    assert _select_document_row([first], issue_date=date(2020, 1, 1)) == first
+
+
+def test_lookup_passes_citation_identity_to_repository(monkeypatch):
+    import app.agents.preamble_citations as pre
+    import app.infrastructure.retrieval.context as ctx
+
+    seen = {}
+
+    class Docs:
+        def find_row_by_doc_num(self, variants, **hints):
+            seen.update(hints)
+            return _document_row("Luật Bảo vệ dữ liệu", "Luật")
+
+    monkeypatch.setattr(ctx, "get_legal_docs", lambda: Docs())
+    cite = parse_can_cu_citations("Căn cứ Luật Bảo vệ dữ liệu số 12/2020/QH14 ngày 20/04/2020;")[0]
+    row = pre._lookup_doc(cite.doc_num, cite=cite)
+    assert row["title"] == "Luật Bảo vệ dữ liệu"
+    assert seen == dict(name_hint="Bảo vệ dữ liệu", doc_type="Luật", issue_date=date(2020, 4, 20))
+
+
+def test_citations_with_same_number_but_different_identities_are_not_deduplicated():
+    text = ("Căn cứ Luật Bảo vệ dữ liệu số 12/2020/QH14 ngày 20/04/2020;\n"
+            "Căn cứ Nghị quyết Giám sát số 12/2020/QH14 ngày 12/03/2020;\n")
+    assert len(parse_can_cu_citations(text + text)) == 2
+
+
+def test_governing_documents_preserve_citation_identity(monkeypatch):
+    import app.agents.preamble_citations as pre
+    from app.agents.workflow import _governing_docs
+
+    seen = []
+
+    def lookup(number, *, cite=None):
+        seen.append(cite.name_hint if cite else None)
+        return {"doc_id": cite.name_hint} if cite else None
+
+    monkeypatch.setattr(pre, "_lookup_doc", lookup)
+    text = ("Căn cứ Luật Bảo vệ dữ liệu số 12/2020/QH14;\n"
+            "Căn cứ Nghị quyết Giám sát số 12/2020/QH14;\n")
+    assert len(_governing_docs(["12/2020/QH14"], None, text)) == 2
+    assert seen == ["Bảo vệ dữ liệu", "Giám sát"]

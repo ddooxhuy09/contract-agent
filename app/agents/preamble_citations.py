@@ -77,7 +77,7 @@ def parse_can_cu_citations(text: str) -> list[PreambleCite]:
     """Parse «Căn cứ Bộ luật … số X/Y/… ngày …» from the contract header."""
     preamble = extract_preamble(text)
     out: list[PreambleCite] = []
-    seen: set[str] = set()
+    seen: set[tuple] = set()
     for m in _CAN_CU_LINE.finditer(preamble):
         raw = m.group(1).strip().rstrip(".;,")
         # Skip non-instrument boilerplate
@@ -96,7 +96,8 @@ def parse_can_cu_citations(text: str) -> list[PreambleCite]:
             # for laws cited the administrative way, without a số hiệu.
             name_hint = re.split(r"\b(?:số|ngày)\b", after, maxsplit=1, flags=re.I)[0]
             name_hint = re.sub(r"\s+", " ", name_hint[:80]).strip(" ,.-")
-        key = (doc_num or raw).lower()
+        key = ((doc_num or raw).casefold(), pref[0].casefold() if pref else None,
+               (name_hint or "").casefold(), _parse_vn_date(raw))
         if key in seen:
             continue
         seen.add(key)
@@ -156,7 +157,7 @@ def _lookup_doc_by_name(name: str, issue_date: date) -> dict[str, Any] | None:
     return _row_to_doc(row) if row else None
 
 
-def _lookup_doc(doc_num: str) -> dict[str, Any] | None:
+def _lookup_doc(doc_num: str, *, cite: PreambleCite | None = None) -> dict[str, Any] | None:
     try:
         from app.infrastructure.retrieval.context import get_legal_docs
 
@@ -175,7 +176,12 @@ def _lookup_doc(doc_num: str) -> dict[str, Any] | None:
         )
     )
     try:
-        row = docs.find_row_by_doc_num(variants)
+        hints = {}
+        if cite:
+            prefix = re.match(_PREFIX, cite.raw, re.I)
+            hints = dict(name_hint=cite.name_hint, doc_type=prefix[0] if prefix else None,
+                         issue_date=cite.cited_date)
+        row = docs.find_row_by_doc_num(variants, **hints)
     except Exception as e:
         logger.warning("preamble lookup failed for %s: %s", doc_num, e)
         return None
@@ -240,9 +246,9 @@ def review_preamble(
         if _is_internal(cite):
             continue
         if cite.doc_num:
-            row = _lookup_doc(cite.doc_num)
+            row = _lookup_doc(cite.doc_num, cite=cite)
             ref = cite.doc_num
-            miss = f"Không tìm thấy văn bản số {cite.doc_num} trong kho pháp điển"
+            miss = f"Không tìm thấy hoặc chưa xác định duy nhất văn bản số {cite.doc_num} đúng tên và loại trong kho pháp điển"
         elif cite.name_hint and cite.cited_date:
             row = _lookup_doc_by_name(cite.name_hint, cite.cited_date)
             ref = (row or {}).get("doc_num") or cite.name_hint

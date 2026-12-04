@@ -44,7 +44,7 @@ def _hit(role="seed", note=None):
 @pytest.fixture
 def env(monkeypatch):
     """Faked collaborators; tests tweak the returned namespace."""
-    state = SimpleNamespace(llm_outputs=[], prompts=[], legal_calls=[], rag=None)
+    state = SimpleNamespace(llm_outputs=[], prompts=[], json_modes=[], legal_calls=[], rag=None)
 
     monkeypatch.setattr(rf, "get_contract_chunks", lambda: _Repo())
     monkeypatch.setattr(rf, "get_graph_rag", lambda: state.rag)
@@ -59,8 +59,9 @@ def env(monkeypatch):
     monkeypatch.setattr(rf, "retrieve_legal", fake_retrieve_legal)
     monkeypatch.setattr(rf, "format_legal_context", lambda docs, max_chars: f"LEGAL-CTX({len(docs)})")
 
-    def fake_chat(prompt, provider=None):
+    def fake_chat(prompt, provider=None, *, json_mode=False):
         state.prompts.append(prompt)
+        state.json_modes.append(json_mode)
         return state.llm_outputs.pop(0)
 
     monkeypatch.setattr(rf, "chat_completion", fake_chat)
@@ -93,6 +94,35 @@ def test_fallback_retrieval_arguments(env):
     assert query == f"Chấm dứt {scope}"
     assert kwargs == {"k": 4, "title": "Chấm dứt", "summary": scope, "contract_type": "HĐLĐ"}
     assert "LEGAL-CTX(1)" in env.prompts[0]
+
+
+def test_fallback_cannot_send_public_service_rules_to_an_ordinary_labor_judge(env, monkeypatch):
+    docs = [
+        SimpleNamespace(page_content="Hợp đồng làm việc có thời hạn tối thiểu.",
+                        metadata={"title": "Nghị định tuyển dụng và quản lý viên chức"}),
+        SimpleNamespace(page_content="Điều 20. Loại hợp đồng lao động.", metadata={"title": "Bộ luật Lao động"}),
+    ]
+    monkeypatch.setattr(rf, "retrieve_legal", lambda *a, **k: docs)
+    seen = []
+    monkeypatch.setattr(rf, "format_legal_context", lambda docs, **k: seen.append(list(docs)) or "\n".join(d.page_content for d in docs))
+    env.llm_outputs.append(_llm(severity="ok", issue=""))
+    rf.evaluate_clause(CLAUSE, contract_type="HĐLĐ công ty phần mềm", contract_id="c1")
+    assert seen[-1] == [docs[1]]
+    assert "thời hạn tối thiểu" not in env.prompts[0]
+
+
+def test_model_cannot_reintroduce_unretrieved_instrument_by_number_only(env, monkeypatch):
+    monkeypatch.setattr(rf, "retrieve_legal", lambda *a, **k: [SimpleNamespace(
+        page_content="Điều 20. Loại hợp đồng lao động.", metadata={"doc_number": "45/2019/QH14"},
+    )])
+    monkeypatch.setattr(rf, "resolve_legal_citations", lambda *a, **k: [
+        LegalCitation(title="Nghị định 77/2022/NĐ-CP", doc_number="77/2022/NĐ-CP"),
+    ])
+    env.llm_outputs.append(_llm(issue="Thời hạn hợp đồng phải tối thiểu theo văn bản khác."))
+    risk = rf.evaluate_clause(CLAUSE, contract_type="HĐLĐ công ty phần mềm", contract_id="c1")
+    assert risk.title == "Căn cứ ngoài phạm vi đã đối chiếu"
+    assert "phải tối thiểu" not in risk.issue
+    assert not risk.legal_citations and not risk.revised_clause
 
 
 def test_graph_rag_path_uses_rag_context_and_arguments(env):
@@ -335,10 +365,62 @@ def test_no_loai_keeps_severity(env, monkeypatch):
 
 def test_rule_hint_goes_into_prompt(env, monkeypatch):
     _flags(monkeypatch, False)
-    env.llm_outputs.append(_llm())
+    env.llm_outputs.append(_llm(loai="vi_pham"))
     rf.evaluate_clause(CLAUSE, contract_id="c1", rule_hint="Phạt tiền / khấu trừ lương")
     assert "Phạt tiền / khấu trừ lương" in env.prompts[0]
     assert "câu phủ định" in env.prompts[0]
+
+
+@pytest.mark.parametrize("kind", ["potential_violation", "violation", "", "uncertain"])
+def test_unknown_finding_type_never_silently_demotes_severity(env, monkeypatch, kind):
+    _flags(monkeypatch, True)
+    env.llm_outputs.append(_llm(severity="critical", loai=kind))
+    risk = rf.evaluate_clause(CLAUSE, contract_id="c1")
+    assert risk.severity == "critical" and risk.finding_type is None
+
+
+def test_judge_uses_json_mode_and_accepts_only_canonical_enum_formatting(env, monkeypatch):
+    _flags(monkeypatch, False)
+    env.llm_outputs.append(_llm(severity=" CRITICAL ", loai=" VI_PHAM "))
+    risk = rf.evaluate_clause(CLAUSE, contract_id="c1", rule_hint="Một nghĩa vụ bắt buộc")
+    assert risk.severity == "critical" and risk.finding_type == "vi_pham"
+    assert env.json_modes == [True]
+
+
+def test_json_mode_is_kept_on_corrective_attempt_and_bad_output_reason_is_logged(env, monkeypatch, caplog):
+    _flags(monkeypatch, False)
+    env.llm_outputs.extend(["{not valid json", _llm(loai="vi_pham")])
+    assert rf.evaluate_clause(CLAUSE, contract_id="c1", rule_hint="Quyền lợi bắt buộc").severity == "warning"
+    assert env.json_modes == [True, True]
+    assert "reason=malformed_json" in caplog.text
+
+
+@pytest.mark.parametrize("severity,kind", [("ok", "vi_pham"), ("ok", "gop_y"),
+                                          ("warning", "khong_co"), ("warning", None)])
+def test_inconsistent_rule_verdict_is_unusable_not_a_rejection(env, monkeypatch, severity, kind):
+    _flags(monkeypatch, False)
+    env.llm_outputs.extend([_llm(severity=severity, loai=kind)] * 2)
+    with pytest.raises(rf.JudgeUnparsable, match="after retry"):
+        rf.evaluate_clause(CLAUSE, contract_id="c1", rule_hint="Một quyền lợi bắt buộc bị giảm")
+    assert len(env.prompts) == 2
+
+
+@pytest.mark.parametrize("kind,severity", [("vi_pham", "warning"), ("khong_co", "ok")])
+def test_inconsistent_rule_verdict_gets_one_corrective_attempt(env, monkeypatch, kind, severity):
+    _flags(monkeypatch, False)
+    env.llm_outputs.extend([_llm(severity="ok", loai="vi_pham"), _llm(severity=severity, loai=kind)])
+    risk = rf.evaluate_clause(CLAUSE, contract_id="c1", rule_hint="Quyền lợi bắt buộc bị giảm")
+    assert risk.finding_type == kind and risk.severity == severity
+    assert len(env.prompts) == 2
+    assert "Nhãn phân loại lần trước" in env.prompts[1]
+    assert "không ghép nhiều nhãn" in env.prompts[1]
+
+
+def test_consistent_rule_verdict_does_not_retry(env, monkeypatch):
+    _flags(monkeypatch, False)
+    env.llm_outputs.append(_llm(loai="vi_pham"))
+    assert rf.evaluate_clause(CLAUSE, contract_id="c1", rule_hint="Một nghĩa vụ luật định").severity == "warning"
+    assert len(env.prompts) == 1
 
 
 def test_no_rule_hint_no_hint_section(env, monkeypatch):

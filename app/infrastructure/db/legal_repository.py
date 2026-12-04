@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 from datetime import date
+import re
+import unicodedata
 
 from app.domain.entities.legal import (
     LegalChunk,
@@ -65,6 +67,31 @@ _EFF_UPSERT = """
 
 def _eff_params(n: LegalNode) -> tuple:
     return (n.eff_from, n.eff_to, n.eff_flag, int(n.status_flag or 0))
+
+
+def _select_document_row(
+    rows: list[tuple], *, name_hint: str | None = None,
+    doc_type: str | None = None, issue_date: date | None = None,
+) -> tuple | None:
+    def normalized(value: str) -> str:
+        return " ".join(unicodedata.normalize("NFC", value or "").casefold().split())
+
+    def family(value: str) -> str:
+        # Corpus metadata uses both «Luật» and «Bộ luật» for codes.
+        return normalized(value).removeprefix("bộ ")
+
+    if doc_type:
+        rows = [r for r in rows if family(r[3]) == family(doc_type)]
+    if name_hint:
+        name = re.compile(r"(?<!\w)" + re.escape(normalized(name_hint)) + r"(?!\w)")
+        rows = [r for r in rows if name.search(normalized(r[2]))]
+    if len(rows) > 1 and issue_date:
+        dated = [r for r in rows if str(r[8])[:10] == issue_date.isoformat()]
+        if dated:
+            rows = dated
+    # Duplicate corpus records of the same instrument are safe; different identities are not.
+    identities = {(normalized(r[2]), family(r[3]), str(r[8])) for r in rows}
+    return rows[0] if rows and len(identities) == 1 else None
 
 
 class PgLegalDocumentRepository:
@@ -222,8 +249,11 @@ class PgLegalDocumentRepository:
                 )
                 return cur.fetchone()
 
-    def find_row_by_doc_num(self, variants: list[str]) -> tuple | None:
-        """Best document row whose ``doc_num`` matches one of the spelling ``variants``."""
+    def find_row_by_doc_num(
+        self, variants: list[str], *, name_hint: str | None = None,
+        doc_type: str | None = None, issue_date: date | None = None,
+    ) -> tuple | None:
+        """Resolve number collisions by identity, never by today's effectivity alone."""
         with get_db() as conn:
             with conn.cursor() as cur:
                 cur.execute(
@@ -237,14 +267,14 @@ class PgLegalDocumentRepository:
                       CASE status_flag
                         WHEN 1 THEN 0 WHEN 5 THEN 1 WHEN 4 THEN 2 WHEN 0 THEN 3 ELSE 9
                       END
-                    LIMIT 1
                     """,
                     (
                         [v.upper().replace("Đ", "D").replace("đ", "d") for v in variants],
                         variants,
                     ),
                 )
-                return cur.fetchone()
+                rows = cur.fetchall()
+        return _select_document_row(rows, name_hint=name_hint, doc_type=doc_type, issue_date=issue_date)
 
     def find_row_by_name_and_date(self, name: str, issue_date: date) -> tuple | None:
         """Law cited without số hiệu: title contains ``name`` and issued on ``issue_date``."""

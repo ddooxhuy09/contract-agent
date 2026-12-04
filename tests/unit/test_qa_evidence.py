@@ -6,6 +6,8 @@ from app.infrastructure.retrieval.query_rewrite import ground_qa_retrieval_query
 
 
 def test_topic_index_selects_same_evidence_for_prohibition_and_compliance():
+    assert evidence.topic_articles("Điều 1. Thời hạn và công việc hợp đồng") == (20,)
+    assert evidence.topic_articles("Thời hạn trả lương") == (97, 95, 94)
     for body in ("Công ty giữ bản gốc CCCD", "Công ty không giữ bản gốc CCCD"):
         assert evidence.topic_articles(body) == (17,)
     assert evidence.topic_articles("Điều 7. Kỷ luật\nĐi muộn trừ 200.000 đồng") == (127, 124, 102)

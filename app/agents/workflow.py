@@ -153,7 +153,7 @@ def _unchecked(clause: Clause, status: str) -> dict:
 
 def _rule_verdict(clause: Clause, risk: RiskItem | None) -> dict:
     """Judge reviewed a fixed-rule hit: confirmed -> the rule risk stands alone; else mark it rejected."""
-    if risk is not None and risk.severity in ("critical", "warning"):
+    if risk is not None and not (risk.severity == "ok" and risk.finding_type == "khong_co"):
         return {"risks": []}
     reason = (risk.issue if risk is not None else "") or "Mô hình không xác nhận vi phạm."
     return {"risks": [], "rule_rejected": [{"clause": str(clause.clause_number), "reason": reason[:300]}]}
@@ -282,9 +282,14 @@ def _governing_docs(basis: list[str], analysis: ContractAnalysis | None, text: s
     """legal_documents rows the contract rests on: its «Căn cứ» laws + today's Labor Code for an HĐLĐ."""
     from app.agents.labor_code_resolver import resolve_labor_code_document
     from app.agents.labor_completeness import is_labor_contract
-    from app.agents.preamble_citations import _lookup_doc
+    from app.agents.preamble_citations import _lookup_doc, parse_can_cu_citations
 
-    rows = [_lookup_doc(n) for n in basis]
+    cites = parse_can_cu_citations(text)
+    rows = [
+        _lookup_doc(n, cite=cite)
+        for n in basis
+        for cite in ([c for c in cites if c.doc_num == n] or [None])
+    ]
     if is_labor_contract(analysis, text):
         rows.append(resolve_labor_code_document(date.today()))
     return [r for r in rows if r]

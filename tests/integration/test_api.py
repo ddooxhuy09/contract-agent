@@ -6,6 +6,9 @@ from uuid import uuid4
 import pytest
 
 pytest.importorskip("langchain_huggingface")
+# Load native ML libraries on the main thread before TestClient starts its portal.
+# On Windows, first importing pyarrow through sklearn in the portal can crash.
+pytest.importorskip("sentence_transformers")
 
 from fastapi.testclient import TestClient
 

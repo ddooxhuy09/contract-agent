@@ -3,6 +3,32 @@
 import app.agents.llm_client as llm
 from app.agents.llm_client import _retry_delay_seconds, resolve_provider
 from app.core.settings import Settings
+from types import SimpleNamespace
+
+import pytest
+
+
+@pytest.mark.parametrize("json_mode", [False, True])
+def test_chat_completion_preserves_json_mode_on_key_rotation(monkeypatch, json_mode):
+    modes = []
+    invocations = []
+
+    class Model:
+        def invoke(self, prompt):
+            invocations.append(prompt)
+            if len(invocations) == 1:
+                raise RuntimeError("temporary key failure")
+            return SimpleNamespace(content='{"severity":"ok"}')
+
+    def get_model(provider, **kwargs):
+        modes.append(kwargs["json_mode"])
+        return Model()
+
+    monkeypatch.setattr(llm, "get_chat_model", get_model)
+    monkeypatch.setattr(llm, "active_api_key", lambda: "test-key")
+    monkeypatch.setattr(llm, "rotate_api_key_on_key_failure", lambda *args: True)
+    assert llm.chat_completion("Return JSON", json_mode=json_mode) == '{"severity":"ok"}'
+    assert modes == [json_mode, json_mode] and len(invocations) == 2
 
 
 def test_retry_delay_parses_seconds():

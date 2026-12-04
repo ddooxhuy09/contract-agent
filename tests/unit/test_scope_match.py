@@ -1,5 +1,7 @@
 """Sector-scope + normative hierarchy ranking (no fixed số hiệu bias)."""
 
+import pytest
+
 from app.domain.entities.search import RetrievedChunk
 from app.infrastructure.retrieval.legal_graph_rag import LegalGraphRag
 from app.infrastructure.retrieval.normative_rank import normative_rank
@@ -8,6 +10,28 @@ from app.infrastructure.retrieval.scope_match import (
     filter_sector_mismatches,
     is_sector_mismatch,
 )
+
+
+@pytest.mark.parametrize("title", [
+    "Nghị định về tuyển dụng, sử dụng và quản lý viên chức",
+    "Thông tư hướng dẫn chế độ hợp đồng làm việc của viên chức",
+    "Luật sửa đổi quy định về viên chức",
+])
+@pytest.mark.parametrize("contract", [
+    "Hợp đồng lao động xác định thời hạn tại công ty cổ phần. Công việc nghiên cứu dữ liệu.",
+    "HĐLĐ nhân viên bảo vệ tại bệnh viện công lập, không phải viên chức.",
+    "HĐLĐ công ty cung cấp phần mềm phục vụ tuyển dụng viên chức.",
+    "Không ký hợp đồng làm việc; ký HĐLĐ tại đơn vị sự nghiệp công lập.",
+])
+def test_public_service_rules_require_the_employment_regime_not_profession_or_employer(title, contract):
+    assert is_sector_mismatch(title, contract)
+
+
+def test_real_public_service_relationships_keep_their_own_regime():
+    assert not is_sector_mismatch("Quản lý viên chức", "Hợp đồng làm việc với viên chức tại bệnh viện công lập")
+    assert not is_sector_mismatch("Tuyển dụng công chức", "Tuyển dụng công chức vào ngạch công chức chuyên viên")
+    assert is_sector_mismatch("Tuyển dụng công chức", "Hợp đồng làm việc với viên chức")
+    assert not is_sector_mismatch("Bộ luật Lao động", "HĐLĐ tại đơn vị sự nghiệp công lập")
 
 
 def test_is_sector_mismatch_oil_gas_vs_tech_contract():

@@ -59,7 +59,7 @@ def test_checklist_distinguishes_present_partial_missing_and_not_applicable():
 def test_salary_that_is_present_is_not_reported_as_missing():
     wage = _status()["wage"]
     assert wage.status == CHUA_DAY_DU  # not THIEU: the amount 8.500.000 VNĐ/tháng is there
-    assert wage.found == ("Mức lương",)
+    assert wage.found == ("Mức lương", "Phụ cấp và các khoản bổ sung")
     assert "Hình thức trả lương" in wage.missing and "Thời hạn trả lương" in wage.missing
     assert _status("Hợp đồng lao động. Trả lương bằng chuyển khoản vào ngày 5 hàng tháng.")["wage"].found != ()
 
@@ -72,12 +72,15 @@ def test_rest_time_is_not_satisfied_by_the_overtime_sentence():
 
 
 def test_training_cost_clause_is_not_a_training_regime():
-    assert _status()["training"].status == THIEU  # text only talks about «chi phí đào tạo» as a penalty
+    assert _status()["training"].status == CHUA_DAY_DU  # costs are present, the regime is not
 
 
-def test_insurance_mentioned_only_to_exclude_it_is_not_present():
+def test_insurance_exclusion_is_present_but_unemployment_insurance_is_missing():
     ins = _status()["social_insurance"]
-    assert ins.status == THIEU and "không tham gia" in ins.missing[0]
+    assert ins.status == CHUA_DAY_DU
+    assert ins.found == ("Bảo hiểm xã hội", "Bảo hiểm y tế")
+    assert ins.missing == ("Bảo hiểm thất nghiệp",)
+    assert "không tham gia đóng" in ins.note
 
 
 def test_ppe_is_required_for_hazardous_work():

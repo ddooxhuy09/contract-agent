@@ -148,6 +148,7 @@ EXTRACTION_PROMPT = _compose(
 _SCOPE_RULE = """\
 - Mỗi văn bản chỉ áp dụng cho đối tượng / lĩnh vực / loại công việc nêu ở tên văn bản và mục «Phạm vi áp dụng» đầu ngữ cảnh luật; hợp đồng không thuộc phạm vi đó (ngành hẹp, công việc đặc thù, loại hợp đồng khác…) thì không dùng văn bản đó làm căn cứ, dù có số liệu giống.
 - Điều kiện nằm trong phạm vi của một văn bản (vd. «thời hạn từ X đến Y tháng làm công việc Z») chỉ mô tả ai được áp dụng văn bản đó, KHÔNG phải quy định chung cho mọi hợp đồng.
+- Phân biệt HĐLĐ thông thường với quan hệ công chức/viên chức và hợp đồng làm việc theo chế độ đó. Chỉ tên cơ quan công lập, nghề nghiệp hay khách hàng của doanh nghiệp không chứng minh người lao động là công chức/viên chức; không chuyển điều kiện của chế độ đặc thù thành yêu cầu chung cho HĐLĐ.
 """
 
 _CLAUSE_RISK_TASK = """\
@@ -273,8 +274,10 @@ CLAUSE_RISK_RULE_HINT = """\
 ## Kết quả quét tự động (cần kiểm chứng)
 Bộ quét từ khoá nghi điều khoản này vi phạm: {rules}.
 Bộ quét không hiểu câu phủ định ("không áp dụng…", "không được…") hay ngoại lệ hợp pháp. Đọc toàn văn điều khoản và:
-- nếu nội dung thật sự vi phạm như nghi vấn → severity=critical hoặc warning (loai="vi_pham" nếu có trường loai);
-- nếu từ khoá nằm trong câu phủ định, câu cấm, hoặc là trường hợp luật cho phép → severity=ok và nêu lý do ngắn trong issue.
+- nếu nội dung thật sự vi phạm như nghi vấn → severity=critical hoặc warning, loai="vi_pham";
+- nếu từ khoá nằm trong câu phủ định, câu cấm, hoặc là trường hợp luật cho phép → severity=ok, loai="khong_co" và nêu lý do ngắn trong issue.
+- Chỉ bác bỏ nghi vấn khi đã đối chiếu được nội dung và căn cứ cho phép. Góp ý cách viết hoặc thiếu thông tin không tự bác bỏ vi phạm đã phát hiện; không gán "gop_y"/"thieu_noi_dung" cho kết luận vẫn xác định nội dung trái quy định bắt buộc.
+- Trả đúng một nhãn loai, không ghép nhiều nhãn. Nếu điều khoản có nhiều vấn đề, chỉ cần một vi phạm có căn cứ thì kết luận chung là vi_pham; chỉ dùng khong_co khi bác bỏ được toàn bộ nghi vấn. severity=ok khi và chỉ khi loai=khong_co.
 """
 
 

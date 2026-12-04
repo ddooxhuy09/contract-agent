@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+import pytest
+
 from app.agents.labor_completeness import (
     check_labor_completeness,
     extract_job_context,
@@ -156,3 +158,60 @@ def test_fetch_article_helpers_return_none_without_rows_or_on_error(monkeypatch)
     monkeypatch.setattr(ctx, "get_legal_chunks", lambda: _Chunks([], error=RuntimeError("db down")))
     assert resolver.fetch_article_meta("D1", 21) is None
     assert resolver.fetch_article_snippet("D1", [21]) is None
+
+
+def _assessment(text, key):
+    from app.agents.labor_completeness import assess_mandatory_fields
+    return next(a for a in assess_mandatory_fields(text) if a.field.key == key)
+
+
+@pytest.mark.parametrize("text", [
+    "Công ty hỗ trợ một khoản tương đương 7% lương và cộng vào tiền lương mỗi tháng.",
+    "Khoản hỗ trợ đi lại 650.000 đồng được chi trả cùng lương.",
+    "Doanh nghiệp trợ cấp hàng tháng cho người lao động.",
+])
+def test_recurring_support_is_present_without_inventing_payment_form_or_deadline(text):
+    wage = _assessment(text, "wage")
+    assert "Phụ cấp và các khoản bổ sung" in wage.found
+    assert {"Hình thức trả lương", "Thời hạn trả lương"} <= set(wage.missing)
+
+
+def test_support_mention_without_salary_supplement_is_not_enough():
+    wage = _assessment("Công ty hỗ trợ kỹ thuật cho khách hàng.", "wage")
+    assert "Phụ cấp và các khoản bổ sung" in wage.missing
+
+
+@pytest.mark.parametrize("text,found,missing", [
+    ("Không đóng BHXH và BHYT.", ("Bảo hiểm xã hội", "Bảo hiểm y tế"), ("Bảo hiểm thất nghiệp",)),
+    ("Không tham gia đóng bảo hiểm xã hội, y tế và thất nghiệp.",
+     ("Bảo hiểm xã hội", "Bảo hiểm y tế", "Bảo hiểm thất nghiệp"), ()),
+    ("Công ty không đóng BHTN.", ("Bảo hiểm thất nghiệp",), ("Bảo hiểm xã hội", "Bảo hiểm y tế")),
+])
+def test_insurance_exclusions_are_present_content_with_separate_legality_note(text, found, missing):
+    item = _assessment(text, "social_insurance")
+    assert item.found == found and item.missing == missing
+    assert item.status == ("chua_day_du" if missing else "co")
+    assert "cảnh báo riêng" in item.note
+
+
+def test_insurance_absent_partial_and_complete_are_distinct():
+    assert _assessment("Mức lương 15 triệu đồng/tháng.", "social_insurance").status == "thieu"
+    partial = _assessment("Tham gia BHXH.", "social_insurance")
+    assert partial.status == "chua_day_du" and not partial.note
+    assert _assessment("Đóng BHXH, BHYT, BHTN theo pháp luật.", "social_insurance").status == "co"
+
+
+def test_training_costs_do_not_count_as_a_complete_training_regime():
+    absent = _assessment("Mức lương thỏa thuận.", "training")
+    costs = _assessment("Bồi hoàn chi phí đào tạo khi nghỉ việc.", "training")
+    regime = _assessment("NLĐ được đào tạo, bồi dưỡng kỹ năng nghề mỗi năm.", "training")
+    assert absent.status == "thieu"
+    assert costs.status == "chua_day_du" and costs.found and costs.missing and costs.note
+    assert regime.status == "co"
+
+
+def test_honorific_is_acknowledged_but_does_not_infer_gender_from_employer():
+    employee = _assessment("Người lao động: Bà Nguyễn A. Ngày sinh: 01/01/1990. CCCD: 123.", "employee_identity")
+    assert employee.missing == ("Giới tính",) and "xưng hô" in employee.note
+    employer = _assessment("Đại diện công ty: Ông Nguyễn B. Người lao động: Nguyễn C.", "employee_identity")
+    assert not employer.note

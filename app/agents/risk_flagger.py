@@ -21,7 +21,9 @@ from app.core.prompts import (
     CLAUSE_RISK_RULE_HINT,
 )
 from app.core.settings import get_settings
-from app.infrastructure.retrieval.context import get_contract_chunks, get_graph_rag
+from app.infrastructure.retrieval.context import (
+    contract_context, filter_sector_mismatches, get_contract_chunks, get_graph_rag,
+)
 from app.schemas.contract import Clause, RiskItem
 from app.vectorstore.retriever import format_legal_context, retrieve_legal
 
@@ -129,9 +131,12 @@ def _retrieve_legal(
         legal_docs, f"{clause.title or ''}\n{scope_summary}", as_of_date,
         contract_context=f"{contract_type or ''}\n{scope_summary}",
     )
-    if anchored is legal_docs:
+    filtered, dropped = filter_sector_mismatches(
+        anchored, contract_context(contract_type, scope_summary), content_attr="page_content",
+    )
+    if anchored is legal_docs and not dropped:
         return legal_docs, legal_context
-    return anchored, format_legal_context(anchored, max_chars=7000)
+    return filtered, format_legal_context(filtered, max_chars=7000)
 
 
 def _retrieve_legal_raw(
@@ -215,7 +220,7 @@ def _injection_risk(clause_ref: str, clause_text: str) -> RiskItem:
     )
 
 
-def _judge(prompt: str, provider: str, clause_number: str) -> dict:
+def _judge(prompt: str, provider: str, clause_number: str, *, verify_rule: bool = False) -> dict:
     """Call the LLM and parse its JSON verdict; retry once when the output is unusable.
 
     Raises ``JudgeUnparsable`` rather than returning an empty verdict, so a clause the
@@ -224,12 +229,38 @@ def _judge(prompt: str, provider: str, clause_number: str) -> dict:
     for attempt in (1, 2):
         # At temperature 0 the same prompt fails the same way; the usual cause is a reply cut at the
         # output limit (a long Điều rewritten in full), so the retry asks for a short verdict.
-        result = parse_json_object(chat_completion(prompt if attempt == 1 else prompt + "\n\n" + CLAUSE_RISK_COMPACT_RETRY, provider=provider))
-        if result is not None and result.get("severity") in _SEVERITIES:
+        correction = (
+            "\nNhãn phân loại lần trước thiếu hoặc không nhất quán. Trả đúng một loai: "
+            "vi_pham, thieu_noi_dung, gop_y hoặc khong_co; severity=ok khi và chỉ khi loai=khong_co. "
+            "Nếu có nhiều vấn đề, chỉ cần một vi phạm có căn cứ thì kết luận chung là vi_pham; "
+            "không ghép nhiều nhãn vào một trường. Không tự bác bỏ hay xác nhận khi thiếu căn cứ."
+        ) if verify_rule else ""
+        result = parse_json_object(chat_completion(
+            prompt if attempt == 1 else prompt + "\n\n" + CLAUSE_RISK_COMPACT_RETRY + correction,
+            provider=provider,
+            json_mode=True,
+        ))
+        if result is not None:
+            for key in ("severity", "loai"):
+                if isinstance(result.get(key), str):
+                    result[key] = result[key].strip().casefold()
+        valid = result is not None and result.get("severity") in _SEVERITIES
+        rejection = "malformed_json" if result is None else "invalid_severity"
+        if valid and verify_rule:
+            rejection = "invalid_or_inconsistent_finding_type"
+            valid = (
+                result.get("loai") in ("vi_pham", "thieu_noi_dung", "gop_y", "khong_co")
+                and ((result["severity"] == "ok") == (result.get("loai") == "khong_co"))
+            )
+        if valid:
+            if verify_rule:
+                logger.info("Rule verdict accepted: clause=%s severity=%s finding_type=%s attempt=%s",
+                            clause_number, result["severity"], result["loai"], attempt)
             if attempt == 2:
                 result["_compact_retry"] = True
             return result
-        logger.error("Unusable clause risk output for clause %s (attempt %s/2)", clause_number, attempt)
+        logger.warning("Unusable clause risk output for clause %s (attempt %s/2 reason=%s)",
+                       clause_number, attempt, rejection)
     raise JudgeUnparsable(f"clause {clause_number}: judge output unusable after retry")
 
 
@@ -250,8 +281,8 @@ def _risk_from_judgement(
     if severity == "ok" and not issue:
         return None
     loai = result.get("loai")
-    finding_type = loai if finding_types and isinstance(loai, str) else None
-    if finding_type and finding_type != "vi_pham" and severity in ("critical", "warning"):
+    finding_type = loai if finding_types and loai in ("vi_pham", "thieu_noi_dung", "gop_y", "khong_co") else None
+    if finding_type in ("thieu_noi_dung", "gop_y") and severity in ("critical", "warning"):
         # Missing content / drafting advice is shown, but not counted as a legal risk.
         severity = "info"
 
@@ -266,7 +297,7 @@ def _risk_from_judgement(
 
     notes: list[str] = []
     if result.get("_compact_retry"):
-        notes.append("Câu trả lời đầy đủ không đọc được (thường do quá dài); đây là kết quả rút gọn, không có bản sửa toàn văn.")
+        notes.append("Câu trả lời đầu không hợp lệ về định dạng hoặc phân loại; đây là kết quả rút gọn sau kiểm tra lại.")
     if revised:
         # A rewrite that still carries an illegal term, or is cut mid-sentence, is worse than none.
         problems = revised_clause_problems(clause_text, revised, check_facts=False)
@@ -295,6 +326,22 @@ def _risk_from_judgement(
     )
     if not citations:
         citations = resolve_legal_citations(result.get("legal_citations"), legal_basis_raw)
+    allowed_numbers = {
+        str((d.metadata or {}).get("doc_number") or (d.metadata or {}).get("doc_num") or "").strip().casefold()
+        for d in legal_docs
+    } - {""}
+    if allowed_numbers and any(
+        c.doc_number and c.doc_number.strip().casefold() not in allowed_numbers for c in citations
+    ):
+        # A model cannot introduce a new instrument after scope-filtered retrieval.
+        logger.warning("Clause verdict rejected: cited instrument absent from scoped evidence, clause=%s", clause_ref)
+        return RiskItem(
+            clause_ref=clause_ref, severity="warning", title="Căn cứ ngoài phạm vi đã đối chiếu",
+            issue="Kết luận của mô hình viện dẫn văn bản ngoài ngữ cảnh luật phù hợp đã đối chiếu; "
+                  "chưa đủ căn cứ để sử dụng kết luận đó. Cần rà soát lại phạm vi áp dụng.",
+            original_clause=clause_text or None, confidence=0.35,
+            recommendation="Đối chiếu lại văn bản và đối tượng áp dụng trước khi sử dụng kết luận.",
+        )
     # The judge's own scope verdict is enforced: a law it says does not cover this contract is never shown
     # as basis, and a conclusion that leaned on it is not stated as a certain violation.
     # The judge may name a law with its type in front («Thông tư 18/2021/TT-BLĐTBXH»), hence containment.
@@ -392,7 +439,7 @@ def evaluate_clause(
         prompt += "\n\n## Bối cảnh công việc từ CHÍNH hợp đồng (chỉ dùng thông tin nêu rõ)\n" + fence(job_context[:2000])
     # With the governing BLLĐ Điều in context, "no basis found" is reliable enough to split violations from
     # missing-content advice; without it the split would also demote real violations whose law was not retrieved.
-    finding_types = get_settings().judge_finding_types or any(
+    finding_types = bool(rule_hint) or get_settings().judge_finding_types or any(
         (d.metadata or {}).get("role") == "topic_anchor" for d in legal_docs
     )
     if finding_types:
@@ -400,7 +447,7 @@ def evaluate_clause(
     if rule_hint:
         prompt += "\n\n" + CLAUSE_RISK_RULE_HINT.format(rules=rule_hint)
 
-    result = _judge(prompt, provider, clause.clause_number)
+    result = _judge(prompt, provider, clause.clause_number, verify_rule=bool(rule_hint))
     return _risk_from_judgement(
         result,
         clause_ref=clause_ref,

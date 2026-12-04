@@ -243,12 +243,12 @@ async def ainvoke_masked(model, messages: list) -> str:
     return vault.unmask((await model.ainvoke(masked)).content)
 
 
-def chat_completion(prompt: str, provider: str = DEFAULT_PROVIDER) -> str:
+def chat_completion(prompt: str, provider: str = DEFAULT_PROVIDER, *, json_mode: bool = False) -> str:
     """Invoke chat model; on 429 sleep for server-suggested delay then retry (max 2 waits).
 
     Personal data is masked before the call and restored in the reply (``app.core.masking``).
     """
-    model = get_chat_model(provider)
+    model = get_chat_model(provider, json_mode=json_mode)
     vault = PiiVault()
     masked_prompt = vault.mask(prompt)
     _log_outgoing(masked_prompt)
@@ -263,7 +263,7 @@ def chat_completion(prompt: str, provider: str = DEFAULT_PROVIDER) -> str:
             logger.error("chat_completion failure (attempt %s/3): %s", attempt + 1,
                          mask_for_log(f"{e!r} | {traceback.format_exc()[-2000:]}", limit=3000))
             if attempt < 2 and rotate_api_key_on_key_failure(e, key_used):
-                model = get_chat_model(provider)
+                model = get_chat_model(provider, json_mode=json_mode)
                 continue
             delay = _retry_delay_seconds(e)
             # A per-day quota will not clear within a sleep: with no other key to move to, fail now.

@@ -141,7 +141,7 @@ class LegalGraphRag:
         )
         recovered = self._search.search(recovery_q, k=k_seed, min_score=0.0)
         kept2, _ = filter_sector_mismatches(recovered, ctx) if ctx else (recovered, [])
-        return kept2 or recovered[:k_seed]
+        return kept2
 
     @staticmethod
     def _hydrated_chunk(path_key: str, text: str, meta: dict, role: str) -> RetrievedChunk:
@@ -339,7 +339,7 @@ class LegalGraphRag:
             doc_type = c.metadata.get("doc_type")
             if doc_type:
                 header += f" [{doc_type}]"
-            issue_date = c.metadata.get("issue_date")
+            issue_date = str(c.metadata.get("issue_date") or "")
             if issue_date and len(issue_date) >= 4:
                 header += f" [{issue_date[:4]}]"
             if note:

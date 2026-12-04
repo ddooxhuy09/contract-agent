@@ -23,7 +23,7 @@ class Part:
 
     label: str
     pattern: re.Pattern[str]
-    # The item is mentioned but only to exclude it («không tham gia đóng BHXH») → not present.
+    # Exclusions are present content; flag them in a note, not as an absent provision.
     negate: re.Pattern[str] | None = None
 
 
@@ -68,6 +68,10 @@ _OFFICE_JOB = _pat(
 _HAZARD_JOB = _pat(
     r"nặng\s*nhọc", r"độc\s*hại", r"nguy\s*hiểm", r"hóa\s*chất", r"công\s*trường",
     r"vận\s*hành\s*máy", r"xưởng",
+)
+_INSURANCE_EXCLUSION = _pat(
+    r"không\s*(?:tham\s*gia\s*)?(?:đóng\s*)?(?:bảo\s*hiểm|BHXH|BHYT|BHTN)",
+    r"không\s*có\s*nghĩa\s*vụ\s*đóng\s*(?:bảo\s*hiểm|BHXH|BHYT|BHTN)",
 )
 
 # Khoản 1 Điều 21 BLLĐ 2019 — nội dung chủ yếu, split into the sub-items the law lists.
@@ -140,7 +144,11 @@ _MANDATORY: tuple[MandatoryField, ...] = (
             Part("Mức lương", _pat(r"mức\s*lương|lương\s*cơ\s*bản|\d[\d\.,]*\s*(?:VNĐ|đồng)\s*/\s*(?:tháng|giờ|ngày)|\d[\d\.,]*\s*(?:VNĐ|đồng)")),
             Part("Hình thức trả lương", _pat(r"hình\s*thức\s*trả\s*lương|trả\s*lương\s*(?:bằng|qua)|chuyển\s*khoản|tiền\s*mặt")),
             Part("Thời hạn trả lương", _pat(r"thời\s*hạn\s*trả\s*lương|ngày\s*trả\s*lương|trả\s*lương\s*(?:vào|định\s*kỳ|hằng\s*tháng|hàng\s*tháng)")),
-            Part("Phụ cấp và các khoản bổ sung", _pat(r"phụ\s*cấp|khoản\s*bổ\s*sung|tiền\s*thưởng|thưởng\s")),
+            Part("Phụ cấp và các khoản bổ sung", _pat(
+                r"phụ\s*cấp|khoản\s*bổ\s*sung|tiền\s*thưởng|thưởng\s",
+                r"(?:hỗ\s*trợ|trợ\s*cấp)[^;\n]{0,160}(?:cộng|chi\s*trả|trả\s*cùng)[^;\n]{0,80}(?:lương|thu\s*nhập)",
+                r"(?:hỗ\s*trợ|trợ\s*cấp)\s+(?:hằng|hàng)\s*tháng",
+            )),
         ),
     ),
     MandatoryField(
@@ -179,10 +187,12 @@ _MANDATORY: tuple[MandatoryField, ...] = (
         "i",
         (
             Part(
-                "Bảo hiểm xã hội, y tế, thất nghiệp",
-                _pat(r"bảo\s*hiểm\s*xã\s*hội|BHXH|bảo\s*hiểm\s*y\s*tế|BHYT|bảo\s*hiểm\s*thất\s*nghiệp|BHTN"),
-                negate=_pat(r"không\s*tham\s*gia\s*(?:đóng\s*)?Bảo\s*hiểm", r"không\s*đóng\s*(?:BHXH|BHYT)"),
+                "Bảo hiểm xã hội",
+                _pat(r"bảo\s*hiểm\s*xã\s*hội|\bBHXH\b"),
+                negate=_INSURANCE_EXCLUSION,
             ),
+            Part("Bảo hiểm y tế", _pat(r"bảo\s*hiểm[^.;\n]{0,40}\by\s*tế\b", r"\bBHYT\b"), negate=_INSURANCE_EXCLUSION),
+            Part("Bảo hiểm thất nghiệp", _pat(r"bảo\s*hiểm[^.;\n]{0,70}\bthất\s*nghiệp\b", r"\bBHTN\b"), negate=_INSURANCE_EXCLUSION),
         ),
     ),
     MandatoryField(
@@ -248,13 +258,22 @@ def assess_mandatory_fields(text: str, analysis: ContractAnalysis | None = None)
     for field in _MANDATORY:
         found: list[str] = []
         missing: list[str] = []
+        notes: list[str] = []
         for part in field.parts:
             if not part.pattern.search(body):
                 missing.append(part.label)
-            elif part.negate is not None and part.negate.search(body):
-                missing.append(f"{part.label} (hợp đồng chỉ nêu việc không tham gia — xem cảnh báo riêng)")
             else:
                 found.append(part.label)
+                if part.negate is not None and part.negate.search(body):
+                    notes.append("Đã có nội dung bảo hiểm nhưng có thỏa thuận không tham gia đóng; "
+                                 "đây không phải nội dung vắng mặt. Tính hợp pháp được kiểm tra ở cảnh báo riêng.")
+        if field.key == "training" and missing and re.search(r"chi\s*phí\s*đào\s*tạo", body, re.I):
+            found.append("Chi phí / bồi hoàn đào tạo")
+            notes.append("Nội dung chi phí hoặc bồi hoàn chưa thể hiện chế độ đào tạo, bồi dưỡng và nâng cao kỹ năng.")
+        if field.key == "employee_identity" and "Giới tính" in missing and re.search(
+            r"(?:người\s*lao\s*động|NLĐ|bên\s*B)\s*:\s*(?:ông|bà)\b", body, re.I
+        ):
+            notes.append("Đã có cách xưng hô ông/bà nhưng chưa ghi rõ giới tính; cần xác nhận, không suy đoán từ xưng hô.")
         if not missing:
             status = CO
         elif found:
@@ -265,7 +284,9 @@ def assess_mandatory_fields(text: str, analysis: ContractAnalysis | None = None)
             status = KHONG_AP_DUNG
         else:
             status = THIEU
-        note = "Công việc văn phòng/nghiên cứu: có thể ghi rõ «không áp dụng» trong hợp đồng." if status == KHONG_AP_DUNG else ""
+        if status == KHONG_AP_DUNG:
+            notes.append("Công việc văn phòng/nghiên cứu: có thể ghi rõ «không áp dụng» trong hợp đồng.")
+        note = " ".join(dict.fromkeys(notes))
         out.append(FieldAssessment(field, status, tuple(found), tuple(missing), note))
     return out
 
@@ -297,13 +318,11 @@ def missing_mandatory_fields(text: str) -> list[MandatoryField]:
 
 def _reason(a: FieldAssessment) -> str:
     if a.status == THIEU:
-        excluded = next((m for m in a.missing if "xem cảnh báo" in m), None)
-        return f"[Thiếu hoàn toàn] {a.field.label} ({a.field.law_ref})." + (
-            " Hợp đồng chỉ nêu việc không tham gia đóng — xem cảnh báo riêng." if excluded else ""
-        )
+        return f"[Thiếu hoàn toàn] {a.field.label} ({a.field.law_ref})."
     return (
         f"[Chưa đầy đủ] {a.field.label} ({a.field.law_ref}) — đã có: {'; '.join(a.found)}; "
-        f"còn thiếu: {'; '.join(a.missing)}."
+        f"còn thiếu / chưa ghi rõ: {'; '.join(a.missing)}."
+        + (f" {a.note}" if a.note else "")
     )
 
 

@@ -62,7 +62,7 @@ def test_flag_off_rule_clause_skips_judge(run):
 
 def test_flag_on_judge_rejects_downgrades_to_info(run):
     setup, calls = run
-    ok = RiskItem(clause_ref="Điều 1", issue="Câu phủ định: công ty không phạt tiền.", severity="ok")
+    ok = RiskItem(clause_ref="Điều 1", issue="Câu phủ định: công ty không phạt tiền.", severity="ok", finding_type="khong_co")
     analysis, risks = setup(True, lambda c, h: ok if h else None)
     assert ("1", _RULE) in calls and ("2", None) in calls
     r = _by_clause(risks)["Điều 1"]
@@ -91,3 +91,13 @@ def test_flag_on_judge_failure_keeps_rule_risk_and_not_unchecked(run):
     analysis, risks = setup(True, judge)
     assert _by_clause(risks)["Điều 1"].severity == "critical"
     assert analysis.coverage["chua_kiem"] == 0
+
+
+@pytest.mark.parametrize("severity,kind", [("info", "gop_y"), ("info", "thieu_noi_dung"),
+                                          ("info", None), ("ok", "vi_pham"), ("ok", None)])
+def test_only_explicit_consistent_rejection_can_downgrade_rule(run, severity, kind):
+    setup, _ = run
+    verdict = RiskItem(clause_ref="Điều 1", issue="Cần kiểm tra quyền lợi bị giảm.",
+                       severity=severity, finding_type=kind)
+    _, risks = setup(True, lambda c, h: verdict if h else None)
+    assert _by_clause(risks)["Điều 1"].severity == "critical"

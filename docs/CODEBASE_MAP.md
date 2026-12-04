@@ -40,14 +40,14 @@ Tra cứu nhanh "sửa gì ở đâu". Tên symbol lấy từ mã hiện tại; 
 | `qa_agent.py` | Đồ thị hỏi đáp: `answer_question`, `stream_answer_events`, `get_state_history`, `rewind_state`, `get_conversation_history`; `_retrieve_contract_docs` lấy Điều được hỏi; rà toàn hợp đồng qua `_all_contract_docs`/`_whole_contract_articles`, không cắt ngữ cảnh hoặc fallback sang top-k khi thiếu các Điều |
 | `qa_evidence.py` | `topic_articles`, `augment_legal_evidence`: chọn Điều luật theo chủ đề lao động, lấy văn bản thật qua repository, ghép đúng Điều và giữ `evidence_chunks`/`evidence_paths` từng khoản để format ngữ cảnh + ground trích dẫn đúng nguồn; không quyết định nhãn vi phạm |
 | `clause_parser.py` | `parse_contract` (LLM trích xuất điều khoản) |
-| `risk_flagger.py` | `evaluate_clause` (LLM + RAG cho một điều khoản; điều khoản chứa câu lệnh nhắm vào AI được báo rủi ro, không gửi LLM) |
+| `risk_flagger.py` | `evaluate_clause` (LLM + RAG cho một điều khoản; điều khoản chứa câu lệnh nhắm vào AI được báo rủi ro, không gửi LLM); kiểm tra/sửa nhãn verdict trong tối đa hai lần gọi, chỉ verdict bác bỏ nhất quán mới hạ cảnh báo quy tắc; log `Rule verdict accepted` |
 | `labor_red_flags.py` | Pattern xác định cho điều khoản trái luật lao động: `check_labor_red_flags`, `skip_llm_clause_numbers` |
-| `labor_completeness.py` | Nội dung bắt buộc Điều 21 BLLĐ: `check_labor_completeness` |
-| `preamble_citations.py` | Kiểm tra phần "Căn cứ…": `check_preamble_citations` |
+| `labor_completeness.py` | Nội dung bắt buộc Điều 21 BLLĐ: `check_labor_completeness`; phân biệt vắng mặt/chưa đủ/đã đề cập, tách BHXH–BHYT–BHTN; ghi chú riêng tính hợp pháp của điều khoản loại trừ |
+| `preamble_citations.py` | Kiểm tra phần "Căn cứ…": `check_preamble_citations`; truyền tên, loại, ngày ban hành để phân biệt văn bản trùng số hiệu, giữ danh tính khi tra cứu thay đổi sau ký |
 | `legal_citations.py` | Chuẩn hóa/ground trích dẫn: `resolve_legal_citations`, `ground_citations` |
 | `effectivity.py` | `evaluate_document_effectivity`, `citation_status_for_labor` |
 | `labor_code_resolver.py` | Tìm BLLĐ có hiệu lực theo ngày và lấy chunk Điều N, qua `get_legal_docs()` / `get_legal_chunks()` |
-| `llm_client.py` | `get_providers`, `resolve_provider`, `get_chat_model`, `chat_completion` (backoff 429), `ainvoke_masked`; mọi lời gọi LLM văn bản đi qua `chat_completion` hoặc `ainvoke_masked` để được che PII |
+| `llm_client.py` | `get_providers`, `resolve_provider`, `get_chat_model`, `chat_completion` (backoff 429, giữ `json_mode` khi đổi key), `ainvoke_masked`; mọi lời gọi LLM văn bản đi qua `chat_completion` hoặc `ainvoke_masked` để được che PII; judge dùng JSON mode |
 | `checkpointer.py`, `memory.py` | Checkpoint LangGraph và bộ nhớ hỏi đáp dài hạn (Postgres) |
 | `json_parsing.py` | `parse_json_object` cho đầu ra LLM |
 
@@ -58,7 +58,7 @@ Tra cứu nhanh "sửa gì ở đâu". Tên symbol lấy từ mã hiện tại; 
 | `container.py` | `AppContainer`, `build_container` |
 | `db/` | `connection.py`, `*_repository.py` (Pg adapter; `legal_repository.expand_paths` = bước mở rộng GraphRAG), `hierarchy_chain.py`, `schema_loader.py` |
 | `vector/` | `pg_search.py` (`PgContractVectorSearch`, `PgLegalVectorSearch`), `rrf.py` |
-| `retrieval/` | `legal_graph_rag.py` (`LegalGraphRag`), `query_rewrite.py` (`contract_clause_references`, `ground_qa_retrieval_query`), `scope_match.py`, `normative_rank.py`, `context.py` (`bind_retrieval`, `get_legal_docs`, `get_legal_chunks`) |
+| `retrieval/` | `legal_graph_rag.py` (`LegalGraphRag`), `query_rewrite.py` (`contract_clause_references`, `ground_qa_retrieval_query`), `scope_match.py` (ngành nghề và chế độ viên chức/công chức; không dùng tên cơ quan/nghề thay đối tượng hợp đồng), `normative_rank.py`, `context.py` (`bind_retrieval`, `get_legal_docs`, `get_legal_chunks`, bộ lọc phạm vi dùng chung) |
 | `legal_corpus/` | Parse folder crawl → artifact ingest: `assemble.load_document_folder`, `muc_luc_paths`, `van_ban_chunker`, `thuoc_tinh_mapper`, `internal_refs` (dẫn chiếu nội bộ, vị trí chính xác), `external_refs` (số hiệu/ID VBPL/tên luật + năm, loại văn bản để phân biệt số hiệu trùng → dẫn chiếu chéo; lọc cụm không chỉ vị trí), `clause_amendments`, `luoc_do_flatten`, `appendix`, `checkpoint`, `discover`, `effectivity` (nhận diện tiêu đề "Hiệu lực thi hành", khác với `agents/effectivity.py`) |
 | `agents/pipelines.py` | `LangGraphAnalyzePipeline`, `LangGraphQaPipeline` (bọc đồ thị, retry khi mất kết nối DB) |
 | `embeddings/`, `llm/`, `auth/`, `storage/` | `HuggingFaceEmbedder`, `GeminiChatModel`, `JwtTokenService`/`BcryptPasswordHasher`, `LocalObjectStorage` |

@@ -88,6 +88,21 @@ _SECTOR_SCOPES: list[tuple[re.Pattern[str], re.Pattern[str]]] = [
     ),
 ]
 
+# A public employer or a profession is not evidence of a public-service appointment.
+_EMPLOYMENT_REGIMES = [
+    (
+        re.compile(r"\bviên\s*chức\b", re.I),
+        re.compile(r"hợp\s*đồng\s*làm\s*việc|tuyển\s*dụng\s*viên\s*chức|"
+                   r"chức\s*danh\s*nghề\s*nghiệp\s*viên\s*chức|"
+                   r"(?:tư\s*cách|đối\s*tượng|bên\s*B)\s*:\s*viên\s*chức", re.I),
+    ),
+    (
+        re.compile(r"\bcông\s*chức\b", re.I),
+        re.compile(r"ngạch\s*công\s*chức|tuyển\s*dụng\s*công\s*chức|"
+                   r"(?:tư\s*cách|đối\s*tượng|bên\s*B)\s*:\s*công\s*chức", re.I),
+    ),
+]
+
 
 def _nfc(text: str) -> str:
     return unicodedata.normalize("NFC", text or "")
@@ -123,6 +138,16 @@ def is_sector_mismatch(doc_text: str, contract_text: str) -> bool:
         return False
     if is_general_labor_instrument(law):
         return False
+    for law_pat, contract_pat in _EMPLOYMENT_REGIMES:
+        if law_pat.search(law):
+            ordinary_labor = bool(re.search(r"hợp\s*đồng\s*lao\s*động|\bHĐLĐ\b", contract, re.I))
+            affirmative = any(
+                not re.search(r"(?:không|chưa)[^.;\n]{0,60}$", contract[max(0, m.start() - 60):m.start()], re.I)
+                and (not ordinary_labor or re.match(r"(?:tư\s*cách|đối\s*tượng|bên\s*B)\b", m[0], re.I))
+                for m in contract_pat.finditer(contract)
+            )
+            if not affirmative:
+                return True
     for law_pat, contract_pat in _SECTOR_SCOPES:
         if law_pat.search(law) and not contract_pat.search(contract):
             return True

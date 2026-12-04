@@ -7,6 +7,10 @@ from app.domain.ports.repositories import (
 )
 from app.domain.ports.services import ContractVectorSearch, LegalVectorSearch
 from app.infrastructure.retrieval.legal_graph_rag import LegalGraphRag
+from app.infrastructure.retrieval.scope_match import (
+    contract_context as contract_context,
+    filter_sector_mismatches as filter_sector_mismatches,
+)
 
 _contract_search: ContractVectorSearch | None = None
 _legal_search: LegalVectorSearch | None = None

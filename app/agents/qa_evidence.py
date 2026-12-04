@@ -14,6 +14,8 @@ from app.infrastructure.retrieval.context import get_legal_chunks, get_legal_doc
 # BLLĐ 2019 topic index, checked against the official consolidated 125/VBHN-VPQH.
 # These select provisions for compliant and violating text alike, never a label.
 _TOPICS = (
+    (r"thời\s*hạn(?:\s+và\s+công\s*việc)?\s*(?:của\s*)?hợp\s*đồng|"
+     r"loại\s*hợp\s*đồng|xác\s*định\s*thời\s*hạn", (20,)),
     (r"giấy\s*tờ|căn\s*cước|CCCD|CMND|hộ\s*chiếu|văn\s*bằng|bằng\s*cấp|chứng\s*chỉ|đặt\s*cọc", (17,)),
     (r"kỷ\s*luật|phạt\s*tiền|khấu\s*trừ|trừ\s*(?:\d[\d.,]*\s*đồng|lương)|chấm\s*công|đi\s*muộn", (127, 124, 102)),
     (r"đào\s*tạo|học\s*nghề|hoàn\s*trả.{0,30}học\s*phí", (62, 40)),

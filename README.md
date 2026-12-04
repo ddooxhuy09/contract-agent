@@ -107,10 +107,22 @@ cd frontend && npm install && npm run dev      # lint: npm run lint, build: npm 
 
 ### Test
 
+Judge gọi client với `json_mode=True` (dùng cấu hình JSON có sẵn của provider), kể cả khi sửa câu trả lời hoặc đổi key. Chỉ chuẩn hóa hoa/thường và khoảng trắng của nhãn enum; nhãn lạ vẫn bị loại. Log verdict bị loại ghi nguyên nhân định dạng/nhãn, không thêm nội dung hợp đồng. Test: `tests/unit/test_llm_retry.py`, `tests/unit/test_risk_flagger.py`.
+
+Bộ lọc phạm vi còn phân biệt quan hệ viên chức/công chức với HĐLĐ thông thường theo đối tượng và chế độ hợp đồng, không dựa vào số hiệu riêng. Tên cơ quan công lập hoặc từ khóa trong mô tả công việc không tự mở phạm vi này. Nguồn bị loại không được đưa lại qua recovery; đường truy hồi dự phòng và grounding dùng cùng bộ lọc. Mô hình viện dẫn số hiệu ngoài tập nguồn đã đối chiếu sẽ chỉ nhận thông báo chưa đủ căn cứ, không giữ kết luận cụ thể dựa vào nguồn đó. Chủ đề loại/thời hạn HĐLĐ lấy thêm Điều 20 BLLĐ làm căn cứ trực tiếp.
+
+Verdict kiểm chứng quy tắc được kiểm tra tính nhất quán ngay trong vòng đọc kết quả LLM: nếu thiếu/mâu thuẫn nhãn, lần thử thứ hai yêu cầu sửa nhãn và kết luận chung cho nhiều vấn đề. Vẫn tối đa hai lần gọi; nếu cả hai không hợp lệ thì giữ cảnh báo gốc, không tự diễn giải thành bác bỏ. Log `Rule verdict accepted` ghi nhãn và số lần thử, không ghi nội dung hợp đồng.
+
+Khi bật `RED_FLAG_LLM_VERIFY`, verdict thiếu nhãn phân loại hoặc mâu thuẫn không được dùng để bác bỏ cảnh báo quy tắc. Chỉ kết quả `severity=ok` với `loai=khong_co` nhất quán mới bác bỏ; góp ý hoặc thiếu thông tin không tự hạ cảnh báo. Các nhãn ngoài tập phân loại hợp lệ cũng không được chuyển ngầm thành góp ý. Test: `tests/unit/test_rule_llm_verify.py`, `tests/unit/test_risk_flagger.py`.
+
+Kiểm tra phần căn cứ phân biệt văn bản cùng số hiệu bằng tên, loại và ngày ban hành; trường hợp còn mơ hồ sẽ không tự chọn theo trạng thái hiệu lực. Checklist Điều 21 tách nội dung chưa có khỏi nội dung đã đề cập nhưng loại trừ quyền lợi (cảnh báo tính hợp pháp riêng), kiểm tra từng loại bảo hiểm và nhận diện khoản hỗ trợ cộng vào lương. Test hồi quy: `tests/unit/test_preamble_citations.py`, `tests/unit/test_labor_completeness.py`; test SQL trùng số hiệu: `tests/integration/test_preamble_resolution.py`.
+
 ```bash
 python -m pytest tests -q --ignore=tests/integration   # unit + fixture QA, không cần dịch vụ ngoài
 python -m pytest tests/integration -q                  # cần stack đang chạy
 ```
+
+Để chạy cả 4 test SQL dẫn chiếu, đặt `RUN_LEGAL_REF_DB_TESTS=1` và `DATABASE_URL` trỏ tới DB test riêng có extension `vector` và `ltree`. Trên Windows, test API nạp `sentence_transformers` ở main thread trước `TestClient` để tránh lỗi native `pyarrow` khi khởi động trong thread. Có thể đặt `USE_TF=0`, `USE_FLAX=0` khi môi trường Python có TensorFlow/Flax nhưng dự án chỉ dùng PyTorch; `HF_HUB_OFFLINE=1` ngăn tải model trong smoke test (không kiểm chứng embedding nếu model chưa có trong cache).
 
 Test unit không cần Postgres/Gemini (hiện 227 passed, 1 skipped khi có thư mục `data/` và `evaluation_results/`; clone mới không có hai thư mục này sẽ fail 17 test đọc dữ liệu, xem `docs/test_baseline.txt`).
 

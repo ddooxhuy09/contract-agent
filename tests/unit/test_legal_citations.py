@@ -13,6 +13,29 @@ from app.agents.legal_citations import (
 )
 
 
+def test_public_service_citation_is_not_grounded_for_private_employment():
+    from langchain_core.documents import Document
+
+    doc = Document(page_content="Điều 4. Thời hạn hợp đồng làm việc.", metadata={
+        "path": "SERVICE.D4", "doc_number": "77/2022/NĐ-CP",
+        "title": "Nghị định về tuyển dụng và quản lý viên chức", "status_flag": 1,
+    })
+    assert ground_citations([], ["SERVICE.D4"], [doc],
+                            contract_text="HĐLĐ nhân viên công ty cổ phần") == []
+
+
+def test_public_service_citation_is_preserved_for_a_real_public_service_contract():
+    from langchain_core.documents import Document
+
+    doc = Document(page_content="Điều 4. Thời hạn hợp đồng làm việc.", metadata={
+        "path": "SERVICE.D4", "doc_number": "77/2022/NĐ-CP",
+        "title": "Nghị định về tuyển dụng và quản lý viên chức", "status_flag": 1,
+    })
+    cites = ground_citations([], ["SERVICE.D4"], [doc],
+                             contract_text="Hợp đồng làm việc với viên chức tại đơn vị sự nghiệp công lập")
+    assert len(cites) == 1 and cites[0].evidence_path == "SERVICE.D4"
+
+
 def test_strip_chunk_ref_keeps_doc_number():
     raw = "[20/2023/TT-BCT | 163444:C2.M1.D6.K2]: Làm thêm phải có đồng ý."
     assert "163444" not in strip_internal_refs(raw)

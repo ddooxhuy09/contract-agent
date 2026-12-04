@@ -1,10 +1,23 @@
 """Unit tests for RRF, query rewrite, and LegalGraphRag hydrate (fake PG repositories)."""
 
+from datetime import date, datetime
+
+import pytest
+
 from app.domain.entities.search import RetrievedChunk
 from app.infrastructure.retrieval.legal_graph_rag import LegalGraphRag
 from app.infrastructure.retrieval.query_rewrite import rewrite_legal_query
 from app.infrastructure.vector.rrf import rrf_fuse
 from app.document.chunker import chunk_by_clause
+
+
+@pytest.mark.parametrize("issued", [date(2020, 4, 20), datetime(2020, 4, 20), "2020-04-20", None])
+def test_context_accepts_database_dates_as_well_as_serialized_dates(issued):
+    chunks = [RetrievedChunk(content="Điều 4. Quyền yêu cầu Tòa án.", score=1,
+                             metadata={"doc_number": "12/2020/QH14", "issue_date": issued})]
+    context = LegalGraphRag.format_context(chunks)
+    assert "Quyền yêu cầu Tòa án" in context
+    assert ("[2020]" in context) == (issued is not None)
 
 
 def test_rrf_fuse_prefers_items_in_both_lists():
@@ -74,6 +87,14 @@ class _FakeSearch:
                 },
             )
         ]
+
+
+def test_recovery_never_reintroduces_out_of_scope_seeds():
+    public = RetrievedChunk(content="Thời hạn tối thiểu", score=1, metadata={
+        "path": "P.D4", "title": "Quy định tuyển dụng viên chức",
+    })
+    rag = LegalGraphRag(_FakeSearch([public]), None)
+    assert rag._filter_seeds_by_sector([public], "HĐLĐ tại công ty cổ phần", "Thời hạn", "Thực tập sinh", 4) == []
 
 
 class _FakeChunks:
