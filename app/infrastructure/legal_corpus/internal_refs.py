@@ -57,6 +57,10 @@ _DOC_TYPE = (
     r"(?:Luật|Bộ\s+[Ll]uật|Nghị\s+định|Nghị\s+quyết|Thông\s+tư(?:\s+liên\s+tịch)?"
     r"|Quyết\s+định|Pháp\s+lệnh|Hiến\s+pháp|Chỉ\s+thị)"
 )
+_EXTERNAL_NUMBERED = re.compile(
+    rf"^\s*(?:của\s+)?{_DOC_TYPE}\b[^.\n;:]{{0,100}}?(?:\bsố\s+)?\d{{1,5}}/\d{{4}}/",
+    re.IGNORECASE,
+)
 _EXTERNAL_NAMED = re.compile(
     rf"^\s*,?\s*(?:của\s+)?{_DOC_TYPE}\b(?!\s+(?:này|nói\s+trên|trên)\b)(?!\s*(?:[.,;:)]|$))"
 )
@@ -88,16 +92,21 @@ _SEP = r"[ \t]*(?:,|;|\bvà\b|\bhoặc\b)(?:[ \t]*(?:và|hoặc)\b)?[ \t]*"
 _RANGE = r"[ \t]+đến[ \t]+"
 _LETTER = rf"{_POINT_LETTER}(?![A-Za-zÀ-ỹđĐ])"
 _POINTS = rf"(?<![A-Za-zÀ-ỹđĐ])(?:các\s+)?điểm\s*{_LETTER}(?:(?:{_SEP}|{_RANGE})(?:điểm\s*)?{_LETTER})*"
-_CLAUSE_NUMS = rf"(?:\d+(?:(?:{_SEP}|{_RANGE})(?:khoản\s*)?\d+)*(?![\dA-Za-zÀ-ỹ])|này\b)"
+_CLAUSE_NUMS = (
+    rf"(?:\d+(?:(?:{_SEP}|{_RANGE})(?:khoản\s*)?\d+)*(?![\dA-Za-zÀ-ỹ])|này\b)"
+)
 _CLAUSE_ITEM = rf"(?:{_POINTS},?\s+(?:của\s+)?)?(?<![A-Za-zÀ-ỹđĐ])(?<![Tt]ài\s)(?:các\s+)?khoản\s*{_CLAUSE_NUMS}"
 _PAT_CLAUSE_LIST_ART = re.compile(
     rf"{_CLAUSE_ITEM}(?:{_SEP}{_CLAUSE_ITEM})*(?:,?\s+(?:của\s+)?điều\s+(\d+|này)\b)?",
     re.IGNORECASE,
 )
 _RE_CLAUSE_ITEM = re.compile(
-    rf"(?:({_POINTS}),?\s+(?:của\s+)?)?(?<![A-Za-zÀ-ỹđĐ])(?<![Tt]ài\s)(?:các\s+)?khoản\s*({_CLAUSE_NUMS})", re.IGNORECASE
+    rf"(?:({_POINTS}),?\s+(?:của\s+)?)?(?<![A-Za-zÀ-ỹđĐ])(?<![Tt]ài\s)(?:các\s+)?khoản\s*({_CLAUSE_NUMS})",
+    re.IGNORECASE,
 )
-_RE_LETTER_TOK = re.compile(r"(?<![A-Za-zÀ-ỹđĐ])(đến|[a-zđ])(?![A-Za-zÀ-ỹđĐ])", re.IGNORECASE)
+_RE_LETTER_TOK = re.compile(
+    r"(?<![A-Za-zÀ-ỹđĐ])(đến|[a-zđ])(?![A-Za-zÀ-ỹđĐ])", re.IGNORECASE
+)
 _LETTER_ORDER = "a b c d đ e g h i k l m n o p q r s t u v x y".split()
 # A bare "điểm a khoản 1" followed by these points into an appendix/other structure.
 _BARE_NOT_ARTICLE = re.compile(
@@ -122,17 +131,19 @@ def _expand(tokens: list[str], order: list[str] | None = None) -> list[str]:
             out.append(tokens[i])
         i += 1
     return out
+
+
 # Article heading labels ("Điều 4." in "Điều 4. Tên điều", "## **Điều 5. …**") are not
 # citations; the title after the label is kept (it may cite "khoản 1 Điều 1 Thông tư này").
 _ARTICLE_HEADING = re.compile(
     rf"^[ \t#*]*Điều\s+\d+{_POINT_LETTER}?\s*\.", re.IGNORECASE | re.MULTILINE
 )
 _PAT_ART_RANGE = re.compile(
-    r"(?:các\s+)?(?:điều|Điều)\s+từ\s+(?:Điều\s+)?(\d+)\s+đến\s+(?:Điều\s+)?(\d+)",
+    r"(?:các\s+)?(?:điều|Điều)\s+(?:từ\s+(?:Điều\s+)?)?(\d+)\s+đến\s+(?:Điều\s+)?(\d+)",
     re.IGNORECASE,
 )
 _PAT_ARTS_LIST = re.compile(
-    r"(?:các\s+)?(?:điều|Điều)\s+(\d+(?:\s*,\s*\d+)+)\s+và\s+(\d+)",
+    r"(?:các\s+)?(?:điều|Điều)\s+(\d+(?:\s*(?:,|\bvà\b|\bhoặc\b)\s*(?:Điều\s+)?\d+)+)",
     re.IGNORECASE,
 )
 _PAT_ART = re.compile(
@@ -175,7 +186,35 @@ def _roman_or_int(token: str) -> int | None:
     for roman, val in _ROMAN:
         if up == roman:
             return val
-    return None
+    values = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100, "D": 500, "M": 1000}
+    if not re.fullmatch(r"[IVXLCDM]+", up):
+        return None
+    total = sum(
+        -values[c] if i + 1 < len(up) and values[c] < values[up[i + 1]] else values[c]
+        for i, c in enumerate(up)
+    )
+    if not 0 < total < 4000:
+        return None
+    remaining = total
+    canonical = ""
+    for value, token in [
+        (1000, "M"),
+        (900, "CM"),
+        (500, "D"),
+        (400, "CD"),
+        (100, "C"),
+        (90, "XC"),
+        (50, "L"),
+        (40, "XL"),
+        (10, "X"),
+        (9, "IX"),
+        (5, "V"),
+        (4, "IV"),
+        (1, "I"),
+    ]:
+        count, remaining = divmod(remaining, value)
+        canonical += token * count
+    return total if canonical == up else None
 
 
 def _point_token(letter: str) -> str:
@@ -202,13 +241,43 @@ def _source_clause_num(source_path: str) -> int | None:
     return None
 
 
+def citation_body(text: str, source_path: str) -> str:
+    """Exclude neighboring provision headings that leak into persisted chunks."""
+    article = _source_article_num(source_path)
+    clause = _source_clause_num(source_path)
+    point = source_path.rsplit(".", 1)[-1]
+    out = []
+    for line in text.splitlines(keepends=True):
+        cleaned = line.replace("**", "").replace("__", "").lstrip(" #\t")
+        art_match = re.match(r"Điều\s+(\d+)\s*\.", cleaned, re.I)
+        clause_match = re.match(r"(\d+)\.\s", cleaned)
+        point_match = re.match(r"([a-zđ])\)\s", cleaned, re.I)
+        if article is not None and art_match and int(art_match[1]) != article:
+            break
+        if clause is not None and clause_match and int(clause_match[1]) > clause:
+            break
+        if (
+            re.fullmatch(r"[a-z]+", point)
+            and point_match
+            and _point_token(point_match[1]) != point
+        ):
+            break
+        out.append(line)
+    return "".join(out)
+
+
 def _window_has_external(text: str, start: int, end: int) -> bool:
     """Skip citations that attach to another named instrument by số hiệu."""
-    after = text[end : end + 160]
+    after = text[end : end + 160].replace("[", "").replace("]", "")
+    if re.match(rf"^\s*(?:của\s+)?{_DOC_TYPE}\s+này\b", after, re.I):
+        return False
+    if _EXTERNAL_NUMBERED.search(after):
+        return True
     if _EXTERNAL_AFTER.search(after) or _AMEND_AFTER.search(after):
         return True
     chain = _TRAILING_CITES.match(after)
-    if _EXTERNAL_NAMED.search(after[chain.end() :] if chain else after):
+    tail = after[chain.end() :] if chain else after
+    if _EXTERNAL_NAMED.search(tail) or _EXTERNAL_NUMBERED.search(tail):
         return True
     before = text[max(0, start - 120) : start]
     if _EXTERNAL_BEFORE.search(before) or _AMEND_BEFORE.search(before):
@@ -216,9 +285,30 @@ def _window_has_external(text: str, start: int, end: int) -> bool:
     return False
 
 
-def parse_internal_refs(text: str) -> list[StructuralRef]:
+def normalize_citation_text(text: str) -> str:
+    text = _nfc(text).translate(str.maketrans({c: "-" for c in "‐‑‒–—−"}))
+    return re.sub(r"(?<=\w)[ \t]*([/-])[ \t]*(?=\w)", r"\1", text)
+
+
+def external_list_spans(text: str) -> list[tuple[int, int]]:
+    """Explicit instrument followed by 'tại:' governs the following list only."""
+    pattern = rf"{_DOC_TYPE}[^.\n;:]{{0,140}}\d{{1,5}}/\d{{4}}/[\w.-]+[^.\n;:]{{0,80}}\btại\s*:\s*\n"
+    spans = []
+    for match in re.finditer(pattern, text, re.I):
+        blank = re.search(r"\n[ \t]*\n", text[match.end() :])
+        spans.append((match.end(), match.end() + blank.start() if blank else len(text)))
+    return spans
+
+
+def parse_internal_refs(
+    text: str, *, allow_external: bool = False
+) -> list[StructuralRef]:
     """Parse citation phrases from chunk body (same-doc only)."""
-    body = _ARTICLE_HEADING.sub("", _nfc(text))
+    body = normalize_citation_text(text)
+    if not allow_external:
+        for start, end in reversed(external_list_spans(body)):
+            body = body[:start] + " " * (end - start) + body[end:]
+    body = _ARTICLE_HEADING.sub("", body)
     if not body.strip():
         return []
 
@@ -235,14 +325,14 @@ def parse_internal_refs(text: str) -> list[StructuralRef]:
     def _add(m: re.Match[str], ref: StructuralRef) -> None:
         if not _claim(m.start(), m.end()):
             return
-        if _window_has_external(body, m.start(), m.end()):
+        if not allow_external and _window_has_external(body, m.start(), m.end()):
             return
         refs.append(ref)
 
     for m in _PAT_CLAUSE_LIST_ART.finditer(body):
         if not _claim(m.start(), m.end()):
             continue
-        if _window_has_external(body, m.start(), m.end()):
+        if not allow_external and _window_has_external(body, m.start(), m.end()):
             continue
         art_tok = (m.group(1) or "này").lower()
         art = None if art_tok == "này" else int(art_tok)
@@ -255,17 +345,22 @@ def parse_internal_refs(text: str) -> list[StructuralRef]:
             # Bare "khoản 2" (no Điều, no điểm) is too often money/accounts: skip.
             if bare and not item.group(1) and not this_clause:
                 continue
-            clauses = [None] if this_clause else [
-                int(x) for x in _expand(re.findall(r"\d+|đến", nums))
-            ]
+            clauses = (
+                [None]
+                if this_clause
+                else [int(x) for x in _expand(re.findall(r"\d+|đến", nums))]
+            )
             # Points belong to the first khoản of their item.
             letters = (
-                _expand([t.lower() for t in _RE_LETTER_TOK.findall(item.group(1))], _LETTER_ORDER)
+                _expand(
+                    [t.lower() for t in _RE_LETTER_TOK.findall(item.group(1))],
+                    _LETTER_ORDER,
+                )
                 if item.group(1)
                 else []
             )
             for i, clause in enumerate(clauses):
-                for pt in (letters if i == 0 and letters else [None]):
+                for pt in letters if i == 0 and letters else [None]:
                     refs.append(
                         StructuralRef(
                             article=art,
@@ -293,7 +388,7 @@ def parse_internal_refs(text: str) -> list[StructuralRef]:
             a, b = b, a
         if not _claim(m.start(), m.end()):
             continue
-        if _window_has_external(body, m.start(), m.end()):
+        if not allow_external and _window_has_external(body, m.start(), m.end()):
             continue
         for n in range(a, b + 1):
             refs.append(StructuralRef(article=n))
@@ -302,7 +397,7 @@ def parse_internal_refs(text: str) -> list[StructuralRef]:
         nums = [int(x) for x in re.findall(r"\d+", m.group(0))]
         if not _claim(m.start(), m.end()):
             continue
-        if _window_has_external(body, m.start(), m.end()):
+        if not allow_external and _window_has_external(body, m.start(), m.end()):
             continue
         for n in nums:
             refs.append(StructuralRef(article=n))
@@ -314,7 +409,12 @@ def parse_internal_refs(text: str) -> list[StructuralRef]:
         else:
             _add(m, StructuralRef(article=int(tok)))
 
-    for m in _PAT_CHAPTER.finditer(body):
+    chapter_pattern = (
+        re.compile(r"(?<![A-Za-zÀ-ỹ])Chương\s+([IVXLCDM]+|\d+)\b", re.I)
+        if allow_external
+        else _PAT_CHAPTER
+    )
+    for m in chapter_pattern.finditer(body):
         n = _roman_or_int(m.group(1))
         if n is None:
             continue
@@ -325,25 +425,37 @@ def parse_internal_refs(text: str) -> list[StructuralRef]:
 
 def _index_by_article(index: MucLucIndex) -> dict[int, MucLucNode]:
     out: dict[int, MucLucNode] = {}
+    ambiguous: set[int] = set()
     for n in index.nodes:
         if n.level != "Article":
             continue
         leaf = n.path.rsplit(".", 1)[-1]
         m = re.fullmatch(r"D(\d+)", leaf)
         if m:
-            out[int(m.group(1))] = n
+            number = int(m.group(1))
+            if number in out:
+                ambiguous.add(number)
+            out[number] = n
+    for number in ambiguous:
+        del out[number]
     return out
 
 
 def _index_by_chapter(index: MucLucIndex) -> dict[int, MucLucNode]:
     out: dict[int, MucLucNode] = {}
+    ambiguous: set[int] = set()
     for n in index.nodes:
         if n.level != "Chapter":
             continue
         leaf = n.path.rsplit(".", 1)[-1]
         m = re.fullmatch(r"C(\d+)", leaf)
         if m:
-            out[int(m.group(1))] = n
+            number = int(m.group(1))
+            if number in out:
+                ambiguous.add(number)
+            out[number] = n
+    for number in ambiguous:
+        del out[number]
     return out
 
 
@@ -354,6 +466,7 @@ def resolve_structural_ref(
     index: MucLucIndex,
     articles: dict[int, MucLucNode] | None = None,
     chapters: dict[int, MucLucNode] | None = None,
+    nodes_by_path: dict[str, MucLucNode] | None = None,
 ) -> str | None:
     """Return structural path (no doc root), e.g. ``P1.C3.D14.K1.a``."""
     arts = articles if articles is not None else _index_by_article(index)
@@ -362,54 +475,56 @@ def resolve_structural_ref(
     if ref.chapter is not None and ref.article is None and not ref.use_source_article:
         if ref.clause is None and ref.point is None:
             node = chs.get(ref.chapter)
-            return node.path if node else f"C{ref.chapter}"
+            return node.path if node else None
 
     art_num = ref.article
     if ref.use_source_article or (
-        art_num is None and (ref.clause is not None or ref.point is not None or ref.use_source_clause)
+        art_num is None
+        and (ref.clause is not None or ref.point is not None or ref.use_source_clause)
     ):
         art_num = _source_article_num(source_path)
 
     if art_num is None:
         return None
 
-    # Only link to nodes that exist; a missing Điều is almost always another
-    # instrument's article, a missing Khoản/Điểm falls back to the nearest parent.
+    # Never silently replace a missing provision with its parent.
     art = arts.get(art_num)
+    if ref.use_source_article or ref.use_source_clause:
+        parts = source_path.split(".")[1:]
+        for i in range(len(parts) - 1, -1, -1):
+            if re.fullmatch(r"D\d+", parts[i]):
+                exact = ".".join(parts[: i + 1])
+                art = (
+                    nodes_by_path
+                    if nodes_by_path is not None
+                    else {n.path: n for n in index.nodes}
+                ).get(exact)
+                if art is not None and art.level != "Article":
+                    art = None
+                break
     if art is None:
         return None
 
     clause_num = ref.clause
     if ref.use_source_clause:
         clause_num = _source_clause_num(source_path)
+        if clause_num is None:
+            return None
 
     if clause_num is None:
         return art.path
 
-    clause = next(
-        (
-            n
-            for n in index.nodes
-            if n.level == "Clause"
-            and n.path.startswith(art.path + ".")
-            and n.path.endswith(f".K{clause_num}")
-        ),
-        None,
+    nodes = (
+        nodes_by_path if nodes_by_path is not None else {n.path: n for n in index.nodes}
     )
+    clause = nodes.get(f"{art.path}.K{clause_num}")
     if clause is None:
-        return art.path
+        return None
     if ref.point is None:
         return clause.path
 
-    point = next(
-        (
-            n
-            for n in index.nodes
-            if n.level == "Point" and n.path == f"{clause.path}.{ref.point}"
-        ),
-        None,
-    )
-    return point.path if point else clause.path
+    point = nodes.get(f"{clause.path}.{ref.point}")
+    return point.path if point else None
 
 
 def extract_path_relations(
@@ -417,6 +532,7 @@ def extract_path_relations(
     index: MucLucIndex,
     *,
     path_root: str | None = None,
+    unresolved: list[dict[str, str]] | None = None,
 ) -> list[dict[str, str]]:
     """Build ``{source_path, target_path, ref_type}`` rows from chunk texts.
 
@@ -424,6 +540,7 @@ def extract_path_relations(
     """
     arts = _index_by_article(index)
     chs = _index_by_chapter(index)
+    nodes = {n.path: n for n in index.nodes}
     rows: list[dict[str, str]] = []
     seen: set[tuple[str, str]] = set()
 
@@ -432,7 +549,7 @@ def extract_path_relations(
         if ctype not in ("body", "effectivity"):
             continue
         source = ch.get("path") or ""
-        text = ch.get("chunk_text") or ""
+        text = citation_body(ch.get("chunk_text") or "", source)
         if not source or not text:
             continue
         root = path_root or _path_root(source)
@@ -443,8 +560,18 @@ def extract_path_relations(
                 index=index,
                 articles=arts,
                 chapters=chs,
+                nodes_by_path=nodes,
             )
             if not structural:
+                if unresolved is not None:
+                    unresolved.append(
+                        dict(
+                            source_path=source,
+                            identifier=root,
+                            reference=str(ref),
+                            reason="missing_internal_provision",
+                        )
+                    )
                 continue
             target = f"{root}.{structural}" if root else structural
             if target == source:
@@ -461,3 +588,41 @@ def extract_path_relations(
                 }
             )
     return rows
+
+
+def _level(token: str) -> str:
+    if re.fullmatch(r"D\d+[a-z]*", token):
+        return "Article"
+    if token.startswith("K"):
+        return "Clause"
+    if re.fullmatch(r"C\d+", token):
+        return "Chapter"
+    if re.fullmatch(r"[a-z]+", token):
+        return "Point"
+    return "Other"
+
+
+def index_from_paths(paths: list[str]) -> MucLucIndex:
+    """Structural nodes (no doc root) implied by chunk paths and their ancestors."""
+    seen: dict[str, MucLucNode] = {}
+    for p in paths:
+        parts = p.split(".")[1:]
+        for i in range(1, len(parts) + 1):
+            sp = ".".join(parts[:i])
+            if sp not in seen:
+                seen[sp] = MucLucNode(
+                    id=sp,
+                    title="",
+                    level=_level(parts[i - 1]),
+                    path=sp,
+                    parent_path=".".join(parts[: i - 1]) or None,
+                    is_leaf=False,
+                )
+    nodes = list(seen.values())
+    return MucLucIndex(
+        nodes=nodes,
+        id_to_node=dict(seen),
+        id_to_path={},
+        cut_leaves=[],
+        appendix_roots=[],
+    )

@@ -187,16 +187,24 @@ def test_parse_keeps_this_instrument_and_lowercase_words():
     assert _acp("khoản 1 Điều 3 quyết định việc thu hồi") == {(3, 1, None)}
 
 
-def test_resolve_falls_back_to_existing_parent():
+def test_resolve_requires_exact_existing_provision():
     index = _mini_index()
 
     def res(**kw):
         return resolve_structural_ref(StructuralRef(**kw), source_path="doc.C3.D14.K1", index=index)
 
     assert res(article=999) is None  # not in this document
-    assert res(article=113, clause=9).endswith("D113")
-    assert res(article=113, clause=2, point="z").endswith("D113.K2")
+    assert res(article=113, clause=9) is None
+    assert res(article=113, clause=2, point="z") is None
+    assert res(chapter=999) is None
     assert res(article=113, clause=2, point="a").endswith("D113.K2.a")
+
+
+def test_internal_parser_rejects_linked_external_instrument():
+    assert parse_internal_refs("Theo Điều 3 của [Luật lao động](https://vbpl.vn/TW/Pages/vbpq-toanvan.aspx?ItemID=123).") == []
+    assert parse_internal_refs("Theo Điều 3 luật số 45/2019/QH14.") == []
+    assert parse_internal_refs("Theo Điều 3 quyết định số 1/2020/QĐ-TTg.") == []
+    assert parse_internal_refs("Theo Điều 3 và Điều 4 luật số 45/2019/QH14.") == []
 
 
 def _mini_index() -> MucLucIndex:

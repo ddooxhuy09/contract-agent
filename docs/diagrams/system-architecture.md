@@ -34,7 +34,9 @@ flowchart LR
     QA --> GM
     WF --> RET
     QA --> RET
-    RET -->|vector, ltree expand| PG
+    RET -->|vector, ltree, dan_chieu, sua_doi, bai_bo| PG
+    REFS["Rebuild / audit provision links"]
+    REFS -->|doc_id roots, exact provisions, backup before write| PG
     RET --> HF
     WF -->|checkpoint| PG
     QA -->|checkpoint, memory| PG

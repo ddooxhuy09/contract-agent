@@ -11,6 +11,7 @@ Tra cứu nhanh "sửa gì ở đâu". Tên symbol lấy từ mã hiện tại; 
 | `scripts/` | Nạp corpus, backfill, restore DB, audit, crawl (`crawl_vbpl/`) |
 | `tests/` | `unit/`, `integration/test_api.py`, `evaluation/`, `fixtures/` |
 | `evaluation/` | Benchmark (`benchmark/v04/`), gold set (`gold/`), v1 đóng băng (`contract_eval_v1/`), thí nghiệm dev đối chứng và audit (`contract_eval_v2/`); xem `evaluation/README.md` |
+| `evaluation/defense_candidate_20261203/` | Bộ ứng viên 54 tình huống / 108 câu để duyệt trước inference: `PREVIEW.md`, input không gold, nhãn đề xuất và hai phiếu duyệt. Chưa có gold cuối; chưa bao phủ toàn hợp đồng/OCR |
 | `evaluation_results/`, `data/` | Kết quả và dữ liệu cục bộ; không đọc/index |
 | `schema.sql` | Schema Postgres (nạp lúc khởi động) |
 | `docker-compose.yml`, `Dockerfile`, `docker/` | Triển khai (postgres, api, frontend) |
@@ -58,7 +59,7 @@ Tra cứu nhanh "sửa gì ở đâu". Tên symbol lấy từ mã hiện tại; 
 | `db/` | `connection.py`, `*_repository.py` (Pg adapter; `legal_repository.expand_paths` = bước mở rộng GraphRAG), `hierarchy_chain.py`, `schema_loader.py` |
 | `vector/` | `pg_search.py` (`PgContractVectorSearch`, `PgLegalVectorSearch`), `rrf.py` |
 | `retrieval/` | `legal_graph_rag.py` (`LegalGraphRag`), `query_rewrite.py` (`contract_clause_references`, `ground_qa_retrieval_query`), `scope_match.py`, `normative_rank.py`, `context.py` (`bind_retrieval`, `get_legal_docs`, `get_legal_chunks`) |
-| `legal_corpus/` | Parse folder crawl → artifact ingest: `assemble.load_document_folder`, `muc_luc_paths`, `van_ban_chunker`, `thuoc_tinh_mapper`, `internal_refs`, `clause_amendments`, `luoc_do_flatten`, `appendix`, `checkpoint`, `discover`, `effectivity` (nhận diện tiêu đề "Hiệu lực thi hành", khác với `agents/effectivity.py`) |
+| `legal_corpus/` | Parse folder crawl → artifact ingest: `assemble.load_document_folder`, `muc_luc_paths`, `van_ban_chunker`, `thuoc_tinh_mapper`, `internal_refs` (dẫn chiếu nội bộ, vị trí chính xác), `external_refs` (số hiệu/ID VBPL/tên luật + năm, loại văn bản để phân biệt số hiệu trùng → dẫn chiếu chéo; lọc cụm không chỉ vị trí), `clause_amendments`, `luoc_do_flatten`, `appendix`, `checkpoint`, `discover`, `effectivity` (nhận diện tiêu đề "Hiệu lực thi hành", khác với `agents/effectivity.py`) |
 | `agents/pipelines.py` | `LangGraphAnalyzePipeline`, `LangGraphQaPipeline` (bọc đồ thị, retry khi mất kết nối DB) |
 | `embeddings/`, `llm/`, `auth/`, `storage/` | `HuggingFaceEmbedder`, `GeminiChatModel`, `JwtTokenService`/`BcryptPasswordHasher`, `LocalObjectStorage` |
 
@@ -88,6 +89,8 @@ Tra cứu nhanh "sửa gì ở đâu". Tên symbol lấy từ mã hiện tại; 
 | Đổi truy xuất điều luật | `infrastructure/retrieval/`, `vector/pg_search.py` | `test_graphrag.py`, `test_qa_query_rewrite.py`, `test_scope_match.py` |
 | Đổi luồng hỏi đáp | `agents/qa_agent.py`, `memory.py` | `test_qa_memory.py`, `test_qa_self_correct.py`, `test_qa_whole_contract.py` |
 | Đổi parse/chunk hợp đồng | `document/`, `agents/clause_parser.py`, `core/dates.py` | `test_parser.py`, `test_extraction_dates.py`, `test_chunker.py`, `test_upload.py` |
+| Rebuild/audit liên kết từ DB | `scripts/rebuild_internal_refs.py` (`--scope`, `--dry-run`, `--audit-only`, `--after-root`, `--report-dir`, `--findings-file`), `legal_corpus/external_refs.py`; chạy sau mỗi batch ingest | `test_external_refs.py`, `test_effectivity_internal_refs.py`, `integration/test_legal_path_relations.py` (opt-in `RUN_LEGAL_REF_DB_TESTS=1`) |
+| Nạp danh sách thiếu nội dung không dùng LLM | `scripts/fill_missing_legal_content.py` (mặc định dry-run; `--download-only`, `--apply`, `--limit`, cache/checkpoint; tái dùng crawler + IngestLegalDocument) | `test_fill_missing_legal_content.py` |
 | Đổi nạp corpus pháp luật | `infrastructure/legal_corpus/`, `application/use_cases/legal_ingest.py`, `scripts/ingest_*.py` | `test_legal_corpus_parser.py`, `test_legal_ingest_unit.py`, `test_ingest_checkpoint.py`, `test_clause_amendments.py` |
 | Đổi schema DB | `schema.sql` (cần migration thủ công, ngoài phạm vi refactor) | — |
 | Thêm biến môi trường | `core/settings.py`, `.env.example`, README | — |

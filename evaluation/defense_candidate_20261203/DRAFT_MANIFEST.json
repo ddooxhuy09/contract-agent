@@ -1,0 +1,19 @@
+{
+  "status": "draft_review_packet_not_a_freeze",
+  "scenario_counts": {
+    "compliant": 24,
+    "violation": 24,
+    "insufficient_facts": 6
+  },
+  "n_questions": 108,
+  "n_topics": 12,
+  "source_reading_not_independent_legal_validation": true,
+  "system_inference_calls": 0,
+  "ready_for_system_evaluation": false,
+  "files": {
+    "source.json": "535ef99872b57042361158587060e830f94db0ffa6fa7decfb42d10e8430d104",
+    "inputs_no_gold.jsonl": "df170698179e656870a576362f95f91b0f9ad924609824c9cd5414bb13ed46b6",
+    "candidate_gold.jsonl": "eb0dde03bd193d7880693b8c720541c5f789d72530b9bc6a2dfcf3d2ffc90f85",
+    "PREVIEW.md": "9bbc7271c8f1290f4a59d952abd89839b6d60143624b6c371371b13df09fed16"
+  }
+}

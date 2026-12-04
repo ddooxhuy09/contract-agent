@@ -178,11 +178,13 @@ class LegalGraphRag:
         ancestor_paths = expansion.get("ancestor_paths") or []
         parent_clause_paths = expansion.get("parent_clause_paths") or []
         cited_paths = expansion.get("cited_paths") or []
+        amendment_paths = expansion.get("amendment_paths") or []
+        amendment_relations = expansion.get("amendment_relations") or []
         related_docs = expansion.get("related_docs") or []
         repealed = set(expansion.get("repealed_by_docs") or [])
 
         hydrate_paths = list(
-            dict.fromkeys([*cited_paths, *sibling_paths, *ancestor_paths, *parent_clause_paths])
+            dict.fromkeys([*cited_paths, *amendment_paths, *sibling_paths, *ancestor_paths, *parent_clause_paths])
         )
         texts = self._chunks.get_texts_by_paths(hydrate_paths)
         meta_rows = self._chunks.get_meta_by_paths(hydrate_paths)
@@ -195,7 +197,16 @@ class LegalGraphRag:
                 role = "sibling"
             if path_key in cited_paths:
                 role = "cited"
+            elif path_key in amendment_paths:
+                role = "amendment"
             by_path[path_key] = self._hydrated_chunk(path_key, text, meta_rows.get(path_key, {}), role)
+
+        for relation in amendment_relations:
+            if relation["path"] in by_path:
+                metadata = by_path[relation["path"]].metadata
+                metadata.setdefault("provision_relations", []).append(
+                    {k: relation[k] for k in ("source_path", "target_path", "ref_type")}
+                )
 
         if related_docs:
             related_hits = self._search.search_in_docs(query, related_docs, k=2)
@@ -306,6 +317,7 @@ class LegalGraphRag:
             "seed": [],
             "superseding": [],
             "cited": [],
+            "amendment": [],
             "sibling": [],
             "ancestor": [],
             "related": [],
@@ -332,6 +344,11 @@ class LegalGraphRag:
                 header += f" [{issue_date[:4]}]"
             if note:
                 header += f" ({note})"
+            for relation in c.metadata.get("provision_relations") or []:
+                header += (
+                    f"\nQuan hệ {relation['ref_type']}: {relation['source_path']} → {relation['target_path']}"
+                    " (đối chiếu nội dung và ngày hiệu lực; không tự suy ra trạng thái)."
+                )
             if c.metadata.get("role") == "topic_anchor":
                 paths = c.metadata.get("evidence_paths") or []
                 if len(paths) > 1:
@@ -348,8 +365,13 @@ class LegalGraphRag:
             )
         if sections["cited"]:
             blocks.append(
-                "### Điều khoản được seed dẫn chiếu (cùng văn bản)\n"
+                "### Điều khoản được seed dẫn chiếu (cùng hoặc khác văn bản)\n"
                 + "\n\n".join(sections["cited"])
+            )
+        if sections["amendment"]:
+            blocks.append(
+                "### Điều khoản liên quan sửa đổi / bãi bỏ (cần đối chiếu hiệu lực)\n"
+                + "\n\n".join(sections["amendment"])
             )
         if sections["sibling"] or sections["ancestor"]:
             blocks.append(
@@ -427,7 +449,7 @@ class LegalGraphRag:
         merged; the authority hierarchy only orders hydrated context chunks,
         which have no retrieval score of their own.
         """
-        role_rank = {"seed": 0, "labor_scope": 0.5, "cited": 0.8, "sibling": 1, "ancestor": 2, "related": 3, "superseding": 0}
+        role_rank = {"seed": 0, "labor_scope": 0.5, "cited": 0.8, "amendment": 0.9, "sibling": 1, "ancestor": 2, "related": 3, "superseding": 0}
         positions = {id(chunk): index for index, chunk in enumerate(chunks)}
 
         def key(chunk: RetrievedChunk):

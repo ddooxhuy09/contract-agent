@@ -58,7 +58,7 @@ Sơ đồ: [`diagrams/analysis-workflow.md`](diagrams/analysis-workflow.md), [`d
 ## Luồng dữ liệu
 
 - Ghi: file upload → `data/uploads`; chunk và vector hợp đồng → Postgres; corpus pháp luật → Postgres (`legal_documents`, hierarchy, `legal_embeddings`, quan hệ) qua `IngestLegalDocument`.
-- Đọc: vector search (Postgres, RRF ở `vector/rrf.py`) lấy seed; với câu hỏi về lao động còn tìm riêng trong Bộ luật Lao động 2019 và Nghị định 145/2020 (`RAG_LABOR_SCOPE`, role `labor_scope`) → mở rộng qua ltree (anh em, tổ tiên, khoản cha) và bảng `legal_document_relations` (văn bản liên quan, văn bản bãi bỏ/thay thế), `PgLegalChunkRepository.expand_paths` → hydrate theo path (`legal_graph_rag.py`).
+- Đọc: vector search (Postgres, RRF ở `vector/rrf.py`) lấy seed; với câu hỏi về lao động còn tìm riêng trong Bộ luật Lao động 2019 và Nghị định 145/2020 (`RAG_LABOR_SCOPE`, role `labor_scope`) → mở rộng qua ltree (anh em, tổ tiên, khoản cha) dẫn chiếu nội bộ/chéo văn bản `legal_path_relations` (`dan_chieu` đi từ nguồn đến đích, `sua_doi`/`bai_bo` đi hai chiều và giữ chiều cạnh gốc trong metadata; một bước, tối đa 6 chunk mỗi nhóm), và bảng `legal_document_relations` (văn bản liên quan, văn bản bãi bỏ/thay thế), `PgLegalChunkRepository.expand_paths` → hydrate theo path (`legal_graph_rag.py`).
 - Hiệu lực: `agents/effectivity.py` dùng `status_flag` 0..5 cùng `eff_from`/`eff_to` để quyết định có được trích dẫn theo ngày hợp đồng hay không.
 
 Sơ đồ: [`diagrams/system-architecture.md`](diagrams/system-architecture.md), [`diagrams/module-dependencies.md`](diagrams/module-dependencies.md).

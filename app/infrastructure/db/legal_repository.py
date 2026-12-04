@@ -489,13 +489,15 @@ def _empty_expansion() -> dict:
         "ancestor_paths": [],
         "parent_clause_paths": [],
         "cited_paths": [],
+        "amendment_paths": [],
+        "amendment_relations": [],
         "related_docs": [],
         "repealed_by_docs": [],
     }
 
 
 def _cited_paths(cur, seeds: list[str], limit: int) -> list[str]:
-    """Chunks a seed cites in its own document (legal_path_relations dan_chieu).
+    """Chunks a seed cites, within or across documents (dan_chieu).
 
     A target may be a Điều/Khoản without its own chunk: take the chunks under it,
     nearest first. Self-references ("Điều này") are left to sibling/ancestor expand.
@@ -529,6 +531,34 @@ def _cited_paths(cur, seeds: list[str], limit: int) -> list[str]:
         (seeds, seeds, min(limit, 6)),
     )
     return [r[0] for r in cur.fetchall()]
+
+
+def _amendment_paths(cur, seeds: list[str], limit: int) -> tuple[list[str], list[dict]]:
+    """One hop in either direction, preserving the original amendment edge."""
+    cur.execute(
+        """
+        WITH edges AS MATERIALIZED (
+            SELECT DISTINCT r.source_path,r.target_path,r.ref_type,
+                CASE WHEN r.source_path @> seed THEN r.target_path ELSE r.source_path END AS neighbor
+            FROM unnest(%s::ltree[]) seed
+            JOIN legal_path_relations r ON (r.source_path @> seed OR r.target_path @> seed)
+            WHERE r.ref_type IN ('sua_doi','bai_bo')
+        )
+        SELECT e.path::text,t.source_path::text,t.target_path::text,t.ref_type
+        FROM edges t
+        CROSS JOIN LATERAL (
+            SELECT path FROM legal_embeddings WHERE path <@ t.neighbor
+            ORDER BY nlevel(path),path LIMIT 6
+        ) e
+        WHERE e.path <> ALL(%s::ltree[])
+        ORDER BY nlevel(e.path)-nlevel(t.neighbor),e.path,t.source_path,t.target_path,t.ref_type
+        LIMIT %s
+        """, (seeds,seeds,max(0,min(limit,6))),
+    )
+    rows = cur.fetchall()
+    return list(dict.fromkeys(r[0] for r in rows)), [
+        dict(path=p,source_path=s,target_path=t,ref_type=k) for p,s,t,k in rows
+    ]
 
 
 def _seed_path_candidates(seed_keys: list[str]) -> list[str]:
@@ -846,12 +876,15 @@ class PgLegalChunkRepository:
                     return _empty_expansion()
                 seeds = [r[0] for r in rows]
                 doc_ids = list({r[1] for r in rows})
+                amendment_paths, amendment_relations = _amendment_paths(cur, seeds, limit)
 
                 return {
                     "sibling_paths": _sibling_paths(cur, seeds, limit),
                     "ancestor_paths": _ancestor_paths(cur, seeds, limit),
                     "parent_clause_paths": _parent_clause_paths(seeds),
                     "cited_paths": _cited_paths(cur, seeds, limit),
+                    "amendment_paths": amendment_paths,
+                    "amendment_relations": amendment_relations,
                     "related_docs": _related_docs(cur, doc_ids),
                     "repealed_by_docs": _repealed_by_docs(cur, doc_ids),
                 }

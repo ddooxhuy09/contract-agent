@@ -14,6 +14,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+from app.core.logging import logger
 
 from app.infrastructure.legal_corpus.muc_luc_derive import read_muc_luc
 from app.infrastructure.legal_corpus.muc_luc_paths import (
@@ -252,7 +253,7 @@ def parse_clause_amendments(
 
             # Same-doc: prefer local muc_luc if source id is present
             src_id = str(src.get("id") or "")
-            src_structural = index.id_to_path.get(src_id) if src_id else None
+            src_structural = index.id_to_path.get(src_id) if src_id and src_doc_id == target_doc_id else None
             if not src_structural:
                 src_structural = resolve_structural_from_embeddings(
                     src_doc_id or "",
@@ -350,22 +351,39 @@ def load_clause_amendments_folder(
 
 
 def upsert_path_relations(rows: list[PathRelationRow]) -> int:
-    """Insert into legal_path_relations; return inserted attempt count (ON CONFLICT skip)."""
+    """Insert only exact, retrievable endpoints using each document's current root."""
     if not rows:
         return 0
     from app.infrastructure.db.connection import get_db
+    from app.infrastructure.legal_corpus.internal_refs import index_from_paths
 
     n = 0
     with get_db() as conn:
         with conn.cursor() as cur:
+            doc_ids = sorted({d for r in rows for d in (r.source_doc_id, r.target_doc_id) if d})
+            cur.execute("SELECT doc_id,path::text FROM legal_documents WHERE doc_id=ANY(%s)", (doc_ids,))
+            roots = dict(cur.fetchall())
+            paths = load_embedding_paths_for_docs(doc_ids)
+            indexes = {d: index_from_paths(p) for d,p in paths.items()}
             for r in rows:
+                source_root = roots.get(r.source_doc_id)
+                target_root = roots.get(r.target_doc_id)
+                source_suffix = r.source_path.partition('.')[2]
+                target_suffix = r.target_path.partition('.')[2]
+                source_index = indexes.get(r.source_doc_id)
+                target_index = indexes.get(r.target_doc_id)
+                if (not source_root or not target_root or not source_index or not target_index
+                    or source_suffix not in source_index.id_to_node
+                    or target_suffix not in target_index.id_to_node):
+                    logger.warning("Skipping amendment with unavailable provision: %s -> %s", r.source_path, r.target_path)
+                    continue
                 cur.execute(
                     """
                     INSERT INTO legal_path_relations (source_path, target_path, ref_type)
                     VALUES (%s::ltree, %s::ltree, %s)
                     ON CONFLICT (source_path, target_path, ref_type) DO NOTHING
                     """,
-                    (r.source_path, r.target_path, r.ref_type),
+                    (f"{source_root}.{source_suffix}", f"{target_root}.{target_suffix}", r.ref_type),
                 )
                 n += cur.rowcount or 0
     return n

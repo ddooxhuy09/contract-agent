@@ -184,6 +184,26 @@ def test_legal_graph_rag_hydrates_cited_provisions():
     assert "được seed dẫn chiếu" in ctx and "text of C1.M1.D3.K2" in ctx
 
 
+def test_legal_graph_rag_keeps_amendment_direction_and_source():
+    class Amendments(_FakeChunks):
+        def expand_paths(self, seed_keys, limit=80):
+            return {
+                "amendment_paths": ["NEW.D1"],
+                "amendment_relations": [dict(path="NEW.D1", source_path="NEW.D1", target_path="OLD.D3", ref_type="sua_doi")],
+            }
+
+        def get_meta_by_paths(self, paths):
+            return {p: dict(doc_id="NEW", doc_number="99/2025/QH15", source_url="https://vbpl.vn/new", status_flag=1) for p in paths}
+
+    seed = RetrievedChunk(content="old", score=0.9, metadata=dict(path="OLD.D3", doc_id="OLD"))
+    hits = LegalGraphRag(_FakeSearch([seed]), Amendments()).retrieve_for_clause("t", "s")
+    amendment = next(h for h in hits if h.metadata['path']=='NEW.D1')
+    assert amendment.metadata['role']=='amendment'
+    assert amendment.metadata['source_url']=='https://vbpl.vn/new'
+    assert amendment.metadata['provision_relations']==[dict(source_path="NEW.D1", target_path="OLD.D3", ref_type="sua_doi")]
+    assert 'cần đối chiếu hiệu lực' in LegalGraphRag.format_context(hits)
+
+
 def test_legal_graph_rag_empty_expand_returns_seeds_only():
     seeds = [
         RetrievedChunk(

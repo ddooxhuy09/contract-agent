@@ -4,6 +4,7 @@
 
 | Bạn muốn | Mở |
 |---|---|
+| Xem bộ ứng viên mới để duyệt **trước khi chạy hệ thống** | [`defense_candidate_20261203/PREVIEW.md`](defense_candidate_20261203/PREVIEW.md): 54 tình huống, 108 câu; nhãn đề xuất, chưa có gold cuối. Phạm vi và điều kiện kiểm định: [`README`](defense_candidate_20261203/README.md) |
 | Xem **câu hỏi** của 34 case | [`benchmark/v04/PREVIEW_34_MIXED_TEMPORAL_CASES.md`](benchmark/v04/PREVIEW_34_MIXED_TEMPORAL_CASES.md) (bảng dễ đọc) hoặc `benchmark/v04/QUESTIONS_ONLY_NO_GOLD.json` (đầu vào runner) |
 | Xem **đáp án gold** | `benchmark/v04/MIXED_34_TEST_CASES_V04.json`. Runner không đọc file này, chỉ bước chấm điểm đọc |
 | Xem hợp đồng mẫu | `benchmark/v04/contracts/*.docx` (7 file) |

@@ -116,6 +116,8 @@ Test unit không cần Postgres/Gemini (hiện 227 passed, 1 skipped khi có th�
 
 ## Đánh giá
 
+Bộ ứng viên đang chuẩn bị để duyệt trước khi chạy hệ thống: [`54 tình huống / 108 câu`](evaluation/defense_candidate_20261203/PREVIEW.md). Đây là bản nháp cho đánh giá Điều và QA căn cứ, chưa được người duyệt nhãn, chưa đóng băng và chưa đo ContractLens; xem [phạm vi và tiêu chí kiểm định](evaluation/defense_candidate_20261203/README.md).
+
 Kết quả mới nhất: [`CAI_THIEN_V4_KET_QUA.md`](docs/bo_test_hoi_dong/CAI_THIEN_V4_KET_QUA.md). V4 thêm một lượt model kiểm chứng căn cứ, bổ sung bối cảnh hợp đồng và giảm nguồn lệch phạm vi; so với v3 trên 40 ca regression và 16 ca validation chưa dùng sửa v4. Đây là đánh giá QA câu hỏi chỉ rõ Điều, không thay điểm toàn test v1 hoặc workflow phân tích.
 
 Vòng cải tiến có nghiên cứu v3: [`NGHIEN_CUU_V3_KET_QUA.md`](docs/bo_test_hoi_dong/NGHIEN_CUU_V3_KET_QUA.md), phương pháp và nguồn sơ cấp ở [`RESEARCH_NOTES.md`](evaluation/contract_eval_v2/RESEARCH_NOTES.md). QA bổ sung truy xuất Điều luật chính xác theo chủ đề, ghép căn cứ trong đúng Điều và phân biệt nguồn hợp đồng với nguồn luật. So sánh thật với bản v2 trên dev, 32 ca regression từ test v1 và 8 ca giả lập mới đối chiếu nguồn Chính phủ; không sửa nhãn/rubric hoặc coi các nhóm này là benchmark pháp lý độc lập.
@@ -150,7 +152,7 @@ Mỗi văn bản là **một folder** (đặt dưới `data/crawl_data/…`, kh�
 | `luoc_do.json` | không | quan hệ doc↔doc → `legal_document_relations` |
 | `clause_amendments.json` | không | sửa đổi Điều/Khoản/Điểm → `legal_path_relations` |
 
-Path hierarchy / `legal_path_relations` root theo **số hiệu** (`100_2015_QH13.P1.C13…`). Embeddings hiện vẫn root theo `doc_id` portal (`96122.…`).
+Hierarchy, embeddings và `legal_path_relations` dùng chung root **`sanitize(doc_id)`** (`96122.P1.C13…`). Các cạnh cũ dùng số hiệu được chuẩn hóa bằng đợt rebuild bên dưới.
 
 ### Extract vs ingest (khi nào chạy gì)
 
@@ -256,6 +258,30 @@ python -m scripts.ingest_clause_amendments "data\crawl_data\documents" --dry-run
 python -m scripts.ingest_clause_amendments "data\crawl_data\documents"
 ```
 
+### 4b) Hoàn tất dẫn chiếu và audit trên corpus đã nạp
+
+Không crawl, gọi LLM hoặc embed lại. Chạy sau mỗi batch ingest (và sau `ingest_clause_amendments`) để nối cả văn bản đích được nạp sau nguồn:
+
+```powershell
+python -m scripts.rebuild_internal_refs --scope all --dry-run
+python -m scripts.rebuild_internal_refs --scope all
+python -m scripts.rebuild_internal_refs --scope all --audit-only
+# Chạy lại dry-run: citations_added/citations_removed/legacy_edges_repaired phải bằng 0.
+python -m scripts.rebuild_internal_refs --scope all --dry-run
+```
+
+Mặc định `--scope internal`; `cross` xử lý dẫn chiếu chéo và chuẩn hóa cạnh sửa đổi cũ; `all` xử lý cả hai. `--limit N` giới hạn số root; `--after-root ROOT` tiếp tục theo thứ tự root sau lượt đã hoàn tất. Nếu lượt trước có `failed_roots`, chạy lại từ đầu hoặc từ root trước lỗi đầu tiên; đừng chỉ lấy `last_root` vì sẽ bỏ qua lỗi.
+
+Bộ phân giải chuẩn hóa khoảng trắng quanh số hiệu/dấu gạch Unicode, nhận số hiệu không có từ “số”, và giữ phạm vi của danh sách “Luật … tại:”. Tên luật chỉ được nối khi metadata cho một đích duy nhất (hoặc có năm cụ thể để phân biệt); số hiệu trùng được lọc bằng loại văn bản nêu rõ trong nguồn, không chọn theo số chunk hay bản mới nhất. Cụm chung như “một số điều của” không phải vị trí điều khoản và được lọc khỏi báo cáo thiếu link. Metadata mâu thuẫn với loại văn bản nguồn được báo `document_metadata_mismatch`.
+
+Báo cáo `findings.csv` loại trùng trong từng văn bản; `remaining_documents.csv` tổng hợp theo nguyên nhân và định danh, kèm số lần xuất hiện, số văn bản nguồn và một vị trí mẫu. Đây là danh sách chưa phân giải, không phải khẳng định mọi mục đều thiếu corpus.
+
+Mỗi lượt ghi sao lưu toàn bảng liên kết vào CSV riêng trước khi sửa; giữ nguyên embeddings, quan hệ cấp văn bản và loại sửa đổi/bãi bỏ. Ghi theo transaction từng văn bản; chạy lại không thêm cạnh trùng. `--report-dir` chọn thư mục mới cho `relations_before.csv`, `findings.csv` và `summary.json`; mặc định nằm trong thư mục tạm `contractlens-legal-refs/<UTC timestamp>` (Docker: `/tmp/contractlens-legal-refs/`). Sao chép backup ra máy host trước khi xóa container.
+
+Chỉ nối số hiệu đầy đủ hoặc ID VBPL xác định duy nhất, đúng vị trí Điều/Khoản/Điểm và có chunk đích hoặc chunk con. Thiếu Khoản/Điểm không tự lùi lên cha. Số hiệu trùng, tên luật không đủ định danh và thiếu nội dung được liệt kê trong `findings.csv`, không tự chọn phiên bản mới nhất. Audit kiểm tra đường dẫn truy xuất được, không thay thế duyệt ngữ nghĩa thủ công.
+
+GraphRAG dùng dẫn chiếu một chiều trong/khác văn bản và cạnh `sua_doi`/`bai_bo` hai chiều, một bước; tối đa 6 chunk mỗi nhóm trước giới hạn tổng. Metadata giữ chiều cạnh gốc; không suy ra hiệu lực từ cạnh. Mã `loai_*` chưa rõ nghĩa chỉ được giữ và audit.
+
 ### 5) Bộ test hỏi đáp từ `data/dataset.csv`
 
 Sinh fixture QA offline và danh sách văn bản pháp luật chưa có trong local corpus:
@@ -302,3 +328,27 @@ python -m pytest tests/unit/test_legal_corpus_parser.py tests/unit/test_clause_a
 - `POST /api/v1/chat` · `chat/stream` (SSE) · `chat/{contract_id}/rewind`
 - `GET /api/v1/contracts` · `models` · `chat/{contract_id}/history` · `chat/{contract_id}/states`
 - `GET /health`
+
+Để xử lý tiếp đúng các văn bản nguồn có dòng chưa phân giải mà giữ nguyên văn bản ngoài danh sách, dùng `--findings-file <findings.csv>` cùng `scripts.rebuild_internal_refs` (hỗ trợ cả `--dry-run` và `--audit-only`). Bộ lọc lấy root từ `source_path`; không nạp văn bản hoặc embed lại.
+
+### Nạp tự động danh sách thiếu nội dung, không dùng LLM
+
+`python -m scripts.fill_missing_legal_content <need_content.csv> --output <thư-mục-riêng>` mặc định chỉ lập kế hoạch từ metadata/DB; không tải mạng, khởi tạo embedder hoặc ghi DB. Script gộp số hiệu trùng hoa/thường, ưu tiên định danh được dẫn nhiều nhất; metadata mơ hồ được giữ lại để rà soát.
+
+```powershell
+python -m scripts.fill_missing_legal_content tmp/legal-refs-20261203-v3/need_content.csv --output tmp/fill-content
+# Kiểm tra crawler và nội dung trước, không tạo embedding hay ghi DB:
+python -m scripts.fill_missing_legal_content tmp/legal-refs-20261203-v3/need_content.csv --output tmp/fill-content --download-only --limit 1
+# Nạp văn bản đã xác định chắc; mặc định nghỉ 3 giây giữa các request:
+python -m scripts.fill_missing_legal_content tmp/legal-refs-20261203-v3/need_content.csv --output tmp/fill-content --apply --limit 10
+```
+
+Chạy lại cùng lệnh để tiếp tục; `--limit` giới hạn số văn bản sẵn sàng được thử trong lượt, gồm cả lượt lỗi. DB là căn cứ bỏ qua văn bản đã có chunk (kể cả khi checkpoint cũ hoặc mất). Cache đã đủ file và đúng ID/số hiệu được tái dùng, không tải lại. Lỗi không chặn các văn bản tiếp theo; `results.json`/`summary.json` ghi trạng thái và loại lỗi, checkpoint được ghi sau commit. Lỗi nguồn/session crawler cần sửa trước khi chạy batch lớn; không tự đoán lại văn bản hoặc dùng LLM làm phương án dự phòng.
+
+`--apply` dùng `HuggingFaceEmbedder` local và `IngestLegalDocument`, transaction từng văn bản; kiểm tra lại DB dưới row lock trước khi embed để tránh ghi đè nội dung vừa được nạp bởi lượt khác. Tạo chunk/mục lục bằng parser hiện có. Không khởi tạo chat model, không gọi API LLM; vẫn tốn CPU/RAM/thời gian tạo embedding. Không tự thay schema hoặc crawl ngoài danh sách. Văn bản đã có nội dung không bị thay thế.
+
+Sau khi hoàn tất batch nạp, chạy `scripts.rebuild_internal_refs --scope all --dry-run`, rồi ghi thật và audit theo hướng dẫn ở trên để nối cả nguồn trước đây chưa phân giải. Không chỉ lọc theo danh sách nội bộ cũ vì một đích mới có thể phục vụ nhiều văn bản khác.
+
+Docker: script/cache mặc định ví dụ `/tmp/fill-missing-content-run` chỉ nằm trong container; dùng `docker cp` sao lưu cache/checkpoint ra host trước khi xóa container. Có thể dùng lại cache bằng cách chép vào container rồi chạy cùng `--output`.
+
+Prerequisite cho lượt tải thật: Python cần có dependency crawler `beautifulsoup4`/`requests` và biến môi trường local `VBPL_COOKIE` chứa phiên vbpl.vn hợp lệ. Crawler hiện có yêu cầu cookie này; script không tự lấy cookie và không ghi giá trị cookie ra báo cáo. Đặt cookie trong môi trường local, không đưa vào chat/commit. Container API hiện có thể thiếu `beautifulsoup4`; ưu tiên Python host đã có môi trường crawler. Nếu thiếu dependency hoặc cookie, báo cáo ghi mã lỗi và đánh dấu các mục tiếp theo `blocked_setup` thay vì thử cả batch. Nếu cookie hết hạn hoặc source action thay đổi, lượt tải báo lỗi để sửa crawler; không gọi LLM thay thế.
