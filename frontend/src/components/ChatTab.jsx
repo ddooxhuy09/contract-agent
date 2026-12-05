@@ -164,15 +164,15 @@ export default function ChatTab({ contractId, provider }) {
   };
 
   return (
-    <div className="flex flex-col h-[calc(100vh-8.5rem)] md:h-[calc(100vh-8rem)] max-h-[900px] card overflow-hidden animate-fade-in">
-      <div className="px-4 sm:px-5 py-3.5 border-b border-rule">
+    <div className="flex flex-1 min-h-0 flex-col card overflow-hidden animate-fade-in">
+      <div className="shrink-0 px-4 sm:px-5 py-3.5 border-b border-rule">
         <h3 className="section-title">Hỏi đáp về hợp đồng</h3>
         <p className="text-[0.8125rem] text-ink-muted mt-0.5">
           Hỏi về hợp đồng hoặc gửi nội dung sửa đổi để kiểm tra, kèm căn cứ đối chiếu.
         </p>
       </div>
 
-      <div ref={scrollRef} className="flex-1 overflow-y-auto bg-paper/60 px-4 sm:px-5 py-4 space-y-3">
+      <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto bg-paper/60 px-4 sm:px-5 py-4 space-y-3">
         {loadingHistory ? (
           <p className="text-ink-muted text-center ui-text">Đang tải lịch sử hỏi đáp...</p>
         ) : messages.length === 0 ? (
@@ -200,7 +200,7 @@ export default function ChatTab({ contractId, provider }) {
 
       {error && <p className="px-4 sm:px-5 text-stamp text-[0.8125rem] font-medium pb-2">{error}</p>}
 
-      <div className="border-t border-rule p-3 sm:p-4 flex items-end gap-2">
+      <div className="shrink-0 border-t border-rule p-3 sm:p-4 flex items-end gap-2">
         <textarea
           aria-label="Câu hỏi về hợp đồng"
           className="flex-1 resize-none rounded-xl border border-rule bg-paper px-3.5 py-2.5 text-[0.9375rem] text-ink focus:outline-none focus:border-quiet focus:bg-paper-raised max-h-32"

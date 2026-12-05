@@ -122,8 +122,8 @@ export default function AnalysisResult({
   };
 
   return (
-    <main className={mainClassName}>
-      <header className="sticky top-11 md:top-0 z-30 bg-paper-raised/95 backdrop-blur-sm border-b border-rule">
+    <main className={`${mainClassName} ${activeTab === "chat" ? "h-dvh !min-h-0 !pb-0 flex flex-col overflow-hidden" : ""}`}>
+      <header className="sticky top-11 md:top-0 z-30 shrink-0 bg-paper-raised/95 backdrop-blur-sm border-b border-rule">
         <div className="max-w-content mx-auto w-full page-pad !py-0 h-14 flex items-center gap-2.5">
           <button
             type="button"
@@ -153,7 +153,7 @@ export default function AnalysisResult({
         )}
       </header>
 
-      <div className="page-pad max-w-content mx-auto w-full">
+      <div className={`page-pad mx-auto w-full ${activeTab === "chat" ? "flex flex-1 min-h-0 flex-col !p-2 md:!p-4" : "max-w-content"}`}>
         {activeTab === "report" && (
           <>
             <AiDisclaimer className="mb-4" />
