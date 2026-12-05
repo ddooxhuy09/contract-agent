@@ -109,3 +109,30 @@ def test_injection_detector():
     ]
     assert all(looks_like_prompt_injection(t) for t in attacks)
     assert not any(looks_like_prompt_injection(t) for t in normal)
+
+
+def test_masking_manifest_only_confirms_tokens_created_from_real_values():
+    vault = PiiVault()
+    masked = vault.mask("Nơi cư trú: [DIA_CHI_1]\nĐịa chỉ: 12 Đường Hoa, Quận 1, TP HCM")
+    assert "[DIA_CHI_1]" in masked and "[DIA_CHI_2]" in masked
+    assert vault.masked_tokens == ("[DIA_CHI_2]",)
+    assert "12 Đường Hoa" not in vault.masking_notice()
+    assert "[DIA_CHI_1]" not in vault.masking_notice()
+    assert vault.unmask("[DIA_CHI_1]") == "[DIA_CHI_1]"
+
+
+def test_async_masking_reserves_placeholders_across_all_messages():
+    seen = []
+
+    class Model:
+        async def ainvoke(self, messages):
+            seen.extend(message.content for message in messages)
+            return type("Response", (), {"content": "[DIA_CHI_1]"})()
+
+    out = asyncio.run(llm.ainvoke_masked(Model(), [
+        SystemMessage(content="Địa chỉ: 12 Đường Hoa, Quận 1, TP HCM"),
+        HumanMessage(content="Nơi cư trú: [DIA_CHI_1]"),
+    ]))
+    assert out == "[DIA_CHI_1]"
+    assert "[DIA_CHI_2]" in seen[0] and "[DIA_CHI_1]" not in seen[0]
+    assert "12 Đường Hoa" not in " ".join(seen)

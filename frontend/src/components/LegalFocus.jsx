@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { formatDate } from "../lib/presentation";
 import cytoscape from "cytoscape";
 import { fetchLegalNeighborhood } from "../api";
 import { describeGroups, docLabel, statusColor, zoomBy } from "../lib/legalGraph";
@@ -216,7 +217,7 @@ export default function LegalFocus({ doc, onOpen }) {
           </span>
           <h2>{docLabel(doc)}</h2>
           {doc.title && doc.title !== doc.document_number && <p>{doc.title}</p>}
-          <p className="lkg-meta">{[doc.issuer, doc.issued_date && `Ban hành ${doc.issued_date}`].filter(Boolean).join(" · ")}</p>
+          <p className="lkg-meta">{[doc.issuer, doc.issued_date && `Ban hành ${formatDate(doc.issued_date)}`].filter(Boolean).join(" · ")}</p>
           {sourceUrl ? (
             <a className="lkg-primary" href={sourceUrl} target="_blank" rel="noreferrer">
               Đọc toàn văn trên vbpl.vn ↗

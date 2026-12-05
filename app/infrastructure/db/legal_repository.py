@@ -683,6 +683,24 @@ def _repealed_by_docs(cur, doc_ids: list[str]) -> list[str]:
 
 
 class PgLegalChunkRepository:
+    def find_expiring_provisions(self, paths: list[str]) -> list[dict]:
+        if not paths:
+            return []
+        with get_db() as conn:
+            with conn.cursor() as cur:
+                cur.execute("""WITH nodes AS (
+                    SELECT path, eff_to FROM legal_parts UNION ALL
+                    SELECT path, eff_to FROM legal_chapters UNION ALL
+                    SELECT path, eff_to FROM legal_sections UNION ALL
+                    SELECT path, eff_to FROM legal_sub_sections UNION ALL
+                    SELECT path, eff_to FROM legal_articles UNION ALL
+                    SELECT path, eff_to FROM legal_clauses UNION ALL
+                    SELECT path, eff_to FROM legal_points)
+                    SELECT requested.path::text, nodes.path::text, nodes.eff_to
+                    FROM unnest(%s::ltree[]) AS requested(path)
+                    JOIN nodes ON requested.path <@ nodes.path WHERE nodes.eff_to IS NOT NULL""", (paths,))
+                return [{"evidence_path": row[0], "provision_path": row[1], "eff_to": row[2]} for row in cur.fetchall()]
+
     def upsert_many(self, chunks: list[LegalChunk]) -> None:
         if not chunks:
             return

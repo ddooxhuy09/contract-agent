@@ -12,6 +12,7 @@ from langchain_core.outputs import ChatGeneration, LLMResult
 from app.application.use_cases.report import BuildContractReport, BuildRevisedContract, render_markdown
 from app.document.export import contract_blocks, markdown_blocks, to_docx, to_html
 from app.core.usage import UsageCallback, track_usage
+from app.core.dates import format_display_dates
 from app.domain.entities.contract import Contract
 from app.domain.errors import NotFoundError
 
@@ -93,18 +94,20 @@ def test_report_requires_an_analysis():
         BuildContractReport(_Repo(None)).execute("abcd1234-0000", _USER)
 
 
-def test_markdown_shows_usage_and_findings():
+def test_markdown_shows_findings_without_internal_identifiers_or_ai_usage():
     analysis = {"clauses": [], "usage": _USAGE}
     md = render_markdown(BuildContractReport(_Repo(_contract(analysis, [_RISK]))).execute("abcd1234-0000", _USER))
-    assert "Tổng token | 10,200" in md
-    assert "Số lượt request | 7 (lỗi: 1)" in md
+    assert md.startswith("# hd\n")
+    for internal in ("Tổng token", "Số lượt request", "Mức sử dụng AI", "Mã hợp đồng", "abcd1234-0000", "hd.docx"):
+        assert internal not in md
     assert "Điều 3 — Thử việc vượt mức" in md
     assert "Giảm xuống 60 ngày" in md
 
 
 def test_markdown_for_analysis_without_usage_says_so():
     md = render_markdown(BuildContractReport(_Repo(_contract({"clauses": []}, []))).execute("abcd1234-0000", _USER))
-    assert "Không có số liệu" in md
+    assert "Không có số liệu" not in md
+    assert "1. Kết quả cần biết" in md
 
 
 _TEXT = "HỢP ĐỒNG LAO ĐỘNG\nĐiều 3. Thử việc\nThời gian thử việc là   90 ngày.\nĐiều 4. Lương\nLương 10 triệu."
@@ -138,8 +141,9 @@ def test_exports_render_report_markdown_and_contract_text():
     md = render_markdown(BuildContractReport(_Repo(_contract({"clauses": [], "usage": _USAGE}, [_RISK])))
                          .execute("abcd1234-0000", _USER))
     blocks = markdown_blocks(md)
-    assert ("h3", "Điều 3 — Thử việc vượt mức") in blocks
-    assert any(kind == "table" and ["Tổng token", "10,200"] in rows for kind, rows in blocks)
+    assert ("h3", "Điều 3 — Thử việc vượt mức (Nghiêm trọng)") in blocks
+    assert ("h4", "Cách xử lý") in blocks
+    assert all(kind != "table" for kind, _ in blocks)
     page = to_html(blocks + [("p", "<script>x</script> **đậm**")], "T")
     assert "&lt;script&gt;" in page and "<script>" not in page and "<strong>đậm</strong>" in page
 
@@ -148,6 +152,53 @@ def test_exports_render_report_markdown_and_contract_text():
     doc = Document(io.BytesIO(to_docx(contract, "Hợp đồng")))
     assert [p.text for p in doc.paragraphs][:3] == ["HỢP ĐỒNG LAO ĐỘNG", "Điều 3. Thử việc", "Thời gian thử việc là   90 ngày."]
     assert [(r.text, r.bold) for r in doc.paragraphs[1].runs] == [("Điều 3.", True), (" Thử việc", None)]
+
+
+def test_reader_dates_use_vietnam_order_and_timezone_without_changing_source_urls():
+    assert format_display_dates("Ngày ký 2026-07-15, lập 2026-12-04T18:09:43+00:00") == "Ngày ký 15/07/2026, lập 05/12/2026, 01:09"
+    assert format_display_dates("2026-12-04T18:09:43") == "05/12/2026, 01:09"
+    assert format_display_dates("2026-02-30 https://example.org/2026-07-15") == "2026-02-30 https://example.org/2026-07-15"
+    assert contract_blocks("Ngày ký 2026-07-15") == [("p", "Ngày ký 15/07/2026")]
+
+
+def test_report_deduplicates_recommendations_and_splits_replacement_subclauses():
+    revised = "Điều 3: Quyền lợi 3.1. Lương (i) Trả đủ. (ii) Đúng hạn."
+    risk = {**_RISK, "revised_clause": revised, "recommendation": f"- Giảm xuống 60 ngày\n«{revised}»"}
+    report = BuildContractReport(_Repo(_contract({"clauses": []}, [risk]))).execute("abcd1234-0000", _USER)
+    report["generated_at"] = "2026-12-04T18:09:43+00:00"
+    md = render_markdown(report)
+    assert md.count("Giảm xuống 60 ngày") == 1
+    assert md.count("Điều 3: Quyền lợi") == 1
+    assert "> 3.1. Lương\n> (i) Trả đủ.\n> (ii) Đúng hạn." in md
+    assert "Ngày lập báo cáo: 05/12/2026, 01:09" in md
+    assert md.index("Kết quả cần biết") < md.index("Chi tiết vấn đề") < md.index("Kiểm tra nội dung bắt buộc")
+
+
+def test_report_groups_repeated_law_status_and_keeps_finding_labels_with_quotes():
+    risk = {**_RISK, "legal_citations": [
+        {"title": "Điều 98 khoản 1 — Bộ luật Lao động", "doc_number": "45/2019/QH14", "status": "Đã đối chiếu tại ngày ký 2026-07-15"},
+        {"title": "Điều 107 khoản 2 — Bộ luật Lao động", "doc_number": "45/2019/QH14", "status": "Đã đối chiếu tại ngày ký 2026-07-15"},
+    ]}
+    md = render_markdown(BuildContractReport(_Repo(_contract({"clauses": []}, [risk]))).execute("abcd1234-0000", _USER))
+    assert md.count("Đã đối chiếu tại ngày ký 15/07/2026") == 1
+    assert "Điều 98 khoản 1; Điều 107 khoản 2" in md
+    blocks = markdown_blocks("**Làm thêm giờ**\n> Nội dung cần đối chiếu")
+    assert blocks[0][0] == "label"
+    from docx import Document
+    doc = Document(io.BytesIO(to_docx(blocks, "T")))
+    assert doc.paragraphs[0].paragraph_format.keep_with_next
+
+
+def test_docx_and_print_html_keep_headings_and_repeat_table_headers():
+    from docx import Document
+    blocks = markdown_blocks("# Tên hợp đồng\n## 1. Kết quả\n### Điều 3\n#### Cách xử lý\n- Sửa lại.\n| Nội dung | Trạng thái | Còn thiếu |\n|---|---|---|\n| Lương | Thiếu | Hạn trả |")
+    doc = Document(io.BytesIO(to_docx(blocks, "Tên hợp đồng")))
+    assert doc.sections[0].page_width.cm == pytest.approx(21, abs=.01)
+    assert doc.paragraphs[3].style.name == "Heading 4"
+    assert doc.styles["Heading 4"].paragraph_format.keep_with_next
+    assert doc.tables[0].rows[0]._tr.xpath("./w:trPr/w:tblHeader")
+    assert "<thead>" in to_html(blocks, "Tên hợp đồng")
+    assert "<h4>Cách xử lý</h4>" in to_html(blocks, "Tên hợp đồng")
 
 
 def test_usage_reaches_the_use_case_through_langgraph_fan_out():

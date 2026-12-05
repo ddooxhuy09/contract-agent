@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { formatDate, formatDisplayText } from "../lib/presentation";
 
 function Field({ label, value, icon }) {
   return (
@@ -10,7 +11,7 @@ function Field({ label, value, icon }) {
           className={`text-[0.9375rem] font-medium line-clamp-2 break-words ${value ? "text-ink" : "text-ink-faint"}`}
           title={value || undefined}
         >
-          {value || "Không xác định"}
+          {formatDisplayText(value) || "Không xác định"}
         </dd>
       </div>
     </div>
@@ -21,8 +22,8 @@ export default function ContractProfile({ analysis, defaultOpen = true }) {
   const [open, setOpen] = useState(defaultOpen);
   const duration =
     analysis.start_date && analysis.end_date
-      ? `${analysis.start_date} – ${analysis.end_date}`
-      : analysis.duration;
+      ? `${formatDate(analysis.start_date)} – ${formatDate(analysis.end_date)}`
+      : formatDisplayText(analysis.duration);
 
   return (
     <section className="mb-section-gap card overflow-hidden">
@@ -52,7 +53,7 @@ export default function ContractProfile({ analysis, defaultOpen = true }) {
             <Field icon="schedule" label="Thời hạn" value={duration} />
             <Field icon="balance" label="Luật áp dụng" value={analysis.governing_law} />
             <Field icon="forum" label="Giải quyết tranh chấp" value={analysis.dispute_resolution} />
-            <Field icon="event" label="Ngày ký" value={analysis.execution_date} />
+            <Field icon="event" label="Ngày ký" value={formatDate(analysis.execution_date)} />
           </dl>
 
           <div>

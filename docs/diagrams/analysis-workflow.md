@@ -2,9 +2,13 @@
 
 Đồ thị supervisor trong `app/agents/workflow.py`. Giải thích: [`../ARCHITECTURE.md`](../ARCHITECTURE.md).
 
+Sau khi có kết quả từng Điều, `_finalize` rà lại mọi `legal_citations` ở risk/finding và căn cứ, không chỉ các văn bản ở pre-pass. Snapshot ghi nguồn chưa xác minh và các điều khoản chịu ảnh hưởng; hết hiệu lực từng phần tra ngày ở tổ tiên của evidence path. Giao diện chỉ hiển thị một dòng nguồn luật sắp thay đổi và ngày tương ứng; không có tác vụ nền hay hộp thông báo.
+
 Trước đồ thị, upload ảnh chạy `document/parser.py`: xử lý EXIF/nền trắng → OCR xám → thử nhị phân nếu độ tin cậy thấp → chọn toàn bộ lượt đọc có điểm tốt hơn và giữ độ phủ. Node `extract` không chấp nhận năm bị cắt còn 3 chữ số; ngày LLM bổ sung phải có trong nguồn, tránh chọn hiệu lực luật theo ngày OCR sai. Các bước này không thêm node, retry hay checkpoint vào đồ thị.
 
 `judge_clause` gửi thêm bối cảnh công việc dưới thẻ dữ liệu hợp đồng. Với căn cứ được ghép toàn Điều, ngữ cảnh liệt kê path từng khoản và bước ground dùng chunk nguồn thật tương ứng, thay vì luôn trỏ khoản đầu tiên.
+
+Completeness đối chiếu giá trị định danh trên toàn văn gốc trước khi che PII, có trạng thái `can_xac_minh` nếu đầu vào chỉ còn token. Checklist ghi nguồn kiểm tra/tên trường được che, không sao chép thêm PII. `PiiVault` giữ token có sẵn tách khỏi token thực sự tạo từ giá trị gốc; các lời gọi LLM nhận manifest token đã tạo để phân biệt dữ liệu che với nội dung không có. Không đổi node/cạnh hoặc retry/checkpointer.
 
 ```mermaid
 flowchart TD

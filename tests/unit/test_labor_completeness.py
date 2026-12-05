@@ -165,6 +165,55 @@ def _assessment(text, key):
     return next(a for a in assess_mandatory_fields(text) if a.field.key == key)
 
 
+@pytest.mark.parametrize("label", ["Nơi cư trú", "Địa chỉ hiện tại", "Địa chỉ"])
+def test_employee_address_is_verified_on_original_before_pii_masking(label):
+    from app.agents.labor_completeness import required_content_table
+    from app.core.masking import PiiVault
+
+    original = f"Người sử dụng lao động: Công ty A.\nĐịa chỉ: 10 Đường Mây, Quận 2, TP HCM\nNgười lao động (Bên B): Ông Nguyễn Văn Bình\n{label}: 12 Đường Hoa, Quận 1, TP HCM\nĐiều 1. Công việc."
+    item = _assessment(original, "employee_residence")
+    assert item.status == "co" and not item.missing
+    assert item.masked == ("Nơi cư trú của người lao động",)
+    row = required_content_table([item])[0]
+    assert row["nguon_kiem_tra"] == "van_ban_goc" and row["da_che_khi_gui_llm"]
+    assert "12 Đường Hoa" not in str(row)
+    masked = PiiVault().mask(original)
+    unknown = _assessment(masked, "employee_residence")
+    assert unknown.status == "can_xac_minh" and not unknown.missing
+    assert "không kết luận" in unknown.note.lower()
+
+
+@pytest.mark.parametrize("value", ["", "...", "________", "[địa chỉ]"])
+def test_blank_employee_address_is_not_counted_as_a_value(value):
+    item = _assessment(f"Người lao động: Ông Nguyễn Văn Bình\nNơi cư trú: {value}\nĐiều 1. Công việc", "employee_residence")
+    assert item.status == "thieu" and item.missing
+
+
+def test_employer_address_and_unverified_employee_token_remain_distinct():
+    text = "Người sử dụng lao động: Công ty A\nĐịa chỉ: 10 Đường Mây\nNgười lao động: Ông Nguyễn Văn Bình\nNơi cư trú: [DIA_CHI_1]\nĐiều 1. Công việc"
+    item = _assessment(text, "employee_residence")
+    assert item.status == "can_xac_minh" and not item.found and not item.missing
+
+
+def test_blank_identity_labels_do_not_prove_personal_values_exist():
+    item = _assessment("Người lao động:\nHọ tên: ____\nNgày sinh: ...\nGiới tính:\nSố CCCD: ____", "employee_identity")
+    assert item.status == "thieu" and not item.found
+
+
+def test_identity_tokens_are_unverified_not_absent_when_original_is_unavailable():
+    from app.agents.labor_completeness import _reason
+    item = _assessment("Người lao động: Ông [HO_TEN_1]\nNgày sinh: [NGAY_THANG_SINH_1]/1990\nGiới tính: Nam\nCCCD: [CCCD_1]", "employee_identity")
+    assert item.status == "can_xac_minh" and not item.missing
+    assert "Thiếu hoàn toàn" not in _reason(item)
+
+
+def test_address_value_on_next_line_is_preserved_but_next_field_is_not_a_value():
+    present = _assessment("Người lao động: Ông Nguyễn Văn Bình\nNơi cư trú:\n12 Đường Hoa, Quận 1, TP HCM\nĐiều 1. Công việc", "employee_residence")
+    assert present.status == "co" and present.masked
+    absent = _assessment("Người lao động: Ông Nguyễn Văn Bình\nNơi cư trú:\nNgày sinh: 01/01/1990\nĐiều 1. Công việc", "employee_residence")
+    assert absent.status == "thieu"
+
+
 @pytest.mark.parametrize("text", [
     "Công ty hỗ trợ một khoản tương đương 7% lương và cộng vào tiền lương mỗi tháng.",
     "Khoản hỗ trợ đi lại 650.000 đồng được chi trả cùng lương.",

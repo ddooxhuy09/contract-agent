@@ -34,7 +34,7 @@ _PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("STK", re.compile(rf"(?i:số tài khoản|STK|tài khoản ngân hàng){_SEP}(?P<v>\d[\d .-]{{5,22}}\d)")),
     ("NGAY_THANG_SINH", re.compile(r"(?i:ngày,? tháng,? năm sinh|ngày sinh|sinh ngày)\s*[:：]?\s*"
                                    r"(?P<v>\d{1,2}[/.-]\d{1,2})(?=[/.-]\d{4})")),
-    ("DIA_CHI", re.compile(r"(?i:địa chỉ(?: thường trú| liên hệ| tạm trú| cư trú)?|thường trú|tạm trú|"
+    ("DIA_CHI", re.compile(r"(?i:địa chỉ(?: thường trú| liên hệ| tạm trú| cư trú| hiện tại| hiện nay)?|thường trú|tạm trú|"
                            r"nơi (?:ở|cư trú)(?: hiện (?:nay|tại))?|chỗ ở(?: hiện (?:nay|tại))?)\s*[:：]\s*"
                            r"(?P<v>[^\n;]{3,200})")),
     # Not part of a longer number such as 1.000.000.000.000 (a "." or "," between digits).
@@ -55,12 +55,37 @@ class PiiVault:
     def __init__(self) -> None:
         self._token_of: dict[tuple[str, str], str] = {}
         self._value_of: dict[str, str] = {}
+        self._reserved_tokens: set[str] = set()
+
+    def reserve_tokens(self, text: str) -> None:
+        """Existing placeholders must never alias a token created from a real value."""
+        self._reserved_tokens.update(re.findall(r"\[[A-Z_]+_\d+\]", text or ""))
+
+    @property
+    def masked_tokens(self) -> tuple[str, ...]:
+        """Tokens actually created in this call; never exposes original personal values."""
+        return tuple(self._value_of)
+
+    def masking_notice(self) -> str:
+        if not self.masked_tokens:
+            return ""
+        return (
+            "Xác nhận che PII từ hệ thống: các token sau được tạo từ giá trị có trong dữ liệu gốc: "
+            + ", ".join(self.masked_tokens)
+            + ". Không kết luận thiếu thông tin chỉ vì giá trị đã được thay bằng token. "
+            "Token chỉ xác nhận có giá trị đã che, không xác nhận dữ liệu đầy đủ/hợp lệ. "
+            "Gán thông tin cho đúng chủ thể theo ngữ cảnh, không dùng địa chỉ bên này thay cho bên khác. "
+            "Chuỗi token không nằm trong danh sách này chưa được hệ thống xác minh từ bản gốc."
+        )
 
     def _token(self, kind: str, value: str) -> str:
         key = (kind, value)
         if key not in self._token_of:
             n = sum(1 for k, _ in self._token_of if k == kind) + 1
             token = f"[{kind}_{n}]"
+            while token in self._reserved_tokens or token in self._value_of:
+                n += 1
+                token = f"[{kind}_{n}]"
             self._token_of[key] = token
             self._value_of[token] = value
         return self._token_of[key]
@@ -68,18 +93,27 @@ class PiiVault:
     def mask(self, text: str) -> str:
         if not text:
             return text
+        self.reserve_tokens(text)
         for kind, pattern in _PATTERNS:
             text = pattern.sub(lambda m, k=kind: self._replace(m, k), text)
         return text
 
     def _replace(self, m: re.Match[str], kind: str) -> str:
         value = m.group("v")
+        if re.fullmatch(r"\[[^]]+\]|[\W_]+", value.strip()):
+            return m.group(0)
         tail = ""
         if kind == "DIA_CHI":
             value, tail = _split_address(value)
         start, end = m.start("v") - m.start(), m.end("v") - m.start()
         whole = m.group(0)
-        return whole[:start] + self._token(kind, value.strip()) + tail + whole[end:]
+        pieces = re.split(r"(\[[A-Z_]+_\d+\])", value.strip())
+        replacement = "".join(
+            piece if re.fullmatch(r"\[[A-Z_]+_\d+\]", piece) or not re.search(r"[^\W_]", piece)
+            else self._token(kind, piece)
+            for piece in pieces
+        )
+        return whole[:start] + replacement + tail + whole[end:]
 
     def unmask(self, text: str) -> str:
         if not isinstance(text, str) or not self._value_of:

@@ -6,6 +6,7 @@ InMemoryStore so no DB is needed.
 """
 
 import asyncio
+import json
 
 import pytest
 from langgraph.checkpoint.memory import MemorySaver
@@ -84,6 +85,93 @@ def test_qa_persists_pair_then_injects_it_next_turn(monkeypatch):
     # Cross-turn: the second question's context includes the first pair's memory.
     assert "Điều 5 quy định bồi thường." in second_prompt
     assert "## Ký ức dài hạn" in second_prompt
+
+
+def test_markdown_answer_survives_graph_history_and_memory(monkeypatch):
+    answer = "## Kết luận\nCần **sửa Điều 5**.\n\n### Điều 5 — Bồi thường\n> Nội dung điều khoản bồi thường.\n\n## Khuyến nghị\n- Đối chiếu căn cứ pháp luật."
+    fake = _RecordingModel([json.dumps({
+        "needs_clarification": False, "answer": answer, "cited_clauses": ["5", "127"]
+    })])
+    monkeypatch.setattr(qa, "get_chat_model", lambda provider="gemini", **kwargs: fake)
+
+    result = asyncio.run(qa.answer_question("bồi thường thế nào?", "c-format"))
+
+    assert result.answer == answer
+    assert result.source_clauses == ["5"]
+    assert answer in asyncio.run(mem.load_qa_memory("c-format"))
+    assert "trích nguyên văn ngắn" in fake.prompts[0][0]
+
+
+def test_legal_source_ids_link_only_to_current_retrieved_evidence():
+    from langchain_core.documents import Document
+    from app.agents.legal_citations import build_source_deep_link
+
+    url = build_source_deep_link("https://vbpl.vn/test.aspx?ItemID=123", "dieu_127", "Cấm phạt tiền.")
+    docs = [Document(page_content="Cấm phạt tiền.", metadata={"doc_number": "45/2019/QH14"})]
+    assert "[L1] [45/2019/QH14" in qa._format_legal_context(docs)
+    answer = qa._linked_legal_citations("Điều 127 [L1]. Khác [L2] [L999].", [{"deep_link": url}, {}])
+    assert f"[Đối chiếu nguồn 1]({url})" in answer
+    assert "tabs=toan-van#dieu_127" in answer
+    assert "[L2]" not in answer and "[L999]" not in answer
+    assert answer.count("nguồn chưa có liên kết") == 2
+    assert build_source_deep_link("javascript:alert(1)", "a", "quote") is None
+
+
+def test_verified_source_link_survives_answer_and_memory(monkeypatch):
+    from langchain_core.documents import Document
+
+    monkeypatch.setattr(qa, "retrieve_legal", lambda *args, **kwargs: [Document(
+        page_content="Căn cứ bồi thường.", metadata={"source_url": "https://example.org/law", "source_element_id": "article5"}
+    )])
+    fake = _RecordingModel([json.dumps({
+        "needs_clarification": False, "answer": "## Kết luận\nCăn cứ pháp luật [L1].", "cited_clauses": ["5"]
+    })])
+    monkeypatch.setattr(qa, "get_chat_model", lambda provider="gemini", **kwargs: fake)
+    result = asyncio.run(qa.answer_question("bồi thường thế nào?", "c-source"))
+    assert "[Đối chiếu nguồn 1](https://example.org/law?tabs=toan-van#article5)" in result.answer
+    assert result.answer in asyncio.run(mem.load_qa_memory("c-source"))
+
+
+def test_structured_citations_include_actual_source_excerpt_without_inline_marker():
+    evidence = [{"doc_number": "45/2019/QH14", "quote": "Cấm phạt tiền.", "deep_link": "https://example.org/law#127"}]
+    answer = qa._linked_legal_citations("Cần đối chiếu Điều 127.", evidence, ["L1", "L1", "L99"])
+    assert answer.count("**Nguồn 1") == 1
+    assert "> Cấm phạt tiền." in answer
+    assert "https://example.org/law#127" in answer
+    assert "Nguồn 99" not in answer
+    assert qa._linked_legal_citations("Không có nguồn.", evidence, "L1") == "Không có nguồn."
+
+
+def test_mismatched_article_does_not_get_a_misleading_link():
+    evidence = [{"article": 138, "quote": "Điều 138.", "deep_link": "https://example.org/138"}]
+    answer = qa._linked_legal_citations("Căn cứ Điều 187 [L1].", evidence, ["L1"])
+    assert "https://example.org/138" not in answer
+    assert "chưa xác minh" in answer
+
+
+def test_wrong_source_id_can_resolve_to_unique_cited_article_in_same_document():
+    evidence = [
+        {"doc_number": "LAW-A", "article": 138, "deep_link": "https://example.org/138"},
+        {"doc_number": "LAW-A", "article": 187, "deep_link": "https://example.org/187"},
+        {"doc_number": "LAW-B", "article": 187, "deep_link": "https://example.org/other"},
+    ]
+    answer = qa._linked_legal_citations("Căn cứ Điều 187 [L1].", evidence)
+    assert "https://example.org/187" in answer
+    assert "https://example.org/138" not in answer
+    assert "https://example.org/other" not in answer
+
+
+def test_links_before_article_and_unicode_source_markers_use_current_line():
+    evidence = [
+        {"doc_number": "LAW", "article": 127, "deep_link": "https://example.org/127"},
+        {"doc_number": "LAW", "article": 124, "deep_link": "https://example.org/124"},
+        {"doc_number": "LAW", "article": 102, "deep_link": "https://example.org/102"},
+    ]
+    answer = qa._linked_legal_citations("- **[L1] Điều 127**: Cấm.\n- **[L1] Điều 124**: Hình thức.\n- **【L1】 Điều 102**: Khấu trừ.", evidence)
+    assert "[Đối chiếu nguồn 1](https://example.org/127) Điều 127" in answer
+    assert "[Đối chiếu nguồn 2](https://example.org/124) Điều 124" in answer
+    assert "[Đối chiếu nguồn 3](https://example.org/102) Điều 102" in answer
+    assert "chưa xác minh" not in answer and "【L" not in answer
 
 
 def test_no_memory_saved_on_clarification(monkeypatch):

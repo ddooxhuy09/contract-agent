@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { formatDate } from "../lib/presentation";
 import { fetchProvisionGraph } from "../api";
 import { docLabel, relationStyle } from "../lib/legalGraph";
 
@@ -374,8 +375,8 @@ export default function ProvisionGraph({ paths }) {
               `Cấp: ${LEVELS[sel.level]}`,
               selDoc && `Văn bản: ${selDoc.title}`,
               `Hiệu lực: ${sel.legal_status || "Chưa xác định"}`,
-              sel.effective_date && `Từ ${sel.effective_date}`,
-              sel.expiry_date && `đến ${sel.expiry_date}`,
+              sel.effective_date && `Từ ${formatDate(sel.effective_date)}`,
+              sel.expiry_date && `đến ${formatDate(sel.expiry_date)}`,
             ]
               .filter(Boolean)
               .join(" · ")}

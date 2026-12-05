@@ -2,7 +2,7 @@ import asyncio
 import operator
 import re
 import uuid
-from datetime import date
+from datetime import date, datetime
 from typing import Annotated, TypedDict
 
 from langgraph.graph import StateGraph, START, END
@@ -251,13 +251,28 @@ def _finalize(
 ) -> tuple[ContractAnalysis | None, list[RiskItem]]:
     """Coverage + legal-date basis + Điều 21 checklist, and citation statuses stamped with their date."""
     risks = _apply_rule_rejections(risks, rule_rejected)
+    alert_update = {}
+    if analysis is not None:
+        from datetime import timezone, timedelta
+        from app.agents.legal_alerts import scan_legal_alerts
+        from app.agents.effectivity import upcoming_change_risk, UPCOMING_CHANGES_REF
+        now = datetime.now(timezone(timedelta(hours=7)))
+        try:
+            snapshot = scan_legal_alerts(analysis.model_dump(), [risk.model_dump() for risk in risks], contract_text, now.date())
+            alert_update = {"legal_alerts": snapshot["alerts"], "legal_alerts_unresolved": snapshot["unresolved_sources"], "legal_alerts_checked_at": now.isoformat()}
+            risks = [risk for risk in risks if risk.clause_ref != UPCOMING_CHANGES_REF]
+            alert_risk = upcoming_change_risk(snapshot["alerts"])
+            if alert_risk:
+                risks.append(alert_risk)
+        except Exception:
+            logger.warning("Could not refresh all cited-source alerts; pre-pass alerts retained")
     analysis = _with_coverage(analysis, unchecked, risks, skipped)
     if analysis is None:
         return None, risks
     from app.agents.labor_completeness import assess_mandatory_fields, is_labor_contract, required_content_table
 
     timeline = legal_timeline(analysis.execution_date, analysis.start_date, analysis.end_date)
-    update: dict = {"legal_as_of": timeline}
+    update: dict = {"legal_as_of": timeline, **alert_update}
     if is_labor_contract(analysis, contract_text):
         update["required_content"] = required_content_table(assess_mandatory_fields(contract_text, analysis))
     return analysis.model_copy(update=update), stamp_legal_basis(risks, timeline)

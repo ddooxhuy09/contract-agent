@@ -1,4 +1,5 @@
 /** Normalize + parse risk payloads for Legal Consultant Report UI. */
+import { formatDisplayText } from "./presentation.js";
 
 export function severityLabel(severity) {
   if (severity === "critical") return "Nghiêm trọng";
@@ -8,7 +9,7 @@ export function severityLabel(severity) {
 }
 
 export function cleanText(s) {
-  return String(s || "")
+  return formatDisplayText(s || "")
     .replace(/\*\*(.+?)\*\*/g, "$1")
     .replace(/__(.+?)__/g, "$1")
     .replace(/^[-•*]+\s+/, "")
@@ -18,7 +19,7 @@ export function cleanText(s) {
 
 /** Strip internal chunk_ref / DB ids from legal_basis strings. */
 export function formatLegalBasis(raw) {
-  const text = String(raw || "").trim();
+  const text = formatDisplayText(raw || "").trim();
   if (!text) return null;
 
   let s = text.replace(/\[\s*([^\]|]+?)\s*\|\s*[^\]]+\]/g, (_, doc) => doc.trim());
@@ -192,7 +193,7 @@ export function normalizeRiskView(risk, clauseFallback) {
   const parsedRec = parseRecommendation(risk.recommendation);
 
   const title =
-    (risk.title && String(risk.title).trim()) ||
+    (risk.title && formatDisplayText(risk.title).trim()) ||
     shortenTitle(parsedIssue.conclusion, 64);
 
   const description = parsedIssue.conclusion;
@@ -229,7 +230,7 @@ export function normalizeRiskView(risk, clauseFallback) {
               article: cleanText(c.article || "") || null,
               clause: cleanText(c.clause || "") || null,
               point: cleanText(c.point || "") || null,
-              quote: c.quote ? String(c.quote).trim() : null,
+              quote: c.quote ? formatDisplayText(c.quote).trim() : null,
               sourceUrl: c.source_url || c.url || null,
               deepLink: c.deep_link || null,
               sourceElementId: c.source_element_id || null,
@@ -265,14 +266,14 @@ export function normalizeRiskView(risk, clauseFallback) {
   const actions = actionsFromStruct.length ? actionsFromStruct : actionsFromRec;
 
   const revisedClause =
-    (risk.revised_clause && String(risk.revised_clause).trim()) ||
-    parsedRec.draft ||
+    (risk.revised_clause && formatDisplayText(risk.revised_clause).trim()) ||
+    (parsedRec.draft && formatDisplayText(parsedRec.draft)) ||
     null;
 
   const originalClause =
-    (risk.original_clause && String(risk.original_clause).trim()) ||
-    (clauseFallback?.text && String(clauseFallback.text).trim()) ||
-    (clauseFallback?.summary && String(clauseFallback.summary).trim()) ||
+    (risk.original_clause && formatDisplayText(risk.original_clause).trim()) ||
+    (clauseFallback?.text && formatDisplayText(clauseFallback.text).trim()) ||
+    (clauseFallback?.summary && formatDisplayText(clauseFallback.summary).trim()) ||
     null;
 
   let confidence = null;

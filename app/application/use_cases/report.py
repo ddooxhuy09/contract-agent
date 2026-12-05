@@ -1,4 +1,4 @@
-"""Shareable report for one analysed contract: findings plus the AI usage behind them."""
+"""Shareable contract findings; technical metadata stays in the JSON export."""
 
 import re
 import unicodedata
@@ -7,6 +7,7 @@ from uuid import UUID
 
 from app.domain.errors import NotFoundError
 from app.domain.ports.repositories import ContractRepository
+from app.core.dates import format_display_dates
 
 REPORT_VERSION = 1
 # Same value as app.agents.effectivity.UPCOMING_CHANGES_REF (kept apart: this layer never imports agents).
@@ -97,47 +98,74 @@ class BuildContractReport:
 
 
 def _bullets(items: list | None) -> list[str]:
-    return [f"  - {item}" for item in items or [] if str(item).strip()]
+    return [f"- {item}" for item in items or [] if str(item).strip()]
+
+
+def _clause_lines(text: str) -> list[str]:
+    return [f"> {part.strip()}" for part in re.split(r"\n|\s+(?=(?:\d+\.\d+\.|\([ivx]+\))\s)", text) if part.strip()]
 
 
 def _risk_lines(risk: dict) -> list[str]:
-    title = risk.get("title") or risk.get("issue") or ""
-    lines = [f"### {risk.get('clause_ref', 'Điều khoản')} — {title}", ""]
-    if risk.get("title") and risk.get("issue"):
+    topics = risk.get("summary_topics") or []
+    title = "; ".join(topics) if len(topics) > 1 else risk.get("title") or risk.get("issue") or ""
+    priority = _SEVERITY_LABEL.get(risk.get("severity"), "Góp ý")
+    lines = [f"### {risk.get('clause_ref', 'Điều khoản')} — {title} ({priority})", ""]
+    if risk.get("title") and risk.get("issue") and not risk.get("reasons"):
         lines += [risk["issue"], ""]
-    for label, key in (("Lý do", "reasons"), ("Tác động", "impact"), ("Cần làm", "actions")):
+    for label, key in (("Vấn đề cần xử lý", "reasons"), ("Hệ quả nếu giữ nguyên", "impact"), ("Cách xử lý", "actions")):
         if risk.get(key):
-            lines += [f"- **{label}:**", *_bullets(risk[key])]
-    if risk.get("legal_basis"):
-        lines.append(f"- **Căn cứ pháp luật:** {risk['legal_basis']}")
-    for cite in risk.get("legal_citations") or []:
-        where = " · ".join(p for p in (cite.get("doc_number"), cite.get("location"), cite.get("status")) if p)
-        lines.append(f"  - {cite.get('title', '')}" + (f" ({where})" if where else ""))
-    if risk.get("confidence") is not None:
-        lines.append(f"- **Độ tin cậy:** {risk['confidence']:.2f}")
-        lines += _bullets(risk.get("confidence_notes"))
-    for finding in risk.get("findings") or []:
-        lines.append(f"- **Vi phạm riêng — {finding.get('title', '')}** (tin cậy {finding.get('confidence', '?')})")
+            lines += [f"#### {label}", "", *_bullets(risk[key]), ""]
+    recommendation = (risk.get("recommendation") or "").strip()
+    draft = re.search(r"«([^»]+)»\s*$", recommendation)
+    revised = risk.get("revised_clause") or (draft.group(1).strip() if draft else "")
+    if recommendation and not risk.get("actions"):
+        advice = recommendation[:draft.start()].strip() if draft else recommendation
+        if advice:
+            lines += ["#### Cách xử lý", "", advice, ""]
+    if revised:
+        lines += ["#### Nội dung đề xuất thay thế", "", *_clause_lines(revised), ""]
+    findings = risk.get("findings") or []
+    if findings or risk.get("original_clause"):
+        lines += ["#### Đoạn hợp đồng cần đối chiếu", ""]
+    if not findings and risk.get("original_clause"):
+        lines += _clause_lines(risk["original_clause"])
+    for finding in findings:
+        lines += [f"**{finding.get('title', '')}**", ""]
         if finding.get("violated_text"):
-            lines.append(f"  - Trích HĐ: «{finding['violated_text']}»")
+            lines += _clause_lines(finding["violated_text"])
         for cite in finding.get("legal_citations") or []:
-            lines.append(f"  - {cite.get('title', '')}" + (f" — {cite['location']}" if cite.get("location") else ""))
-    if risk.get("recommendation"):
-        lines.append(f"- **Khuyến nghị:** {risk['recommendation']}")
-    if risk.get("revised_clause"):
-        lines += ["- **Đề xuất sửa:**", "", f"  > {risk['revised_clause']}"]
+            lines.append(f"- Căn cứ: {cite.get('title', '').split(' — ', 1)[0]}")
+        lines.append("")
+    if risk.get("legal_citations") or risk.get("legal_basis"):
+        lines += ["#### Căn cứ pháp luật và tình trạng đối chiếu", ""]
+    if risk.get("legal_basis") and not risk.get("legal_citations"):
+        lines.append(risk["legal_basis"])
+    citations = {}
+    for cite in risk.get("legal_citations") or []:
+        reference, _, law = cite.get("title", "").partition(" — ")
+        key = (law, cite.get("doc_number") or "", cite.get("status") or "")
+        citations.setdefault(key, []).append(reference)
+    for (law, number, status), references in citations.items():
+        label = "; ".join(dict.fromkeys(references))
+        source = law or number
+        lines.append(f"- **{label}**" + (f" — {source}" if source else "") + (f". {status}" if status else ""))
+    if risk.get("confidence") is not None:
+        confidence = risk["confidence"]
+        lines += ["", f"Mức tin cậy của phân tích: {confidence * 100 if confidence <= 1 else confidence:.0f}%."]
+    lines += _bullets(risk.get("confidence_notes"))
     return [*lines, ""]
 
 
-_STATUS_LABEL = {"co": "Đã có", "chua_day_du": "Chưa đầy đủ", "thieu": "Thiếu", "khong_ap_dung": "Không áp dụng"}
+_STATUS_LABEL = {"co": "Đã có", "chua_day_du": "Chưa đầy đủ", "thieu": "Thiếu", "khong_ap_dung": "Không áp dụng", "can_xac_minh": "Dữ liệu đã che — cần đối chiếu bản gốc"}
 
 
 def _scope_lines(analysis: dict) -> list[str]:
-    """Which date the law was checked at, what the coverage figure means, and the Điều 21 checklist."""
+    """Which date the law was checked at and what the coverage figure means."""
     lines: list[str] = []
     timeline = analysis.get("legal_as_of") or {}
     if timeline:
-        lines += ["## Cơ sở đối chiếu pháp luật", "", f"- {timeline.get('ghi_chu', '')}"]
+        basis_note = timeline.get("ghi_chu", "").replace("báo cáo được lập ngày", "kết quả phân tích được ghi nhận ngày")
+        lines += ["### Thời điểm đối chiếu pháp luật", "", f"- {basis_note}"]
         if timeline.get("thay_doi_sau_ky"):
             lines.append(f"- {timeline['thay_doi_sau_ky']}")
         lines.append("")
@@ -145,72 +173,78 @@ def _scope_lines(analysis: dict) -> list[str]:
     found = coverage.get("phat_hien")
     if found:
         lines += [
-            "## Phạm vi và độ tin cậy của phân tích",
+            "### Phạm vi và giới hạn phân tích",
             "",
             f"- {coverage.get('pham_vi', '')}",
-            f"- Rủi ro phát hiện: {found['so_rui_ro']} (tại {found['so_dieu_co_rui_ro']} Điều); "
-            f"độ tin cậy trung bình: {found['do_tin_cay_trung_binh']}; rủi ro tin cậy thấp (<0.7): {found['so_rui_ro_do_tin_cay_thap']}",
-            f"- {found['luu_y']}",
+            f"- Có {found['so_rui_ro']} mục được gắn cờ tại {found['so_dieu_co_rui_ro']} Điều. "
+            f"Mức tin cậy trung bình: {found['do_tin_cay_trung_binh'] * 100:.0f}%; "
+            f"{found['so_rui_ro_do_tin_cay_thap']} mục có mức tin cậy dưới 70%.",
+            f"- {found['luu_y'].replace('bước LLM', 'bước phân tích bằng AI')}",
             "",
         ]
-    if analysis.get("required_content"):
-        lines += ["## Nội dung bắt buộc (Điều 21 BLLĐ)", "", "| Nội dung | Căn cứ | Trạng thái | Còn thiếu |", "|---|---|---|---|"]
-        for item in analysis["required_content"]:
-            missing = "; ".join(item.get("con_thieu") or []) or "—"
-            lines.append(
-                f"| {item['noi_dung']} | {item['can_cu']} | {_STATUS_LABEL.get(item['trang_thai'], item['trang_thai'])} | {missing} |"
-            )
-        lines.append("")
     return lines
 
 
 def render_markdown(report: dict) -> str:
-    contract, summary, usage = report["contract"], report["summary"], report.get("usage")
+    contract, summary = report["contract"], report["summary"]
     sev = summary["findings_by_severity"]
+    name = re.sub(r"\.(?:docx?|pdf|txt|png|jpe?g)$", "", contract["filename"], flags=re.I)
     lines = [
-        f"# Báo cáo rà soát hợp đồng: {contract['filename']}",
+        f"# {name}",
+        "BÁO CÁO RÀ SOÁT HỢP ĐỒNG",
         "",
-        f"- Mã hợp đồng: `{contract['contract_id']}`",
-        f"- Tải lên: {contract['uploaded_at'] or 'không rõ'}",
-        f"- Xuất báo cáo: {report['generated_at']}",
+        f"Ngày lập báo cáo: {report['generated_at']}",
         "",
-        "## Tóm tắt",
+        "## 1. Kết quả cần biết",
         "",
-        f"- Số điều khoản: {summary['clause_count']}"
-        + (f" (đã kiểm {summary['clauses_checked']}, chưa kiểm {summary['clauses_unchecked']})"
+        (f"Có {sev['critical']} mục nghiêm trọng cần ưu tiên xử lý trước khi ký hoặc thực hiện hợp đồng."
+         if sev['critical'] else "Chưa phát hiện vấn đề nghiêm trọng trong phạm vi đã rà soát."),
+        f"Có {sev['warning']} mục cần kiểm tra hoặc bổ sung." if sev['warning'] else "",
+        f"Đã nhận diện {summary['clause_count']} điều khoản"
+        + (f"; đã kiểm tra {summary['clauses_checked']}, chưa kiểm tra {summary['clauses_unchecked']}."
            if summary["clauses_checked"] is not None else ""),
-        f"- {_SEVERITY_LABEL['critical']}: {sev['critical']} · {_SEVERITY_LABEL['warning']}: {sev['warning']}",
+        "Chưa phát hiện rủi ro không đồng nghĩa với việc điều khoản đã được xác nhận hợp pháp.",
         "",
     ]
-    lines += _scope_lines(report.get("analysis") or {})
-    lines += [
-        "## Mức sử dụng AI",
-        "",
-    ]
-    if usage:
-        lines += [
-            "| Chỉ số | Giá trị |",
-            "|---|---|",
-            f"| Số lượt request | {usage['requests']} (lỗi: {usage['failed_requests']}) |",
-            f"| Token đầu vào | {usage['input_tokens']:,} |",
-            f"| Token đầu ra | {usage['output_tokens']:,} |",
-            f"| Tổng token | {usage['total_tokens']:,} |",
-            f"| Thời gian phân tích | {usage['duration_seconds']} giây |",
-            "",
-        ]
-    else:
-        lines += ["Không có số liệu (phân tích này được lưu trước khi hệ thống ghi nhận mức sử dụng).", ""]
+    priority_risks = [r for r in report["risks"] if r.get("severity") in ("critical", "warning") and r.get("clause_ref") != UPCOMING_CHANGES_REF]
+    if priority_risks:
+        lines += ["### Các mục cần xử lý", ""]
+        for risk in sorted(priority_risks, key=lambda r: r.get("severity") != "critical"):
+            topics = risk.get("summary_topics") or []
+            title = "; ".join(topics) if topics else risk.get("title") or risk.get("issue") or "Vấn đề cần kiểm tra"
+            lines.append(f"- **{risk.get('clause_ref', 'Điều khoản')}:** {title} ({_SEVERITY_LABEL[risk['severity']]}).")
+        lines.append("")
+    lines += ["## 2. Chi tiết vấn đề và cách xử lý", ""]
     for severity in ("critical", "warning"):
-        group = [r for r in report["risks"] if r.get("severity") == severity]
+        group = [r for r in priority_risks if r.get("severity") == severity]
         if group:
-            lines += [f"## {_SEVERITY_LABEL[severity]} ({len(group)})", ""]
             for risk in group:
                 lines += _risk_lines(risk)
-    # Scheduled law changes 6-12 months out are "info" (not a defect) but still belong in the report.
-    upcoming = [r for r in report["risks"] if r.get("severity") == "info" and r.get("clause_ref") == UPCOMING_CHANGES_REF]
+    if not any(r.get("severity") in ("critical", "warning") for r in report["risks"]):
+        lines += ["Chưa phát hiện vấn đề cần xử lý trong phạm vi đã rà soát.", ""]
+    analysis = report.get("analysis") or {}
+    upcoming = [item for item in analysis.get("legal_alerts") or [] if 0 < item.get("so_ngay", 0) <= 365]
     if upcoming:
-        lines += ["## Văn bản pháp luật sắp thay đổi", ""]
-        for risk in upcoming:
-            lines += _risk_lines(risk)
+        entries = dict.fromkeys(
+            f"{item['doc_num']}" + (f" — {item['provision_location']}" if item.get("provision_location") else "")
+            + f" ({item['ngay_thay_doi']}, còn {item['so_ngay']} ngày)" for item in upcoming
+        )
+        lines += ["**Nguồn luật sắp thay đổi hiệu lực:** " + "; ".join(entries) + ".", ""]
+    elif "legal_alerts" not in analysis:
+        legacy = [r for r in report["risks"] if r.get("clause_ref") == UPCOMING_CHANGES_REF]
+        if legacy:
+            lines += ["**Nguồn luật sắp thay đổi hiệu lực:** " + "; ".join(reason for risk in legacy for reason in risk.get("reasons") or []) + ".", ""]
+    lines += ["## 3. Kiểm tra nội dung bắt buộc", ""]
+    if analysis.get("required_content"):
+        lines += ["Theo Điều 21 Bộ luật Lao động.", "", "| Nội dung | Trạng thái | Thông tin cần bổ sung |", "|---|---|---|"]
+        for item in analysis["required_content"]:
+            missing = "; ".join(item.get("con_thieu") or []) or "—"
+            lines.append(f"| {item['noi_dung']} ({item['can_cu']}) | {_STATUS_LABEL.get(item['trang_thai'], item['trang_thai'])} | {missing} |")
+        for item in analysis["required_content"]:
+            if item.get("ghi_chu") and (item.get("da_che_khi_gui_llm") or item.get("can_xac_minh")):
+                lines.append(f"- {item['noi_dung']}: {item['ghi_chu']}")
+    else:
+        lines.append("Chưa có bảng đối chiếu nội dung bắt buộc trong kết quả phân tích này.")
+    lines += ["", "## 4. Phạm vi đối chiếu và lưu ý", "", *_scope_lines(analysis)]
     lines += ["---", "", f"_{report['disclaimer']}_", ""]
-    return "\n".join(lines)
+    return format_display_dates("\n".join(lines))

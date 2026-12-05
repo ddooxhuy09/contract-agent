@@ -2,11 +2,23 @@
 
 Stack: FastAPI · Postgres/pgvector (ltree) · Groq (gpt-oss-120b) / Gemini · BAAI/bge-m3 · React (Vite)
 
+Chat hiển thị kết luận nổi bật, đề mục, danh sách, trích dẫn hợp đồng và nhấn đậm nội dung quan trọng; hỗ trợ cả câu trả lời cũ và câu trả lời qua SSE. Markdown chỉ hỗ trợ các định dạng này cùng code và liên kết HTTP(S), không render HTML. Prompt phân biệt dẫn chứng hợp đồng, căn cứ pháp luật và khuyến nghị; mã nguồn [L1]… được backend đổi thành link đối chiếu bằng cùng hàm deep link của báo cáo phân tích (DOM anchor hoặc text fragment). Nguồn thiếu URL không tạo link. Kiểm tra trình bày: `cd frontend` rồi `npm test`.
+
 Phạm vi: hợp đồng lao động. Đây không phải tư vấn pháp lý; xem [`docs/PHAM_VI.md`](docs/PHAM_VI.md).
 
 Bản tích hợp ngày 28/11/2026: xem [ghi chú bàn giao cho team](docs/MAIN_HANDOFF_20261128.md) để biết phần đã đưa vào main, phần WIP giữ local và giới hạn che PII.
 
 ## Giới hạn
+
+Nếu localhost:5173 bị ứng dụng khác chiếm hoặc WSL IPv6 timeout, dùng `docker compose -p contractlens -f docker-compose.yml -f docker-compose.local-access.yml up -d --no-deps api frontend` rồi mở `http://127.0.0.1:5174/`. Override chỉ đổi cổng frontend và địa chỉ API/CORS của ContractLens.
+
+Cảnh báo hiệu lực hiển thị một dòng trong báo cáo: tên nguồn luật/Điều trích dẫn, ngày thay đổi hiệu lực, số ngày còn lại và link nguồn nếu có. Kiểm tra khi phân tích, không có chuông, polling hay tác vụ nền. Chỉ hiện khi có thay đổi đã xác minh trong vòng một năm và trong thời hạn hợp đồng. Test SQL phần trích dẫn: `RUN_LEGAL_ALERT_DB_TESTS=1 python -m pytest tests/integration/test_legal_alert_monitor.py -q` (bảng tạm, rollback).
+
+Kiểm tra nội dung bắt buộc chạy trực tiếp trên toàn văn gốc trước khi gửi LLM. Các trường định danh được kiểm tra giá trị, không chỉ nhãn: có giá trị gốc / chỉ còn token che cần xác minh / thực sự không có giá trị. Checklist lưu nguồn kiểm tra và tên trường được che, không lưu thêm giá trị PII. Mỗi lời gọi LLM nhận danh sách token thực sự do vault tạo; token có sẵn không được nhận là bằng chứng có dữ liệu gốc hoặc bị thay nhầm bằng dữ liệu người khác.
+
+Kiểm tra bản sửa ngay trong chat: `Tôi muốn sửa Điều 4 thành: "…nội dung mới…". Có đúng luật không?`. Chat tìm luật theo bản đề xuất, dùng hợp đồng gốc làm bối cảnh, tách đánh giá/trích bản mới/căn cứ và link/gợi ý câu chữ. Có thể hỏi tiếp về bản vừa gửi; bản đề xuất mới thay bản trước. Khi hỏi “bản mới”, “bản đó” hoặc câu chữ vừa gợi ý, chat lấy riêng bản trích trong mục “Gợi ý câu chữ” của lượt trả lời ngay trước để đánh giá lại theo luật truy hồi; không yêu cầu gửi lại. Nội dung mới người dùng cung cấp luôn được ưu tiên; Nếu có nhiều bản gợi ý, chỉ chọn khi có đúng một bản ghi rõ Điều đang hỏi; trường hợp còn mơ hồ hoặc đổi sang Điều khác thì hỏi làm rõ. Chưa có câu chữ thì hỏi làm rõ; thiếu luật thì nêu giới hạn căn cứ. Khi đề xuất giữ nội dung cũ, chat truy hồi thêm căn cứ theo điều khoản gốc đang thay thế; không khuyên giữ nội dung bị cấm chỉ vì bố cục hay “cân bằng hợp đồng”. Chỉ lưu hội thoại, không ghi đè hợp đồng/báo cáo. Test: `tests/unit/test_qa_revision.py`.
+
+Chat tự highlight tham chiếu Điều/khoản trong nội dung và tách danh sách điều khoản cũ thành từng khối. Nguồn pháp luật dùng chung thẻ `CiteBlock` với phần phân tích, hiển thị số nguồn dạng `[n]` trong câu trả lời, danh sách nguồn riêng cuối bài; bấm tên điều luật mở đúng vị trí, mở “Trích đoạn” để xem nội dung. Nguồn được LLM viện dẫn có thêm trích đoạn từ dữ liệu truy hồi và link đối chiếu đã xác thực; không tự bổ sung nguồn cho lịch sử cũ nếu lịch sử không lưu dẫn chứng.
 
 - WIP local: QA rà toàn hợp đồng gửi đủ các Điều và căn cứ theo chủ đề đã truy xuất, không tự cắt phần cuối theo các ngưỡng 16.000/1.200 ký tự hay 14 Điều luật. Nếu không lấy được toàn bộ các Điều, hệ thống không thay bằng top-k để kết luận. Ngữ cảnh dài vẫn chịu giới hạn của nhà cung cấp LLM và có thể báo không trả lời được; chi phí/độ chính xác sau thay đổi này chưa được đo trên bộ hợp đồng mới. Lượt LLM kiểm chứng bản nháp đã được bỏ trước đó, nên các điểm QA lịch sử không mô tả mã WIP hiện tại.
 
@@ -339,7 +351,14 @@ python -m pytest tests/unit/test_legal_corpus_parser.py tests/unit/test_clause_a
 - `POST /api/v1/upload` · `analyze` · `analyze/resume`
 - `POST /api/v1/chat` · `chat/stream` (SSE) · `chat/{contract_id}/rewind`
 - `GET /api/v1/contracts` · `models` · `chat/{contract_id}/history` · `chat/{contract_id}/states`
+- `GET /api/v1/contracts/{contract_id}/report?format=json|md|docx|html&kind=report|revised`
 - `GET /health`
+
+### Hiển thị và xuất báo cáo
+
+App/web và báo cáo dùng ngày `dd/mm/yyyy`; thời điểm có giờ được đổi sang giờ Việt Nam (UTC+7), còn ngày ký/ngày hiệu lực chỉ có ngày thì giữ nguyên ngày. Dữ liệu API/JSON vẫn giữ định dạng ISO để xử lý; liên kết nguồn không đổi.
+
+Bản Word và bản in/PDF lấy tên hợp đồng làm tiêu đề, không in mã hợp đồng hoặc thống kê sử dụng AI. Báo cáo đi theo thứ tự: kết quả cần biết → vấn đề và cách xử lý từng Điều → bảng nội dung bắt buộc → phạm vi đối chiếu và lưu ý. Bản sửa chỉ xuất một lần, chia rõ khoản/điểm; bảng lặp tiêu đề khi sang trang. Màn hình kết quả hiển thị bản sửa sạch trước, có nút xem thay đổi khi cần. Tên file tải xuống dùng tên hợp đồng; JSON vẫn có dữ liệu kỹ thuật để đánh giá.
 
 Để xử lý tiếp đúng các văn bản nguồn có dòng chưa phân giải mà giữ nguyên văn bản ngoài danh sách, dùng `--findings-file <findings.csv>` cùng `scripts.rebuild_internal_refs` (hỗ trợ cả `--dry-run` và `--audit-only`). Bộ lọc lấy root từ `source_path`; không nạp văn bản hoặc embed lại.
 

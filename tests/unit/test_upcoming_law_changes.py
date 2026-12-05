@@ -70,7 +70,7 @@ def test_info_alert_is_in_markdown_report():
                     "findings_by_severity": {"critical": 0, "warning": 0, "info": 1, "ok": 0}},
         "generated_at": "2026-12-01", "analysis": {}, "risks": [risk], "usage": None, "disclaimer": "d",
     })
-    assert "## Văn bản pháp luật sắp thay đổi" in md and "B/2026/QH15" in md
+    assert "**Nguồn luật sắp thay đổi hiệu lực:**" in md and "B/2026/QH15" in md
 
 
 EXPIRED = {"doc_id": "X", "doc_num": "10/2020/NĐ-CP", "title": "Nghị định X", "status_flag": 2,

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { fetchChatHistory, streamChat } from "../api";
+import ChatAnswer from "./ChatAnswer";
 
 function historyToMessages(historyItems) {
   const messages = [];
@@ -18,7 +19,9 @@ function historyToMessages(historyItems) {
 function SourceClauseBadges({ clauses }) {
   if (!clauses?.length) return null;
   return (
-    <div className="flex flex-wrap gap-1.5 mt-2">
+    <div className="mt-4 border-t border-rule pt-3">
+      <p className="text-[0.75rem] text-ink-muted mb-2">Điều hợp đồng đã đối chiếu</p>
+      <div className="flex flex-wrap gap-1.5">
       {clauses.map((c) => (
         <span
           key={c}
@@ -28,6 +31,7 @@ function SourceClauseBadges({ clauses }) {
           Điều {c}
         </span>
       ))}
+      </div>
     </div>
   );
 }
@@ -38,7 +42,7 @@ function ChatBubble({ message }) {
   if (isUser) {
     return (
       <div className="flex justify-end">
-        <div className="max-w-[85%] sm:max-w-[75%] bg-quiet text-white px-4 py-2.5 rounded-2xl rounded-tr-sm text-[0.9375rem] shadow-sm">
+        <div className="max-w-[90%] sm:max-w-[75%] whitespace-pre-wrap break-words bg-quiet text-white px-4 py-2.5 rounded-2xl rounded-tr-sm text-[0.9375rem] shadow-sm">
           {message.text}
         </div>
       </div>
@@ -50,20 +54,24 @@ function ChatBubble({ message }) {
   return (
     <div className="flex justify-start">
       <div
-        className={`max-w-[85%] sm:max-w-[75%] px-4 py-2.5 rounded-2xl rounded-tl-sm text-[0.9375rem] ${
+        className={`min-w-0 text-[0.9375rem] ${
           isClarification
-            ? "bg-caution-soft text-ink border border-caution/30"
-            : "bg-paper-raised text-ink border border-rule shadow-sm"
+            ? "chat-clarification max-w-[42rem] px-1 py-1 text-ink"
+            : "w-full sm:max-w-[56rem] px-4 py-4 sm:px-5 rounded-xl bg-paper-raised text-ink border border-rule shadow-sm"
         }`}
       >
         {isClarification && (
-          <div className="flex items-center gap-1 mb-1 text-[0.75rem] font-semibold uppercase tracking-wide text-caution">
-            <span className="material-symbols-outlined !text-[0.875rem]">help</span>
+          <div className="mb-1 text-[0.75rem] font-medium text-ink-muted">
             Cần làm rõ thêm
           </div>
         )}
-        <p className="whitespace-pre-wrap">{message.text}</p>
-        <SourceClauseBadges clauses={message.sourceClauses} />
+        <ChatAnswer text={message.text} />
+        {!isClarification && message.sourceClauses?.length > 0 && !/\]\(https?:\/\//i.test(message.text) && (
+          <p className="mt-4 rounded-lg bg-caution-soft border border-caution/20 p-3 text-[0.8125rem] text-ink-muted">
+            Câu trả lời này chưa có liên kết nguồn pháp luật để đối chiếu. Hỏi lại để lấy trích dẫn và nguồn cho lượt trả lời mới.
+          </p>
+        )}
+        {!isClarification && <SourceClauseBadges clauses={message.sourceClauses} />}
       </div>
     </div>
   );
@@ -160,7 +168,7 @@ export default function ChatTab({ contractId, provider }) {
       <div className="px-4 sm:px-5 py-3.5 border-b border-rule">
         <h3 className="section-title">Hỏi đáp về hợp đồng</h3>
         <p className="text-[0.8125rem] text-ink-muted mt-0.5">
-          Câu trả lời trích dẫn nguồn điều khoản / luật.
+          Hỏi về hợp đồng hoặc gửi nội dung sửa đổi để kiểm tra, kèm căn cứ đối chiếu.
         </p>
       </div>
 
@@ -171,7 +179,7 @@ export default function ChatTab({ contractId, provider }) {
           <div className="h-full flex flex-col items-center justify-center text-center gap-1.5 px-4">
             <span className="w-12 h-12 rounded-2xl bg-quiet-soft text-quiet flex items-center justify-center"><span className="material-symbols-outlined !text-[1.5rem]">forum</span></span>
             <p className="text-ink-muted max-w-sm ui-text">
-              Hỏi về hợp đồng hoặc luật liên quan — câu trả lời sẽ trích dẫn nguồn.
+              Hỏi về hợp đồng hoặc gửi: “Tôi muốn sửa Điều … thành: … Có đúng luật không?”
             </p>
           </div>
         ) : (
@@ -194,6 +202,7 @@ export default function ChatTab({ contractId, provider }) {
 
       <div className="border-t border-rule p-3 sm:p-4 flex items-end gap-2">
         <textarea
+          aria-label="Câu hỏi về hợp đồng"
           className="flex-1 resize-none rounded-xl border border-rule bg-paper px-3.5 py-2.5 text-[0.9375rem] text-ink focus:outline-none focus:border-quiet focus:bg-paper-raised max-h-32"
           rows={1}
           placeholder="Nhập câu hỏi..."

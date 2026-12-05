@@ -2,6 +2,7 @@
 
 Hai luồng đại diện: phân tích hợp đồng và chat streaming. Các route còn lại theo cùng khuôn (JWT → use case → repository). Ánh xạ route: [`../CODEBASE_MAP.md`](../CODEBASE_MAP.md).
 
+
 ```mermaid
 sequenceDiagram
     actor U as Client
@@ -45,6 +46,8 @@ sequenceDiagram
 ```
 
 ## Evidence
+
+Xuất báo cáo: `GET /api/v1/contracts/{contract_id}/report` → JWT → `BuildContractReport.execute` → repository `get_owned` → `render_markdown` → `markdown_blocks` → `to_docx` hoặc `to_html` (trình duyệt in/PDF). Nội dung đọc/in bỏ mã hợp đồng và thống kê AI, dùng tên hợp đồng và ngày `dd/mm/yyyy` (timestamp đổi UTC+7); JSON giữ dữ liệu ISO. `kind=revised` đi qua `BuildRevisedContract` → `contract_blocks`, dùng cùng bộ xuất và cách trình bày ngày. File đính kèm có tên UTF-8 theo tên hợp đồng.
 
 Đồ thị pháp luật dùng cùng xác thực JWT và container: `GET /api/v1/legal-graph/{network,search,nodes/{id}/neighborhood}` → `BrowseLegalGraph` → port `LegalGraphRepository` → adapter module `legal_graph_repository` → Postgres. Adapter là module không trạng thái, được gán vào `AppContainer.legal_graph` và có thể thay bằng fake khi test. Lỗi driver đi qua `_http_error`, không lộ chi tiết cho client.
 

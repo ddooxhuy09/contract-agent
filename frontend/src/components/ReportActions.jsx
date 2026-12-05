@@ -3,7 +3,7 @@ import { downloadReport } from "../api";
 
 // [kind, title, hint] of the two documents behind the "Báo cáo" button.
 const EXPORTS = [
-  ["report", "Báo cáo lỗi của hợp đồng", "Các điều khoản sai, căn cứ pháp luật và đề xuất sửa"],
+  ["report", "Báo cáo rà soát hợp đồng", "Kết quả chính, vấn đề cần xử lý, bản sửa và căn cứ pháp luật"],
   ["revised", "Hợp đồng mới đã sửa", "Toàn văn hợp đồng với các điều khoản đã được sửa theo đề xuất"],
 ];
 const FORMATS = [
@@ -12,7 +12,7 @@ const FORMATS = [
 ];
 
 /** Header actions of a result: download the report or the fixed contract, re-run the analysis. */
-export default function ReportActions({ contractId, onReanalyze, disabled }) {
+export default function ReportActions({ contractId, filename, onReanalyze, disabled }) {
   const [downloading, setDownloading] = useState(null);
   const [error, setError] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -22,7 +22,7 @@ export default function ReportActions({ contractId, onReanalyze, disabled }) {
     setMenuOpen(false);
     setDownloading(`${kind}:${format}`);
     try {
-      await downloadReport(contractId, format, kind);
+      await downloadReport(contractId, format, kind, filename);
     } catch (err) {
       setError(err.message || "Không tải được báo cáo.");
     } finally {

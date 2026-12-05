@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { formatDisplayText } from "../lib/presentation";
 import { severityLabel } from "../lib/riskDisplay";
 
 export default function ClauseIndex({ clauses, risksByClause, onOpenIssueKey, defaultOpen = false }) {
@@ -69,7 +70,7 @@ export default function ClauseIndex({ clauses, risksByClause, onOpenIssueKey, de
                         )}
                       </div>
                       {isOpen && (
-                        <p className="mt-1.5 ui-text text-ink-muted pl-7">{clause.summary}</p>
+                        <p className="mt-1.5 ui-text text-ink-muted pl-7">{formatDisplayText(clause.summary)}</p>
                       )}
                     </button>
                     {top && (

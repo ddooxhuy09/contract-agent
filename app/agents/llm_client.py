@@ -8,6 +8,7 @@ import time
 import traceback
 
 from langchain_core.callbacks import BaseCallbackHandler
+from langchain_core.messages import SystemMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
 
 from app.core.logging import logger
@@ -235,10 +236,15 @@ def _log_outgoing(text: str) -> None:
 async def ainvoke_masked(model, messages: list) -> str:
     """``model.ainvoke(messages).content`` with personal data masked going out and restored coming back."""
     vault = PiiVault()
+    for message in messages:
+        if isinstance(message.content, str):
+            vault.reserve_tokens(message.content)
     masked = [
         m.model_copy(update={"content": vault.mask(m.content)}) if isinstance(m.content, str) else m
         for m in messages
     ]
+    if vault.masking_notice():
+        masked.insert(0, SystemMessage(content=vault.masking_notice()))
     _log_outgoing("\n---\n".join(f"[{m.type}] {m.content}" for m in masked))
     return vault.unmask((await model.ainvoke(masked)).content)
 
@@ -251,6 +257,8 @@ def chat_completion(prompt: str, provider: str = DEFAULT_PROVIDER, *, json_mode:
     model = get_chat_model(provider, json_mode=json_mode)
     vault = PiiVault()
     masked_prompt = vault.mask(prompt)
+    if vault.masking_notice():
+        masked_prompt = vault.masking_notice() + "\n\n" + masked_prompt
     _log_outgoing(masked_prompt)
     last_err: BaseException | None = None
     for attempt in range(3):

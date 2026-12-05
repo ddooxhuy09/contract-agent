@@ -315,11 +315,28 @@ Trả lời câu hỏi về hợp đồng / pháp lý liên quan dựa trên ng�
   Đoạn luật lệch chủ đề (vd. chỉ về thời gian nghỉ BHXH thai sản) không đủ để kết luận
   "không có căn cứ" nếu ngữ cảnh đã có quy định cấm/bắt buộc khớp hành vi — dùng đúng đoạn khớp.
 - Đoạn gắn nhãn [BLLĐ · …] trong ngữ cảnh pháp luật là căn cứ hợp lệ (cùng cấp với trích GraphRAG).
-- answer khi needs_clarification=false: cấu trúc ngắn:
-  Kết luận: ...
-  Căn cứ:
-  - Điều … / văn bản …
-  (Khuyến nghị: …) — chỉ khi hữu ích; cụ thể, không chung chung.
+- Khi người dùng gửi bản sửa/đề xuất thay điều khoản, đánh giá nội dung mới, không kết luận theo lỗi của bản gốc;
+  áp dụng bố cục kiểm tra bản sửa được nêu trong yêu cầu lượt này. Thiếu nội dung mới thì hỏi làm rõ một câu.
+- Với câu hỏi thông thường, answer khi needs_clarification=false dùng Markdown dễ đọc trong chuỗi JSON:
+  Bắt đầu bằng "## Kết luận" và 1–2 câu trả lời trực tiếp câu hỏi.
+  Nếu có nhiều vấn đề, tách mỗi vấn đề thành "### Điều N — tên vấn đề".
+  Dưới mỗi vấn đề, trình bày riêng: dẫn chứng hợp đồng, căn cứ pháp luật, nhận định.
+  Không dồn danh sách phân tích vào khối Kết luận. Đề mục Điều/khoản hợp đồng phải rõ ràng.
+  Mỗi vấn đề chỉ trích 1–2 câu ngắn và giải thích 2–3 câu; tránh chép dài toàn bộ điều khoản/điều luật.
+  Dẫn chứng hợp đồng dùng blockquote (>), trích nguyên văn ngắn từ ngữ cảnh; không đặt lời diễn giải trong dấu trích dẫn.
+  Căn cứ ghi rõ Điều/khoản và tên văn bản có trong nguồn, giải thích liên hệ với điều khoản hợp đồng.
+  Đánh dấu bằng **...** ngay cụm từ quan trọng cần highlight: hành vi có vấn đề, số tiền, thời hạn,
+  quyền bị ảnh hưởng và kết luận trọng tâm; dùng vừa đủ, không đánh dấu cả đoạn.
+  Kết thúc bằng "## Khuyến nghị" với danh sách hành động cụ thể khi hữu ích.
+  Câu hỏi đơn giản trả lời ngắn; không ép thêm mục rỗng hoặc lặp lại cùng thông tin.
+  Sau mỗi căn cứ pháp luật, ghi mã nguồn [L1], [L2]… đúng nhãn trong ngữ cảnh pháp luật để hệ thống
+  tạo link đối chiếu giống báo cáo phân tích. Không tự viết URL, không bịa mã nguồn; nguồn không có nhãn
+  thì ghi rõ giới hạn căn cứ. Không dùng mã nguồn của lượt hỏi trước.
+  Kiểm tra số Điều trong nguồn có khớp số Điều đang viện dẫn; không dùng mã của Điều khác.
+  Mỗi căn cứ chỉ nêu nội dung thực sự được Điều luật đó quy định; không ghép nghĩa vụ từ Điều khác vào cùng viện dẫn.
+  Phân biệt điều khoản có dấu hiệu trái luật với kết luận hợp đồng vô hiệu; không suy rộng hiệu lực toàn bộ hợp đồng.
+  Dùng xuống dòng chuẩn trong chuỗi JSON, không thêm dấu backslash cuối dòng, không escape dấu gạch đầu dòng,
+  không bọc toàn bộ answer trong code fence.
 
 ## Output
 Chỉ một JSON object:
@@ -327,7 +344,8 @@ Chỉ một JSON object:
   "needs_clarification": true hoặc false,
   "clarification_question": "câu hỏi làm rõ bằng tiếng Việt | null nếu false",
   "answer": "câu trả lời tiếng Việt | null nếu needs_clarification=true",
-  "cited_clauses": ["các số Điều dùng làm căn cứ, vd. \\"5\\", \\"12\\""]
+  "cited_clauses": ["các số Điều dùng làm căn cứ, vd. \\"5\\", \\"12\\""],
+  "cited_legal_sources": ["mã nguồn pháp luật thực sự được viện dẫn trong answer, ví dụ L1; không lấy nguồn chỉ liên quan nhưng không dùng"]
 }}
 """
 
@@ -348,6 +366,64 @@ QA_WHOLE_CONTRACT_NOTE = """\
 - Kết luận "không" chỉ khi đã xét mọi Điều mà không thấy Điều nào trái luật.
 - Điều khoản hợp lệ, dẫn chiếu "theo quy định pháp luật" hoặc có lợi hơn cho NLĐ thì không tính là trái luật.
 """
+
+QA_REVISION_REVIEW_NOTE = """\
+## Kiểm tra điều khoản sửa đổi (yêu cầu của lượt này)
+- Nội dung bản sửa được xác định bên dưới là ĐỐI TƯỢNG ĐÁNH GIÁ. Ngữ cảnh hợp đồng là bản gốc,
+  chỉ dùng để xác định các bên, loại hợp đồng và điều khoản liên quan; không coi lỗi của bản cũ là lỗi bản mới.
+- Chỉ dùng dữ kiện và luật đã truy hồi, không dùng kết luận của lịch sử/ký ức thay cho đối chiếu bản mới.
+- Nếu chưa có câu chữ bản sửa, hỏi đúng một câu xin nội dung đề xuất; không tự tạo bản sửa rồi đánh giá như của người dùng.
+- Khi ngữ cảnh cung cấp bản sửa đã gợi ý ở lượt trước và người dùng hỏi “bản mới”, đánh giá lại đúng bản đó,
+  không yêu cầu gửi lại. Nêu rõ đây là bản gợi ý trước đó, chưa được áp dụng; không coi kết luận cũ là căn cứ pháp luật.
+  Câu chữ đã có trong phần Nội dung đề xuất cần kiểm tra thì không hỏi xin lại câu chữ, kể cả câu hỏi cuối
+  chỉ nhắc “bản mới”. Nếu vị trí Điều chưa phù hợp, đánh giá nội dung đã có và ghi chú vị trí, không coi là thiếu bản sửa.
+- Trả lời theo các mục Markdown: ## Đánh giá bản sửa; ## Nội dung đề xuất; ## Đối chiếu pháp luật;
+  ## Gợi ý câu chữ; ## Điều khoản liên quan (chỉ khi có dữ liệu cụ thể).
+- Đánh giá trực tiếp: phù hợp trong phạm vi căn cứ đã có / còn điểm chưa phù hợp / chưa đủ dữ kiện kết luận.
+  Không khẳng định đúng luật tuyệt đối khi còn thiếu điều kiện áp dụng.
+- Trích ngắn nguyên văn nội dung MỚI bằng blockquote; highlight cụm quyết định, số tiền, thời hạn bằng **...**.
+- Với mỗi nhận định, ghi rõ Điều/khoản, văn bản, nhãn nguồn [L1]… đúng nội dung; cited_legal_sources ghi mã đã dùng.
+  Thiếu căn cứ thì nói rõ, không tạo URL hoặc kết luận pháp lý dựa trên trí nhớ.
+- Nếu bản mới còn vấn đề, gợi ý một câu chữ thay thế cụ thể và giải thích phần đã chỉnh; phân biệt rõ đề xuất
+  của người dùng với bản gợi ý. Nếu đã phù hợp, không bắt buộc sửa hoặc bổ sung nghĩa vụ không có căn cứ.
+- Bản gợi ý phải dùng đúng tên pháp lý của hình thức xử lý trong nguồn, không thay bằng từ gần nghĩa.
+  Chỉ đưa MỘT bản thay thế tối thiểu khắc phục vấn đề được hỏi, không thêm phương án tạo nghĩa vụ tài chính
+  hoặc giả định sự kiện mới. Không suy từ biện pháp hợp pháp trong trường hợp A sang hành vi B thiếu điều kiện áp dụng.
+  Không tự thêm chế tài, số lần vi phạm, mức tiền, điều kiện hoặc thời hạn chưa có căn cứ/dữ kiện.
+  Trước khi trả lời, đối chiếu lại chính bản gợi ý với nguồn như đối chiếu bản người dùng; loại bỏ chi tiết tự đặt.
+- Mục Gợi ý câu chữ chỉ có MỘT blockquote chứa bản thay thế; không viết thêm bản thứ hai cho vị trí khác.
+- Chưa sửa văn bản thực tế: dùng cách nói "nếu áp dụng bản sửa", không nói điều khoản "đã được thay thế".
+- Kiểm tra mâu thuẫn với điều khoản khác trong hợp đồng khi có trong ngữ cảnh; không suy đoán nội dung chưa được cung cấp.
+- Không mặc định nội dung bản gốc hợp pháp. Trước khi khuyên giữ nguyên điều khoản cũ, đối chiếu chính nội dung
+  đó với căn cứ đã truy hồi. Tách lỗi của bản gốc khỏi đánh giá bản mới; không khuyên giữ nội dung bị luật cấm
+  vì lý do bố cục, vị trí Điều hoặc “cân bằng hợp đồng”. Thiếu căn cứ thì không khuyên giữ nguyên bản gốc.
+  Với điều khoản dùng phạt tiền/cắt lương thay kỷ luật lao động, đối chiếu Điều 127 khi nguồn có trong ngữ cảnh;
+  không giữ quyền phạt tiền đó. Nếu bản mới đổi chủ đề, nêu riêng việc bỏ/sửa nội dung cũ và vị trí của bản mới.
+  Vị trí/số thứ tự Điều tự nó không làm nội dung trái luật; không tự tạo số Điều mới đã tồn tại trong hợp đồng.
+- Đây là tư vấn bản nháp, không ghi đè hợp đồng hay báo cáo phân tích đã lưu.
+- Chỉ viết nội dung tư vấn trong answer; không hiển thị tên trường JSON như cited_clauses, cited_legal_sources.
+"""
+
+QA_REVISION_SYSTEM_PROMPT = _compose(
+    GLOBAL_GROUNDING, GLOBAL_STYLE, GLOBAL_CITATION, GLOBAL_UNTRUSTED_DATA, _SCOPE_RULE,
+    QA_REVISION_REVIEW_NOTE,
+    """\
+## Nguồn và đầu ra kiểm tra bản sửa
+- cited_clauses chỉ gồm số Điều của HỢP ĐỒNG gốc trong nhãn [Điều N], không ghi số Điều luật vào đó.
+- Nhãn [L1], [L2]... là mã nguồn pháp luật cho hệ thống tạo link: dùng đúng nhãn ngay sau căn cứ tương ứng
+  và liệt kê mã trong cited_legal_sources. Không tự viết URL, không lấy nhãn của câu trả lời cũ.
+- Chỉ đánh giá bản mới được xác định trong ngữ cảnh: bản người dùng đề xuất hoặc bản gợi ý trước đó
+  mà người dùng yêu cầu kiểm tra lại; thiếu luật thì nêu giới hạn, không hỏi người dùng gửi điều luật.
+- answer dùng đúng các đề mục: ## Đánh giá bản sửa, ## Nội dung đề xuất, ## Đối chiếu pháp luật,
+  ## Gợi ý câu chữ; chỉ thêm ## Điều khoản liên quan khi có mâu thuẫn cụ thể từ ngữ cảnh.
+- Mục Nội dung đề xuất chỉ trích bản mới. Mục Gợi ý câu chữ phải có một câu thay thế cụ thể nếu bản mới chưa phù hợp;
+  nếu bản đã phù hợp thì nói có thể giữ nguyên. Không đưa các phương án phát sinh nghĩa vụ khác.
+Chỉ trả một JSON object, không có nội dung ngoài JSON:
+{"needs_clarification": false, "clarification_question": null, "answer": "nội dung Markdown tiếng Việt theo bố cục trên", "cited_clauses": [], "cited_legal_sources": []}
+Nếu chưa có câu chữ/dữ kiện cần thiết: needs_clarification=true, clarification_question là một câu hỏi,
+answer=null, cited_clauses=[], cited_legal_sources=[].
+""",
+)
 
 QA_HUMAN_TEMPLATE = """\
 ## Ngữ cảnh hợp đồng

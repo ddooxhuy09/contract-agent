@@ -321,7 +321,7 @@ def test_markdown_report_explains_basis_coverage_and_checklist():
         "risks": [r.model_dump() for r in risks], "usage": None, "disclaimer": "d",
     }
     md = render_markdown(report)
-    assert "Cơ sở đối chiếu pháp luật" in md and "ngày ký (2026-07-15)" in md
-    assert "không đo độ đầy đủ" in md and "Nội dung bắt buộc (Điều 21 BLLĐ)" in md
+    assert "Thời điểm đối chiếu pháp luật" in md and "ngày ký (15/07/2026)" in md
+    assert "không đo độ đầy đủ" in md and "Kiểm tra nội dung bắt buộc" in md
     assert "| Chưa đầy đủ |" in md and "| Không áp dụng |" in md
-    assert "Độ tin cậy:** 0.60" in md
+    assert "Mức tin cậy của phân tích: 60%." in md

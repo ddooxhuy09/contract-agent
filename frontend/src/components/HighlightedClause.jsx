@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { locateFindings } from "../lib/contractHighlights";
+import { formatDisplayText } from "../lib/presentation";
 
 const TIP_WIDTH = 380;
 
@@ -49,11 +50,11 @@ function Tip({ tip, risk, tipRef, onEnter, onLeave }) {
               <div key={j} className="mt-2 rounded-md border border-quiet/30 bg-quiet-soft/40 p-2">
                 <p className="flex items-start gap-1.5 text-[0.75rem] font-medium text-quiet leading-snug">
                   <span className="material-symbols-outlined !text-[1rem] shrink-0">menu_book</span>
-                  {c.title}
+                  {formatDisplayText(c.title)}
                 </p>
                 {(c.quote || c.summary) && (
                   <p className="mt-1 pl-5 text-[0.75rem] text-ink-muted leading-relaxed whitespace-pre-line line-clamp-5">
-                    {c.quote || c.summary}
+                    {formatDisplayText(c.quote || c.summary)}
                   </p>
                 )}
               </div>
@@ -69,7 +70,10 @@ function Tip({ tip, risk, tipRef, onEnter, onLeave }) {
 /** A contract clause with each violating sentence highlighted; hover, focus or tap one to see the law. */
 export default function HighlightedClause({ text, risk }) {
   const clause = useMemo(() => String(text || "").normalize("NFC"), [text]);
-  const spans = useMemo(() => locateFindings(clause, risk), [clause, risk]);
+  const spans = useMemo(() => locateFindings(clause, {
+    ...risk,
+    findings: risk.findings?.map(finding => ({ ...finding, violated_text: formatDisplayText(finding.violated_text) })),
+  }), [clause, risk]);
   const [tip, setTip] = useState(null);
   const tipRef = useRef(null);
   const hideTimer = useRef(null);

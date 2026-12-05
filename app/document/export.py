@@ -6,18 +6,22 @@ import re
 
 from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH
-from docx.shared import Pt
+from docx.shared import Pt, Cm, RGBColor
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
+
+from app.core.dates import format_display_dates
 
 _INLINE = re.compile(r"(\*\*.+?\*\*|`[^`]+`)")  # odd split() parts are **bold** / `code`
 _TABLE_RULE = re.compile(r"\|[-| :]+\|")
-_HEADING = re.compile(r"(#{1,3}) (.*)")
+_HEADING = re.compile(r"(#{1,4}) (.*)")
 _CLAUSE = re.compile(r"Điều\s+\d+[.:]?")
 
 
 def markdown_blocks(md: str) -> list[tuple[str, object]]:
     """(kind, value) blocks for the subset of Markdown the report uses."""
     blocks: list[tuple[str, object]] = []
-    for line in md.splitlines():
+    for line in format_display_dates(md).splitlines():
         s = line.strip()
         if not s or s == "---" or _TABLE_RULE.fullmatch(s):
             continue
@@ -33,6 +37,8 @@ def markdown_blocks(md: str) -> list[tuple[str, object]]:
             blocks.append(("li2" if line.startswith("  ") else "li", s[2:]))
         elif s.startswith("> "):
             blocks.append(("quote", s[2:]))
+        elif re.fullmatch(r"\*\*.+\*\*", s):
+            blocks.append(("label", s))
         elif len(s) > 2 and s[0] == s[-1] == "_":
             blocks.append(("note", s[1:-1]))
         else:
@@ -46,7 +52,7 @@ def contract_blocks(text: str) -> list[tuple[str, str]]:
     Only the «Điều N:» label is bold: parsed text often keeps a whole Điều on one line.
     """
     blocks = []
-    for s in (line.strip() for line in text.splitlines()):
+    for s in (line.strip() for line in format_display_dates(text).splitlines()):
         if not s:
             continue
         if s.isupper():
@@ -75,18 +81,61 @@ _DOCX_STYLE = {"li": "List Bullet", "li2": "List Bullet 2", "quote": "Quote"}
 def to_docx(blocks: list[tuple[str, object]], title: str) -> bytes:
     doc = Document()
     doc.core_properties.title = title
-    normal = doc.styles["Normal"].font
-    normal.name, normal.size = "Times New Roman", Pt(13)
+    for section in doc.sections:
+        section.page_width, section.page_height = Cm(21), Cm(29.7)
+        section.top_margin = section.bottom_margin = Cm(2)
+        section.left_margin = section.right_margin = Cm(2)
+        footer = section.footer.paragraphs[0]
+        footer.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+        footer.add_run("Trang ")
+        field = OxmlElement("w:fldSimple")
+        field.set(qn("w:instr"), "PAGE")
+        footer._p.append(field)
+    for name, size in (("Normal", 12), ("Heading 1", 18), ("Heading 2", 15), ("Heading 3", 13), ("Heading 4", 12), ("Quote", 12), ("List Bullet", 12), ("List Bullet 2", 12), ("Footer", 10)):
+        style = doc.styles[name]
+        style.font.name, style.font.size = "Times New Roman", Pt(size)
+        fonts = style.element.rPr.rFonts
+        for attr in ("asciiTheme", "hAnsiTheme", "eastAsiaTheme", "cstheme"):
+            fonts.attrib.pop(qn(f"w:{attr}"), None)
+        style.font.color.rgb = RGBColor(0, 0, 0)
+        style.paragraph_format.line_spacing = 1.15
+        style.paragraph_format.space_after = Pt(6)
+        if name.startswith("Heading"):
+            style.font.bold = True
+            style.font.italic = False
+            style.paragraph_format.space_before = Pt(14 if name != "Heading 4" else 9)
+            style.paragraph_format.keep_with_next = True
+    doc.styles["Quote"].font.italic = False
+    doc.styles["Quote"].paragraph_format.left_indent = Cm(.6)
     for kind, value in blocks:
         if kind == "table":
             table = doc.add_table(rows=0, cols=max(len(row) for row in value))
             table.style = "Table Grid"
+            table.autofit = False
+            widths = (8, 3, 6) if len(table.columns) == 3 else [17 / len(table.columns)] * len(table.columns)
             for i, row in enumerate(value):
-                for cell, text in zip(table.add_row().cells, row):
+                cells = table.add_row().cells
+                props = cells[0]._tc.getparent().get_or_add_trPr()
+                props.append(OxmlElement("w:cantSplit"))
+                if i == 0:
+                    props.append(OxmlElement("w:tblHeader"))
+                for col, (cell, text) in enumerate(zip(cells, row)):
+                    cell.width = Cm(widths[col])
                     _add_runs(cell.paragraphs[0], text, bold=i == 0)
+                    cell.paragraphs[0].paragraph_format.keep_with_next = i == 0
+                    cell.paragraphs[0].paragraph_format.space_after = Pt(4)
+                    cell.paragraphs[0].paragraph_format.line_spacing = 1.05
+                    for run in cell.paragraphs[0].runs:
+                        run.font.size = Pt(10.5)
+                    if i == 0:
+                        shade = OxmlElement("w:shd")
+                        shade.set(qn("w:fill"), "E7E6E6")
+                        cell._tc.get_or_add_tcPr().append(shade)
             continue
-        if kind in ("h1", "h2", "h3"):
+        if kind in ("h1", "h2", "h3", "h4"):
             paragraph = doc.add_heading(level=int(kind[1]))
+            if kind == "h2" and value.startswith("2. "):
+                paragraph.paragraph_format.page_break_before = True
         else:
             paragraph = doc.add_paragraph(style=_DOCX_STYLE.get(kind))
         if kind == "title":
@@ -94,6 +143,12 @@ def to_docx(blocks: list[tuple[str, object]], title: str) -> bytes:
         if kind == "clause":
             paragraph.paragraph_format.space_before = Pt(8)
         _add_runs(paragraph, value, bold=kind == "title", italic=kind == "note")
+        paragraph.paragraph_format.widow_control = True
+        if kind == "label":
+            paragraph.paragraph_format.keep_with_next = True
+        if kind == "note":
+            for run in paragraph.runs:
+                run.font.size = Pt(11)
     buffer = io.BytesIO()
     doc.save(buffer)
     return buffer.getvalue()
@@ -109,21 +164,26 @@ def _inline_html(text: str) -> str:
 
 
 _HTML_TAG = {
-    "h1": "h1", "h2": "h2", "h3": "h3", "p": "p", "quote": "blockquote",
+    "h1": "h1", "h2": "h2", "h3": "h3", "h4": "h4", "p": "p", "quote": "blockquote",
     "title": 'p class="title"', "clause": 'p class="clause"', "note": 'p class="note"',
+    "label": 'p class="label"',
     "li": 'p class="li"', "li2": 'p class="li li2"',
 }
 _CSS = """
 @page { size: A4; margin: 2cm; }
-body { font: 13pt/1.5 "Times New Roman", serif; color: #000; background: #fff; margin: 0; }
-h1 { font-size: 17pt; } h2 { font-size: 15pt; margin-top: 1.2em; } h3 { font-size: 13pt; }
-p { margin: .3em 0; } .title { text-align: center; font-weight: bold; } .clause { margin-top: .8em; }
+body { font: 12pt/1.5 "Times New Roman", serif; color: #000; background: #fff; margin: 0 auto; max-width: 17cm; }
+h1 { font-size: 18pt; margin-bottom: .5em; } h2 { font-size: 15pt; margin-top: 1.5em; border-bottom: 1px solid #999; padding-bottom: .3em; } h3 { font-size: 13pt; margin-top: 1.5em; } h4 { font-size: 12pt; margin: 1em 0 .35em; }
+p { margin: .4em 0; orphans: 2; widows: 2; } .title { text-align: center; font-weight: bold; } .clause { margin-top: .8em; }
 .li::before { content: "• "; } .li { padding-left: 1em; } .li2 { padding-left: 2.2em; }
-blockquote { margin: .4em 0 .4em 2.2em; padding-left: .8em; border-left: 3px solid #888; }
+blockquote { margin: .35em 0 .35em .6cm; padding-left: .4cm; border-left: 2px solid #888; white-space: pre-wrap; }
 .note { font-style: italic; color: #444; margin-top: 1.5em; }
 table { border-collapse: collapse; width: 100%; margin: .5em 0; font-size: 11pt; }
 th, td { border: 1px solid #888; padding: 4px 6px; text-align: left; vertical-align: top; }
-h1, h2, h3, .clause { break-after: avoid-page; } tr { break-inside: avoid; }
+h1, h2, h3, h4, .clause, .label { break-after: avoid-page; } tr { break-inside: avoid; }
+.report-section { break-before: page; }
+thead { display: table-header-group; } th:first-child { width: 47%; }
+@media screen { body { padding: 2cm; } }
+@media print { body { max-width: none; } }
 """
 
 
@@ -135,9 +195,11 @@ def to_html(blocks: list[tuple[str, object]], title: str) -> str:
             for i, row in enumerate(value):
                 cell = "th" if i == 0 else "td"
                 rows.append("<tr>" + "".join(f"<{cell}>{_inline_html(text)}</{cell}>" for text in row) + "</tr>")
-            body.append(f"<table>{''.join(rows)}</table>")
+            body.append(f"<table><thead>{rows[0]}</thead><tbody>{''.join(rows[1:])}</tbody></table>")
             continue
         tag = _HTML_TAG[kind]
+        if kind == "h2" and value.startswith("2. "):
+            tag += ' class="report-section"'
         body.append(f"<{tag}>{_inline_html(value)}</{tag.split()[0]}>")
     return (
         f'<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>{html.escape(title)}</title>'

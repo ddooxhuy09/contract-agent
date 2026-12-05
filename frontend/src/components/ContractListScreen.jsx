@@ -1,16 +1,10 @@
+import { contractName, formatDate } from "../lib/presentation";
+
 const STATUS_STYLES = {
   analyzed: { label: "Đã phân tích", icon: "check_circle", className: "bg-ok-soft text-ok" },
   parsed: { label: "Chờ phân tích", icon: "schedule", className: "bg-caution-soft text-caution" },
   uploaded: { label: "Lỗi xử lý", icon: "error", className: "bg-stamp-soft text-stamp" },
 };
-
-function formatDate(iso) {
-  try {
-    return new Date(iso).toLocaleString("vi-VN", { dateStyle: "medium", timeStyle: "short" });
-  } catch {
-    return iso;
-  }
-}
 
 function ContractRow({ contract, onOpen }) {
   const style = STATUS_STYLES[contract.status] || STATUS_STYLES.uploaded;
@@ -24,11 +18,11 @@ function ContractRow({ contract, onOpen }) {
         <span className="material-symbols-outlined">description</span>
       </span>
       <div className="min-w-0">
-        <p className="text-[0.9375rem] font-semibold text-ink truncate">{contract.filename}</p>
-        <p className="text-[0.8125rem] text-ink-faint mt-0.5 md:hidden">{formatDate(contract.created_at)}</p>
+        <p className="text-[0.9375rem] font-semibold text-ink truncate">{contractName(contract.filename)}</p>
+        <p className="text-[0.8125rem] text-ink-faint mt-0.5 md:hidden">{formatDate(contract.created_at, true)}</p>
       </div>
       <span className="hidden md:block text-[0.8125rem] text-ink-muted tabular-nums">
-        {formatDate(contract.created_at)}
+        {formatDate(contract.created_at, true)}
       </span>
       <span
         className={`justify-self-end inline-flex items-center gap-1 text-[0.75rem] font-semibold px-2.5 py-1 rounded-full ${style.className}`}
@@ -117,7 +111,7 @@ export default function ContractListScreen({
           <div className="card overflow-hidden">
             <div className="hidden md:grid grid-cols-[auto_1fr_11rem_9rem_1.5rem] gap-4 px-5 py-2.5 border-b border-rule bg-paper meta-text uppercase text-ink-faint">
               <span className="w-10" />
-              <span>Tên tệp</span>
+              <span>Tên hợp đồng</span>
               <span>Ngày tạo</span>
               <span className="text-right">Trạng thái</span>
               <span />

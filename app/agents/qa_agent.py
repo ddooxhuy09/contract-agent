@@ -24,11 +24,12 @@ from app.core.prompts import (
     QA_QUERY_REWRITE_PROMPT,
     QA_SYSTEM_PROMPT,
     QA_WHOLE_CONTRACT_NOTE,
+    QA_REVISION_SYSTEM_PROMPT,
 )
 from app.core.settings import get_settings
 from app.domain.errors import NotFoundError
 from app.agents.labor_red_flags import matching_law_blurbs
-from app.agents.legal_citations import scope_header
+from app.agents.legal_citations import build_source_deep_link, scope_header
 from app.document.chunker import SECTION_LABELS
 from app.agents.qa_evidence import augment_legal_evidence, topic_articles
 from app.infrastructure.retrieval.context import get_contract_chunks
@@ -38,6 +39,7 @@ from app.infrastructure.retrieval.query_rewrite import (
     expand_legal_topic_query,
     ground_qa_retrieval_query,
     rewrite_qa_query,
+    revision_review_context,
 )
 from app.schemas.contract import ChatHistoryItem, ChatResponse
 from app.vectorstore.retriever import retrieve_contract, retrieve_legal
@@ -73,6 +75,8 @@ class QAState(TypedDict):
     _legal_evidence: list[dict]
     _valid_clause_numbers: list[str]
     _whole_contract: bool
+    _revision_context: str
+    _revision_feedback: str
     # Self-correcting loop bookkeeping (reset each invocation via answer_question).
     query: str
     attempts: int
@@ -103,12 +107,62 @@ def _clause_label(number) -> str:
     return number if number in SECTION_LABELS else f"Điều {number}"
 
 
-def _format_legal_context(docs) -> str:
+def _format_legal_context(docs, *, mark_prohibitions=False) -> str:
     if not docs:
         return "Không có dữ liệu pháp luật liên quan."
     return "\n\n".join(
-        f"[{d.metadata.get('doc_number') or d.metadata.get('title') or 'Nguồn'} | {d.metadata.get('role', 'retrieved')}] {d.page_content}" for d in docs
+        f"[L{i}] [{d.metadata.get('doc_number') or d.metadata.get('title') or 'Nguồn'} | {d.metadata.get('role', 'retrieved')}] {_mark_prohibitions(d.page_content) if mark_prohibitions else d.page_content}"
+        for i, d in enumerate(docs, 1)
     )
+
+
+def _linked_legal_citations(answer: str, evidence: list[dict], cited_sources=None) -> str:
+    """Resolve only source IDs from this turn, using the analysis report's deep-link builder."""
+    answer = re.sub(r"【\s*(L\d+)\s*】|\((L\d+)\)", lambda match: f"[{match[1] or match[2]}]", answer)
+    rejected = set()
+    def check_article(match):
+        index = int(match[1]) - 1
+        source = evidence[index] if 0 <= index < len(evidence) else {}
+        start = answer.rfind("\n", 0, match.start()) + 1
+        end = answer.find("\n", match.end())
+        line = answer[start:end if end >= 0 else len(answer)]
+        articles = re.findall(r"Điều\s+(\d+)", line, re.I)
+        if source.get("article") and articles and str(source["article"]) not in articles:
+            rejected.add(match[1])
+            candidates = [i for i, item in enumerate(evidence, 1)
+                          if source.get("doc_number") and item.get("doc_number") == source["doc_number"]
+                          and str(item.get("article")) in articles]
+            if len(candidates) == 1:
+                return f"[L{candidates[0]}]"
+            return "(chưa xác minh được nguồn cho Điều luật này)"
+        return match[0]
+
+    answer = re.sub(r"\[L(\d+)\]", check_article, answer)
+    def replace(match):
+        index = int(match[1]) - 1
+        source = evidence[index] if 0 <= index < len(evidence) else {}
+        url = source.get("deep_link")
+        return f"[Đối chiếu nguồn {index + 1}]({url})" if url else "(nguồn chưa có liên kết đối chiếu)"
+
+    ids = re.findall(r"\[L(\d+)\]", answer)
+    if isinstance(cited_sources, list):
+        ids.extend(value[1:] for value in cited_sources if isinstance(value, str) and re.fullmatch(r"L\d+", value) and value[1:] not in rejected)
+    ids = list(dict.fromkeys(ids))
+    linked = re.sub(r"\[L(\d+)\]", replace, answer)
+    sources = []
+    for number in ids:
+        index = int(number) - 1
+        if not 0 <= index < len(evidence):
+            continue
+        source = evidence[index]
+        if not source.get("quote"):
+            continue
+        label = source.get("doc_number") or "Văn bản pháp luật"
+        if source.get("article"):
+            label = f"Điều {source['article']} · {label}"
+        link = replace(re.match(r"\[L(\d+)\]", f"[L{number}]"))
+        sources.append(f"**Nguồn {number} — {label}** {link}\n\n> {source['quote']}")
+    return linked + ("\n\n## Nguồn pháp luật đối chiếu\n\n" + "\n\n".join(sources) if sources else "")
 
 
 def _best_score(docs) -> float | None:
@@ -188,8 +242,9 @@ async def _retrieve_node(state: QAState) -> dict:
     history = state["messages"][:-1]
     # Follow-ups like "đúng luật không?" must carry topics (mang thai + chấm dứt),
     # not the prior AI conclusion about "nghỉ thai sản" — that poisoned BHXH retrieval.
-    whole = asks_whole_contract(state["messages"][-1].content)
-    contract_docs = _all_contract_docs(state["contract_id"]) if whole else _retrieve_contract_docs(question, state["contract_id"])
+    revision = revision_review_context(state["messages"][-1].content, history)
+    whole = not revision and asks_whole_contract(state["messages"][-1].content)
+    contract_docs = _all_contract_docs(state["contract_id"]) if whole else _retrieve_contract_docs(revision or question, state["contract_id"])
     if whole and not contract_docs:
         return {
             "_has_context": False, "_max_score": None, "_whole_contract": True,
@@ -198,7 +253,7 @@ async def _retrieve_node(state: QAState) -> dict:
         }
     refs = set(contract_clause_references(question))
     legal_query = ground_qa_retrieval_query(
-        question, history,
+        state["messages"][-1].content if revision else question, history,
         [d.page_content for d in contract_docs if d.metadata.get("clause_number") in refs],
     )
     legal_docs = retrieve_legal(
@@ -208,34 +263,35 @@ async def _retrieve_node(state: QAState) -> dict:
         as_of_date=state.get("as_of_date"),
     )
     focused = [d.page_content for d in contract_docs if d.metadata.get("clause_number") in refs]
-    focus = "\n".join(focused) if focused else question
+    focus = revision or ("\n".join(focused) if focused else question)
     if whole:
         legal_docs = augment_legal_evidence(
             legal_docs, question, state.get("as_of_date"),
             contract_context="\n".join(d.page_content for d in contract_docs),
             articles=_whole_contract_articles(contract_docs), limit=None,
         )
-        legal_docs = [Document(page_content=_mark_prohibitions(d.page_content), metadata=d.metadata)
-                      for d in legal_docs]
     else:
         legal_docs = augment_legal_evidence(
             legal_docs, focus, state.get("as_of_date"),
             contract_context="\n".join(d.page_content for d in contract_docs),
+            # The old clause needs its own legal evidence before recommending that it be retained.
+            **({"articles": topic_articles(" ".join((revision + "\n" + "\n".join(focused)).splitlines())), "limit": None} if revision else {}),
         )
-    memory = await load_qa_memory(state["contract_id"])
+    memory = "" if revision else await load_qa_memory(state["contract_id"])
 
     contract_ctx = _format_contract_context(contract_docs)
-    legal_ctx = _format_legal_context(legal_docs)
+    legal_ctx = _format_legal_context(legal_docs, mark_prohibitions=whole or bool(revision))
     if not whole:
         contract_ctx = contract_ctx[:8000]
-        legal_ctx = legal_ctx[:6000]
+        if not revision:
+            legal_ctx = legal_ctx[:6000]
     # Deterministic BLLĐ blurbs when contract/Q match known illegal labor patterns
     # (pregnancy fire, keep CCCD, …) so wrong vector seeds can't blank the answer.
     has_anchors = any(d.metadata.get("role") == "topic_anchor" for d in legal_docs)
-    blurbs = [] if has_anchors else matching_law_blurbs(f"{question}\n{legal_query}\n{contract_ctx}")
+    blurbs = [] if has_anchors else matching_law_blurbs(revision or f"{question}\n{legal_query}\n{contract_ctx}")
     if blurbs:
         legal_ctx = ("\n\n".join(blurbs) + "\n\n" + legal_ctx).strip()
-        if not whole:
+        if not whole and not revision:
             legal_ctx = legal_ctx[:6000]
     # Outside the character caps above, so the scope list never pushes law text out.
     legal_ctx = scope_header(legal_docs) + legal_ctx
@@ -251,9 +307,16 @@ async def _retrieve_node(state: QAState) -> dict:
         "_max_score": None if whole else _best_score(contract_docs + legal_docs),
         "_contract_context": contract_ctx,
         "_legal_context": legal_ctx or "Không có dữ liệu pháp luật liên quan.",
-        "_legal_evidence": [{key: d.metadata.get(key) for key in ("path", "score", "role", "doc_number")} for d in legal_docs],
+        "_legal_evidence": [{
+            **{key: d.metadata.get(key) for key in ("path", "score", "role", "doc_number", "article")},
+            "quote": " ".join(d.page_content.split())[:300] + ("…" if len(" ".join(d.page_content.split())) > 300 else ""),
+            "deep_link": build_source_deep_link(
+                d.metadata.get("source_url"), d.metadata.get("source_element_id"), d.page_content,
+            ),
+        } for d in legal_docs],
         "_valid_clause_numbers": [d.metadata.get("clause_number") for d in contract_docs],
         "_whole_contract": whole,
+        "_revision_context": revision,
         "_long_term_memory": memory,
     }
 
@@ -332,9 +395,26 @@ def _verified_contract_citations(cited, valid: set[str]) -> list[str]:
     return list(dict.fromkeys(str(c).strip() for c in cited if isinstance(c, (str, int)) and str(c).strip() in valid))
 
 
+def _unsupported_revision_quantities(answer: str, context: str) -> list[str]:
+    """Do not invent thresholds in suggested wording that the sources/user never supplied."""
+    suggestion = re.search(r"(?ims)^#{1,4}\s*Gợi ý câu chữ\s*\n(.*?)(?=^#{1,4}\s|\Z)", answer)
+    if not suggestion:
+        return []
+    quantities = re.compile(r"(?<!\w)\d+(?:[.,]\d+)*\s*(?:lần|ngày|giờ|tháng|năm|%|đồng|VNĐ)(?!\w)", re.I)
+    def normalize(value):
+        compact = re.sub(r"\s+", "", value.replace("**", "")).casefold()
+        return re.sub(r"^0+(?=\d)", "", compact)
+    supplied = {normalize(match[0]) for match in quantities.finditer(context)}
+    return list(dict.fromkeys(match[0] for match in quantities.finditer(suggestion[1].replace("**", "")) if normalize(match[0]) not in supplied))
+
+
 async def _generate_node(state: QAState) -> dict:
     question = state["messages"][-1].content
     attempts = state.get("generate_attempts", 0) + 1
+    revision = state.get("_revision_context", "")
+    if revision.startswith("Bản sửa đã gợi ý"):
+        # Keep the deictic question separate so the proposal ends with its actual wording.
+        revision = revision.split("\n\nYêu cầu tiếp theo của người dùng:", 1)[0]
 
     # "Memory" fed to the LLM: prior turns trimmed to a token budget, keeping the most
     # recent ones — the current question (last message) is excluded here since it's
@@ -345,17 +425,35 @@ async def _generate_node(state: QAState) -> dict:
         token_counter="approximate",
         strategy="last",
     )
+    if state.get("_revision_context"):
+        # The proposal/follow-up is already supplied explicitly; old AI verdicts must not bias a fresh review.
+        history = []
 
     human_content = QA_HUMAN_TEMPLATE.format(
         contract_context=fence(state.get("_contract_context", "Không có dữ liệu hợp đồng liên quan.")),
         legal_context=state.get("_legal_context", "Không có dữ liệu pháp luật liên quan."),
         # Memory holds earlier answers built from the contract: an injection could persist through it.
         long_term_memory=fence(state.get("_long_term_memory") or "Không có ký ức nào từ các phiên trước."),
-        question=question,
+        question=question + "\n\n" + fence(revision) if revision else question,
     )
     if state.get("_whole_contract"):
         human_content += "\n" + QA_WHOLE_CONTRACT_NOTE
-    prompt_messages = [SystemMessage(content=QA_SYSTEM_PROMPT), *history, HumanMessage(content=human_content)]
+    system_content = QA_SYSTEM_PROMPT
+    if state.get("_revision_context"):
+        system_content = QA_REVISION_SYSTEM_PROMPT
+        if state["_revision_context"].startswith("Bản sửa đã gợi ý"):
+            system_content += "\nLượt này hệ thống đã xác định được nguyên văn bản sửa được người dùng nhắc tới. " \
+                "Trả needs_clarification=false, clarification_question=null và đánh giá câu chữ đó trong answer. " \
+                "Nếu thiếu dữ kiện áp dụng, nêu giới hạn trong đánh giá; không hỏi gửi lại bản sửa."
+        human_content += "\n## Nội dung đề xuất cần kiểm tra\n" + fence(revision)
+        if state.get("_revision_feedback"):
+            if state["_revision_feedback"].startswith("Câu chữ bản sửa đã có"):
+                system_content += "\n" + state["_revision_feedback"]
+            else:
+                system_content += "\nBản nháp trước đã thêm ngưỡng không có trong nguồn/dữ kiện. Viết lại toàn bộ câu trả lời; " \
+                "mục Gợi ý câu chữ chỉ viết một câu thay thế tối thiểu, không đưa ví dụ số lần vi phạm. " \
+                "Bỏ các ngưỡng sau, không thay bằng ngưỡng tự đặt khác:\n" + fence(state["_revision_feedback"])
+    prompt_messages = [SystemMessage(content=system_content), *history, HumanMessage(content=human_content)]
 
     key_used = active_api_key()
     chat_model = get_chat_model(state.get("provider", DEFAULT_PROVIDER), json_mode=True)
@@ -376,6 +474,15 @@ async def _generate_node(state: QAState) -> dict:
 
     if result.get("needs_clarification"):
         clarification = (result.get("clarification_question") or "").strip() or _GENERATION_FAILED_ANSWER
+        if state.get("_revision_context", "").startswith("Bản sửa đã gợi ý") and re.search(
+            r"(?:cung\s*cấp|gửi).{0,80}(?:nội\s*dung|câu\s*chữ|bản\s*sửa)", clarification, re.I | re.S,
+        ):
+            return {
+                "generate_attempts": attempts, "_parse_ok": False,
+                "_revision_feedback": "Câu chữ bản sửa đã có trong Nội dung đề xuất cần kiểm tra. "
+                "Bản nháp vừa hỏi gửi lại nội dung là sai. Hãy trích đúng bản đó và đánh giá theo nguồn đã truy hồi; "
+                "không hỏi gửi lại câu chữ. Nếu còn thiếu dữ kiện khác, nêu rõ giới hạn khi đánh giá.",
+            }
         ai_message = AIMessage(
             content=clarification,
             additional_kwargs={"source_clauses": [], "needs_clarification": True, "created_at": _now_iso()},
@@ -398,6 +505,14 @@ async def _generate_node(state: QAState) -> dict:
         logger.error(f"Contract {state['contract_id']}: dropped unverifiable cited clause(s) {dropped}")
 
     answer = (result.get("answer") or "").strip() or _GENERATION_FAILED_ANSWER
+    if state.get("_revision_context"):
+        unsupported = _unsupported_revision_quantities(
+            answer, state["_revision_context"] + "\n" + (state.get("_legal_context") or ""),
+        )
+        if unsupported:
+            logger.warning("QA revision suggestion rejected: unsupported quantities, attempt %s", attempts)
+            return {"generate_attempts": attempts, "_parse_ok": False, "_revision_feedback": "; ".join(unsupported)}
+    answer = _linked_legal_citations(answer, state.get("_legal_evidence") or [], result.get("cited_legal_sources"))
     ai_message = AIMessage(
         content=answer,
         additional_kwargs={"source_clauses": verified_clauses, "needs_clarification": False, "created_at": _now_iso()},
@@ -505,6 +620,8 @@ def _qa_input(
         "_max_score": None,
         "_parse_ok": False,
         "_long_term_memory": "",
+        "_revision_context": "",
+        "_revision_feedback": "",
         "as_of_date": as_of_date,
     }
 

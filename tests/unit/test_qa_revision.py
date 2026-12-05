@@ -1,0 +1,232 @@
+import asyncio
+import json
+
+import pytest
+from langchain_core.documents import Document
+from langchain_core.messages import AIMessage, HumanMessage
+
+import app.agents.qa_agent as qa
+from app.infrastructure.retrieval.query_rewrite import ground_qa_retrieval_query, revision_review_context
+
+
+@pytest.mark.parametrize("question", [
+    'Tôi muốn sửa Điều 4 thành: "NLĐ được nghỉ hằng năm 12 ngày". Đúng luật không?',
+    'Thay điều khoản này bằng: "Công ty không giữ bản chính giấy tờ" có được không?',
+    'Bản sửa đổi: "Lương được trả ngày 5 hằng tháng". Kiểm tra giúp tôi.',
+    'Kiểm tra phương án mới về thời giờ làm việc giúp tôi.',
+])
+def test_revision_intent_keeps_user_text(question):
+    assert revision_review_context(question) == question
+
+
+@pytest.mark.parametrize("question", [
+    "Điều 4 có trái luật không?", "Luật sửa đổi Bộ luật Lao động có hiệu lực khi nào?",
+    "Hợp đồng có điều khoản nào trái luật?", "Sửa điều khoản nào trong hợp đồng?",
+])
+def test_ordinary_questions_do_not_become_proposed_text(question):
+    assert revision_review_context(question) == ""
+
+
+def test_followup_uses_last_user_proposal_without_ai_conclusions():
+    proposal = 'Tôi sửa Điều 4 thành: "Nghỉ hằng năm 12 ngày".'
+    history = [HumanMessage(content=proposal), AIMessage(content="Sai luật vì phạt tiền.")]
+    context = revision_review_context("Vậy bản đó có đúng luật không?", history)
+    assert proposal in context
+    assert "phạt tiền" not in context
+    assert revision_review_context("Lương ở Điều 3 được trả lúc nào?", history) == ""
+    history.append(HumanMessage(content="Lương ở Điều 3 được trả lúc nào?"))
+    assert revision_review_context("Vậy có được không?", history) == ""
+
+
+def test_new_proposal_replaces_previous_draft_instead_of_merging_topics():
+    old = HumanMessage(content='Tôi sửa Điều 4 thành: "Phạt tiền 500.000 đồng".')
+    new = 'Tôi sửa lại thành: "Công ty chỉ xử lý kỷ luật theo quy định pháp luật, không phạt tiền".'
+    assert revision_review_context(new, [old]) == new
+
+
+@pytest.mark.parametrize("question", [
+    "Tôi muốn sửa Điều 4 khoản (i). Bản mới đã đúng luật chưa?",
+    "Bản mới có đúng luật không?",
+    "Vậy bản đó có được không?",
+    "Câu chữ bạn vừa gợi ý có hợp pháp không?",
+    "Nếu áp dụng bản mới vừa gợi ý thì có nên giữ khoản phạt tiền cũ ở Điều 4 để cân bằng hợp đồng không?",
+])
+def test_followup_uses_suggested_wording_without_old_proposal_or_verdict(question):
+    history = [
+        HumanMessage(content='Tôi sửa Điều 4 thành: "Nghỉ hằng năm 5 ngày".'),
+        AIMessage(content="## Đánh giá bản sửa\nBản cũ sai luật.\n## Nội dung đề xuất\n> Nghỉ 5 ngày.\n"
+                  "## Gợi ý câu chữ\nCó thể thay bằng:\n> NLĐ được nghỉ hằng năm 12 ngày.\n> Hưởng nguyên lương.\n"
+                  "## Điều khoản liên quan\nĐiều 3.\n## Nguồn pháp luật đối chiếu\n> Điều 113."),
+    ]
+    context = revision_review_context(question, history)
+    assert "NLĐ được nghỉ hằng năm 12 ngày.\nHưởng nguyên lương." in context
+    assert "5 ngày" not in context and "sai luật" not in context and "Điều 113" not in context
+    query = ground_qa_retrieval_query(question, history, ["Phạt tiền."])
+    assert "12 ngày" in query and "5 ngày" not in query and "Phạt tiền" not in query
+
+
+def test_suggested_revision_does_not_override_new_wording_or_cross_turns():
+    history = [HumanMessage(content="Sửa Điều 4 giúp tôi."), AIMessage(content="## Gợi ý câu chữ\n> Nghỉ 12 ngày.")]
+    new = 'Bản mới của tôi: "Người lao động được nghỉ 15 ngày". Đúng luật chưa?'
+    assert revision_review_context(new, history) == new
+    new = "Bản mới của tôi là NLĐ được nghỉ 15 ngày, đúng luật chưa?"
+    assert revision_review_context(new, history) == new
+    assert "12 ngày" not in revision_review_context("Bản mới của Điều 3 đúng luật chưa?", history)
+    assert "12 ngày" not in revision_review_context("Điều 4 quy định gì?", history)
+    history += [HumanMessage(content="Điều 2 trả lương khi nào?"), AIMessage(content="Trả ngày 5.")]
+    assert "12 ngày" not in revision_review_context("Bản mới đúng luật chưa?", history)
+
+
+def test_followup_selects_suggestion_for_requested_contract_article():
+    history = [HumanMessage(content="Tôi muốn sửa Điều 4 khoản (i)."), AIMessage(content=
+        '## Gợi ý câu chữ\n> **Điều 3**, khoản (i): "Bản chuyển sang Điều 3."\n\n'
+        'Nếu giữ nguyên vị trí trong **Điều 4**:\n> "NLĐ được nghỉ hằng năm 12 ngày."\n'
+        '## Điều khoản liên quan\nĐiều 3.')]
+    context = revision_review_context("Tôi muốn sửa Điều 4 khoản (i). Bản mới đã đúng luật chưa?", history)
+    assert "NLĐ được nghỉ hằng năm 12 ngày." in context
+    assert "Bản chuyển sang Điều 3" not in context
+    assert revision_review_context("Bản mới đúng luật chưa?", history) == "Bản mới đúng luật chưa?"
+
+
+@pytest.mark.parametrize("answer", [
+    "Chưa có bản sửa nào.",
+    "## Gợi ý câu chữ\nCó thể giữ nguyên.",
+    "## Gợi ý câu chữ\n> Bản A.\n\nHoặc:\n> Bản B.",
+])
+def test_missing_or_ambiguous_suggestions_do_not_invent_wording(answer):
+    question = "Bản mới có đúng luật không?"
+    assert revision_review_context(question, [AIMessage(content=answer)]) == question
+
+
+def test_legal_search_uses_new_topic_even_when_old_clause_and_ai_disagree():
+    proposal = 'Tôi sửa Điều 4 thành: "Người lao động được nghỉ hằng năm 12 ngày". Có đúng luật không?'
+    query = ground_qa_retrieval_query(proposal, [AIMessage(content="Sa thải vì mang thai.")], ["Kỷ luật phạt tiền."])
+    assert "nghỉ hằng năm 12 ngày" in query
+    assert "phạt tiền" not in query and "mang thai" not in query
+
+
+@pytest.mark.parametrize("followup", [False, True])
+def test_retrieval_and_generation_separate_original_from_proposal(monkeypatch, followup):
+    proposal = 'Tôi sửa Điều 4 thành: "Người lao động được nghỉ hằng năm 12 ngày". Có đúng luật không?'
+    question = "Tôi muốn sửa Điều 4 khoản (i). Bản mới đã đúng luật chưa?" if followup else proposal
+    history = [
+        HumanMessage(content='Tôi sửa Điều 4 thành: "Phạt tiền 500.000 đồng".'),
+        AIMessage(content="## Đánh giá bản sửa\nBản cũ sai luật vì phạt tiền.\n"
+                  "## Gợi ý câu chữ\n> Người lao động được nghỉ hằng năm 12 ngày"),
+    ] if followup else []
+    revision = revision_review_context(question, history)
+    seen = {}
+    old = Document(page_content="Điều 4. Công ty phạt tiền người lao động.", metadata={"clause_number": "4", "score": 0.9})
+    law = Document(page_content="Điều 113. Người lao động được nghỉ hằng năm.", metadata={
+        "article": 113, "doc_number": "45/2019/QH14", "source_url": "https://example.org/law", "source_element_id": "dieu113"
+    })
+    prohibition = Document(page_content="Điều 127. Các hành vi bị nghiêm cấm khi xử lý kỷ luật lao động\n2. Phạt tiền, cắt lương thay việc xử lý kỷ luật lao động.", metadata={
+        "article": 127, "doc_number": "45/2019/QH14", "role": "topic_anchor",
+        "source_url": "https://example.org/law", "source_element_id": "dieu127",
+    })
+    monkeypatch.setattr(qa, "_retrieve_contract_docs", lambda *args: [old])
+
+    def retrieve(query, **kwargs):
+        seen["query"] = query
+        return [law]
+
+    def augment(docs, focus, date, **kwargs):
+        seen["focus"], seen["articles"] = focus, kwargs["articles"]
+        return docs + [prohibition] if 127 in kwargs["articles"] else docs
+
+    async def memory(_):
+        return "Bản gốc có vi phạm phạt tiền."
+
+    monkeypatch.setattr(qa, "retrieve_legal", retrieve)
+    monkeypatch.setattr(qa, "augment_legal_evidence", augment)
+    monkeypatch.setattr(qa, "load_qa_memory", memory)
+    state = {"messages": [*history, HumanMessage(content=question)], "contract_id": "revision-test", "provider": "groq"}
+    retrieved = asyncio.run(qa._retrieve_node(state))
+    assert "phạt tiền" not in seen["query"]
+    assert seen["focus"] == revision
+    assert 113 in seen["articles"] and 127 in seen["articles"]
+    assert "[CẤM]" in retrieved["_legal_context"]
+    assert any(source["article"] == 127 for source in retrieved["_legal_evidence"])
+    assert retrieved["_revision_context"] == revision
+    assert "phạt tiền" in retrieved["_contract_context"]
+    assert retrieved["_long_term_memory"] == ""
+    assert not retrieved["_whole_contract"]
+
+    class Model:
+        async def ainvoke(self, messages):
+            seen["prompt"] = "\n".join(message.content for message in messages)
+            return type("Response", (), {"content": json.dumps({
+                "needs_clarification": False, "answer": "## Đánh giá bản sửa\nCần đối chiếu Điều 113 [L1].",
+                "cited_clauses": ["4", "113"], "cited_legal_sources": ["L1"]
+            })})()
+
+    monkeypatch.setattr(qa, "get_chat_model", lambda *args, **kwargs: Model())
+    result = asyncio.run(qa._generate_node({**state, **retrieved}))
+    review_text = revision.split("\n\nYêu cầu tiếp theo của người dùng:", 1)[0]
+    assert review_text in seen["prompt"]
+    assert review_text in seen["prompt"].split("## Câu hỏi\n", 1)[1].split("## Nội dung đề xuất cần kiểm tra", 1)[0]
+    assert seen["prompt"].rstrip().endswith("</du_lieu_nguoi_dung>")
+    assert "Bản cũ sai luật vì phạt tiền" not in seen["prompt"]
+    assert "không coi lỗi của bản cũ là lỗi bản mới" in seen["prompt"]
+    assert "không khuyên giữ nội dung bị luật cấm" in seen["prompt"]
+    assert "Điều 127. Các hành vi bị nghiêm cấm" in seen["prompt"]
+    assert "## Gợi ý câu chữ" in seen["prompt"]
+    assert "không thay bằng từ gần nghĩa" in seen["prompt"]
+    assert "Không tự thêm chế tài, số lần vi phạm" in seen["prompt"]
+    assert result["source_clauses"] == ["4"]
+    assert "https://example.org/law?tabs=toan-van#dieu113" in result["messages"][0].content
+
+
+def test_revision_context_resets_between_turns():
+    assert qa._qa_input("Điều 2 là gì?", "c", "groq")["_revision_context"] == ""
+
+
+def test_known_suggested_wording_is_not_asked_for_again(monkeypatch):
+    calls = []
+
+    class Model:
+        async def ainvoke(self, messages):
+            calls.append("\n".join(message.content for message in messages))
+            payload = {"needs_clarification": True, "clarification_question": "Vui lòng cung cấp nội dung bản sửa."} if len(calls) == 1 else {
+                "needs_clarification": False, "answer": "Bản 12 ngày phù hợp trong phạm vi nguồn đã có.", "cited_clauses": [],
+            }
+            return type("Response", (), {"content": json.dumps(payload)})()
+
+    monkeypatch.setattr(qa, "get_chat_model", lambda *args, **kwargs: Model())
+    state = {**qa._qa_input("Bản mới đúng luật chưa?", "c", "groq"),
+             "_revision_context": "Bản sửa đã gợi ý ở lượt trước:\nNghỉ hằng năm 12 ngày.",
+             "_legal_context": "Điều 113: Nghỉ hằng năm 12 ngày."}
+    first = asyncio.run(qa._generate_node(state))
+    assert not first["_parse_ok"] and "messages" not in first
+    assert qa._route_after_generate({**state, **first}) == "generate"
+    second = asyncio.run(qa._generate_node({**state, **first}))
+    assert second["_parse_ok"] and not second["needs_clarification"]
+    assert "Câu chữ bản sửa đã có" in calls[1]
+
+
+def test_suggested_draft_must_not_invent_numeric_thresholds():
+    answer = "## Đánh giá bản sửa\nChưa phù hợp.\n## Gợi ý câu chữ\nNếu đi muộn **3 lần** thì kéo dài nâng lương **06 tháng**.\n## Điều khoản liên quan\nĐiều 4."
+    context = "Phạt 100.000 đồng. Điều 124: kéo dài thời hạn nâng lương không quá 06 tháng."
+    assert qa._unsupported_revision_quantities(answer, context) == ["3 lần"]
+    assert qa._unsupported_revision_quantities("## Gợi ý câu chữ\nNghỉ 12 ngày.", "Nghỉ 12 ngày.") == []
+    assert qa._unsupported_revision_quantities("## Gợi ý câu chữ\nKhông quá 6 tháng.", "Không quá 06 tháng.") == []
+
+
+def test_unsupported_suggestion_reuses_bounded_generate_retry(monkeypatch):
+    calls = []
+
+    class Model:
+        async def ainvoke(self, messages):
+            calls.append("\n".join(message.content for message in messages))
+            answer = "## Gợi ý câu chữ\nPhạt khi vi phạm 3 lần." if len(calls) == 1 else "## Gợi ý câu chữ\nKhông phạt tiền."
+            return type("Response", (), {"content": json.dumps({"answer": answer, "cited_clauses": []})})()
+
+    monkeypatch.setattr(qa, "get_chat_model", lambda *args, **kwargs: Model())
+    state = {**qa._qa_input("Tôi sửa điều khoản thành: không phạt tiền", "c", "groq"),
+             "_revision_context": "Không phạt tiền.", "_legal_context": "Cấm phạt tiền."}
+    first = asyncio.run(qa._generate_node(state))
+    assert first["_parse_ok"] is False and "messages" not in first
+    assert first["_revision_feedback"] == "3 lần"
+    second = asyncio.run(qa._generate_node({**state, **first}))
+    assert second["_parse_ok"] is True
+    assert "Bỏ các ngưỡng sau" in calls[1] and "3 lần" in calls[1]

@@ -99,6 +99,9 @@ class ContractAnalysis(BaseModel):
     legal_as_of: dict | None = None
     # Điều 21 BLLĐ checklist: per mandatory item co / chua_day_du / thieu / khong_ap_dung.
     required_content: list[dict] | None = None
+    legal_alerts: list[dict] | None = None
+    legal_alerts_checked_at: str | None = None
+    legal_alerts_unresolved: list[str] | None = None
     # Set by AnalyzeContract: LLM requests, tokens and duration of the run that produced this result.
     usage: dict | None = None
 

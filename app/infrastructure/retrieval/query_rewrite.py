@@ -162,6 +162,10 @@ def contract_clause_references(question: str) -> list[str]:
 
 def ground_qa_retrieval_query(question: str, history: list, clause_texts: list[str]) -> str:
     """Search the referenced contract's content rather than its article number."""
+    revision = revision_review_context(question, history)
+    if revision:
+        # The old clause may describe the opposite obligation; never prepend it to a proposed replacement.
+        return expand_legal_topic_query(revision, max_chars=6000)
     if not clause_texts:
         return augment_qa_retrieval_query(question, history)
     # Contract numbering is an address, not a statute-search keyword.
@@ -176,6 +180,85 @@ def ground_qa_retrieval_query(question: str, history: list, clause_texts: list[s
     content = re.sub(r"(?im)^\s*Điều\s+\d+\s*[.:]?\s*", "", content)
     content = re.sub(r"(?m)^\s*\d+(?:\.\d+)*\.?\s+", "", content)
     return expand_legal_topic_query(f"{content}\n{query}", max_chars=1600)
+
+
+def _previous_suggested_revision(question: str, history: list) -> str:
+    """Extract only one quoted replacement from the preceding answer, never its verdict."""
+    if not history or type(history[-1]).__name__ != "AIMessage":
+        return ""
+    answer = unicodedata.normalize("NFC", str(history[-1].content))
+    suggestion = re.search(
+        r"(?ims)^#{1,4}\s*Gợi ý câu chữ\s*\n(.*?)(?=^#{1,4}\s|\Z)", answer,
+    )
+    if not suggestion:
+        return ""
+    quotes = list(re.finditer(r"(?m)(?:^>[^\n]*(?:\n|$))+", suggestion[1]))
+    refs = set(contract_clause_references(question))
+    if len(quotes) > 1 and refs:
+        matches = []
+        end = 0
+        for quote in quotes:
+            scope = suggestion[1][end:quote.end()].replace("**", "")
+            if refs == set(contract_clause_references(scope)):
+                matches.append(quote)
+            end = quote.end()
+        quotes = matches
+    if len(quotes) != 1:
+        return ""
+    draft = re.sub(r"(?m)^>\s?", "", quotes[0][0]).strip()
+    if not draft:
+        return ""
+    previous_question = next(
+        (str(message.content) for message in reversed(history[:-1])
+         if type(message).__name__ == "HumanMessage"), "",
+    )
+    previous_refs = set(contract_clause_references(previous_question))
+    if refs and (not previous_refs or not refs.issubset(previous_refs)):
+        return ""
+    return (
+        f"Bản sửa đã gợi ý ở lượt trước, được người dùng yêu cầu đánh giá lại:\n{draft}"
+        f"\n\nYêu cầu tiếp theo của người dùng: {question}"
+    )
+
+
+def revision_review_context(question: str, history: list | None = None) -> str:
+    """Resolve proposed wording without carrying over earlier AI legal conclusions."""
+    question = unicodedata.normalize("NFC", question or "").strip()
+    refers_to_draft = re.search(
+        r"(?:bản|nội\s*dung|điều\s*khoản|phương\s*án)\s*(?:mới|sửa|đó|vừa)"
+        r"|(?:bạn|AI).{0,30}(?:gợi\s*ý|đề\s*xuất)|(?:câu\s*chữ|bản)\s*(?:đã\s*)?gợi\s*ý",
+        question, re.I,
+    )
+    supplied_wording = re.search(
+        r"(?:thành|như\s*sau|như\s*này)\s*:?[ \t]*\S"
+        r"|(?:sửa|thay|đổi|viết\s*lại).{0,100}\bbằng\s*:?[ \t]*\S"
+        r"|(?:bản\s*(?:mới|sửa)|nội\s*dung\s*mới)(?:\s+của\s+(?:tôi|mình|em))?\s+là\s+\S"
+        r"|:\s*\S|[\"“][^\"”\n]{20,}[\"”]", question, re.I,
+    )
+    if refers_to_draft and not supplied_wording:
+        suggested = _previous_suggested_revision(question, history or [])
+        if suggested:
+            return suggested
+    intent = re.compile(
+        r"(?:tôi|mình|em|chúng\s+tôi)\s*(?:(?:muốn|định|đã|sẽ)\s*)?(?:sửa|đổi|thay|viết\s*lại)"
+        r"|(?:sửa|thay|đổi|viết\s*lại).{0,100}(?:thành|như\s*sau|như\s*này|bằng|:)"
+        r"|(?:bản|nội\s*dung|điều\s*khoản|phương\s*án)\s*(?:sửa\s*đổi|sửa\s*lại|mới|đề\s*xuất)",
+        re.I | re.S,
+    )
+    if intent.search(question):
+        return question
+    followup = re.match(r"(?:vậy|thế|còn\s*nếu|nếu\s*đổi|bản\s*đó|phương\s*án\s*đó|đúng\s*luật\s*không|có\s*được\s*không)", question, re.I)
+    if followup:
+        for message in reversed(history or []):
+            if type(message).__name__ != "HumanMessage":
+                continue
+            previous = unicodedata.normalize("NFC", str(message.content))
+            if intent.search(previous):
+                return f"{previous}\n\nYêu cầu tiếp theo của người dùng: {question}"
+            # An unrelated user turn breaks the proposed-clause follow-up chain.
+            if not re.match(r"(?:vậy|thế|còn|bản\s*đó|phương\s*án\s*đó|đúng\s*luật|có\s*được)", previous, re.I):
+                break
+    return ""
 
 
 def augment_qa_retrieval_query(

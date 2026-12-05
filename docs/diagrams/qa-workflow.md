@@ -4,20 +4,24 @@
 
 ```mermaid
 flowchart TD
-    S([START]) --> RT["retrieve: resolve Điều HĐ → tìm luật → bổ sung Điều luật theo chủ đề; memory"]
+    S([START]) --> RT["retrieve: nhận diện bản sửa; tìm luật theo đề xuất hoặc Điều HĐ; memory"]
     RT -->|"context ok, or attempts exhausted"| GEN["generate"]
     RT -->|"weak or no context, attempts left"| RW["rewrite query"]
     RT -->|"no context, attempts exhausted"| RF["refusal"]
     RW --> RT
     GEN -->|"parsed ok"| RM["remember"]
-    GEN -->|"parse failed, retries left"| GEN
-    GEN -->|"parse failed, retries exhausted"| FIN["finalize"]
+    GEN -->|"parse/validation failed, retries left"| GEN
+    GEN -->|"parse/validation failed, retries exhausted"| FIN["finalize"]
     RF --> E([END])
     RM --> E
     FIN --> E
 ```
 
 ## Evidence
+
+Với bản sửa, `revision_review_context` giữ nội dung đề xuất từ lượt người dùng hiện tại hoặc lượt người dùng gần nhất khi hỏi tiếp; Khi người dùng nhắc “bản mới”/“bản đó”, lấy riêng một blockquote trong mục “Gợi ý câu chữ” của câu trả lời ngay trước; không lấy kết luận AI làm căn cứ. Nội dung mới người dùng cung cấp được ưu tiên; chỉ chọn giữa nhiều bản khi có đúng một bản ghi rõ Điều đang hỏi, không lấy bản của Điều khác. Truy vấn luật bám bản mới, không thêm nội dung bản gốc vào truy vấn. Topic anchor bổ sung riêng các chủ đề của Điều gốc đang thay thế để kiểm tra trước khi khuyên giữ nguyên; các lệnh cấm được đánh dấu trong ngữ cảnh. Prompt tách đánh giá bản mới khỏi nội dung cũ và không khuyên giữ nội dung bị luật cấm vì bố cục/cân bằng hợp đồng. `generate` nhận riêng bản đề xuất được bọc bằng `fence` và hướng dẫn đánh giá/căn cứ/link/gợi ý câu chữ. Thiếu nội dung đề xuất dùng nhánh clarification hiện có. Không đổi node/cạnh, retry, checkpointer hoặc schema API/SSE; không ghi đè hợp đồng hay báo cáo.
+
+Khi kiểm tra bản sửa, không đưa câu trả lời AI/ký ức cũ vào prompt đánh giá mới. `_unsupported_revision_quantities` kiểm tra số lần/mức tiền/thời hạn trong mục gợi ý với dữ kiện người dùng và nguồn luật; nếu thêm ngưỡng chưa được cung cấp, không lưu bản nháp đó và dùng lại nhánh generate với feedback, trong giới hạn retry hiện có. Khi đã xác định bản gợi ý ở lượt trước nhưng LLM vẫn hỏi gửi lại câu chữ, không lưu câu hỏi thừa đó; dùng cùng nhánh generate với feedback yêu cầu đánh giá bản đã có.
 
 Trong node `retrieve`, `_retrieve_contract_docs` ưu tiên Điều nêu trong câu hỏi qua `get_contract_chunks().get_text_by_clause` của đúng hợp đồng. `contract_clause_references` bỏ tham chiếu có tên văn bản luật; `ground_qa_retrieval_query` thêm nội dung Điều đã lấy được vào truy vấn luật. Câu không chỉ số Điều giữ truy vấn trước đó. Không thêm node/cạnh hoặc đổi retry/checkpointer; thí nghiệm trước/sau ở `evaluation/contract_eval_v2/README.md`.
 

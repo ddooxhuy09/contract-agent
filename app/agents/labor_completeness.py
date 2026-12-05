@@ -11,10 +11,12 @@ import unicodedata
 from dataclasses import dataclass
 
 from app.agents.labor_code_resolver import resolve_rules_code_document
+from app.core.masking import PiiVault
 from app.schemas.contract import ContractAnalysis, LegalCitation, RiskItem
 
 
 CO, CHUA_DAY_DU, THIEU, KHONG_AP_DUNG = "co", "chua_day_du", "thieu", "khong_ap_dung"
+CAN_XAC_MINH = "can_xac_minh"
 
 
 @dataclass(frozen=True, slots=True)
@@ -25,6 +27,7 @@ class Part:
     pattern: re.Pattern[str]
     # Exclusions are present content; flag them in a note, not as an absent provision.
     negate: re.Pattern[str] | None = None
+    pii_kind: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,10 +50,12 @@ class MandatoryField:
 @dataclass(frozen=True, slots=True)
 class FieldAssessment:
     field: MandatoryField
-    status: str  # co | chua_day_du | thieu | khong_ap_dung
+    status: str  # co | chua_day_du | thieu | khong_ap_dung | can_xac_minh
     found: tuple[str, ...] = ()
     missing: tuple[str, ...] = ()
     note: str = ""
+    masked: tuple[str, ...] = ()
+    unverified: tuple[str, ...] = ()
 
 
 def _nfc(text: str) -> str:
@@ -91,10 +96,10 @@ _MANDATORY: tuple[MandatoryField, ...] = (
         "Thông tin NLĐ (họ tên, ngày sinh, giới tính, CCCD/CMND/hộ chiếu)",
         "b",
         (
-            Part("Họ tên người lao động", _pat(r"(?:ông|bà)\s+\S+", r"họ\s*(?:và\s*)?tên")),
-            Part("Ngày sinh", _pat(r"ngày\s*sinh|sinh\s*ngày")),
-            Part("Giới tính", _pat(r"giới\s*tính")),
-            Part("Số CCCD/CMND/hộ chiếu", _pat(r"CCCD|CMND|căn\s*cước|hộ\s*chiếu")),
+            Part("Họ tên người lao động", _pat(r"(?:ông|bà)\s+\S+", r"họ\s*(?:và\s*)?tên"), pii_kind="HO_TEN"),
+            Part("Ngày sinh", _pat(r"ngày\s*sinh|sinh\s*ngày"), pii_kind="NGAY_THANG_SINH"),
+            Part("Giới tính", _pat(r"giới\s*tính"), pii_kind="GIOI_TINH"),
+            Part("Số CCCD/CMND/hộ chiếu", _pat(r"CCCD|CMND|căn\s*cước(?:\s*công\s*dân)?|hộ\s*chiếu"), pii_kind="CCCD"),
         ),
     ),
     MandatoryField(
@@ -114,6 +119,7 @@ _MANDATORY: tuple[MandatoryField, ...] = (
                     r"thường\s*trú\s*:",
                     r"tạm\s*trú\s*:",
                 ),
+                pii_kind="DIA_CHI",
             ),
         ),
     ),
@@ -250,16 +256,73 @@ def extract_job_context(text: str, analysis: ContractAnalysis | None = None) -> 
     return _nfc(" ".join(dict.fromkeys(p for p in parts if p)))[:1500]
 
 
+def _employee_section(body: str) -> str | None:
+    heading = re.search(r"(?:người\s*lao\s*động|bên\s*B)\s*(?:\([^\n)]{0,50}\))?\s*[:：]", body, re.I)
+    if not heading:
+        return None
+    section = body[heading.start():]
+    end = re.search(r"\n\s*(?:\*{0,2}Điều\s*\d|người\s*sử\s*dụng\s*lao\s*động\s*:|bên\s*A\s*:)", section, re.I)
+    return section[:end.start()] if end else section
+
+
+def _personal_value(body: str, part: Part) -> tuple[str, bool]:
+    """Check labeled values locally; a token without its vault is evidence to verify, not an absent field."""
+    uncertain = False
+    for match in part.pattern.finditer(body):
+        line_end = body.find("\n", match.end())
+        tail = body[match.end():line_end if line_end >= 0 else len(body)].split(";", 1)[0]
+        value = re.sub(r"^[\s:：]+", "", tail)
+        evidence_end = line_end if line_end >= 0 else len(body)
+        if not value and line_end >= 0:
+            following = re.match(r"\n[ \t]*([^\n]+)", body[line_end:])
+            if following and not re.search(
+                r"^[^:：]{0,45}[:：]|^(?:Điều\s*\d|Bên\s*[AB]|Hai\s*bên|Ngày\s*sinh|Giới\s*tính|CCCD|Họ\s*tên)",
+                following[1], re.I,
+            ):
+                value = following[1].strip()
+                evidence_end = line_end + following.end()
+        if part.pii_kind == "HO_TEN" and re.match(r"(?:ông|bà)\s", match[0], re.I):
+            value = re.sub(r"^(?:ông|bà)\s+", "", match[0], flags=re.I) + " " + tail
+        value = re.split(r"(?i)(?:ngày\s*sinh|giới\s*tính|số\s*CCCD|địa\s*chỉ)\s*[:：]", value)[0].strip()
+        if re.search(r"\[[A-Z_]+_\d+\]|\[(?:đã\s*(?:ẩn|che)|redacted)\]", value, re.I):
+            uncertain = True
+            continue
+        if not re.search(r"[^\W_]", value, re.UNICODE) or re.fullmatch(r"\[[^]]*\]|chưa\s*(?:có|cung\s*cấp)|n/a|null", value, re.I):
+            continue
+        vault = PiiVault()
+        vault.mask(body[match.start():evidence_end])
+        return CO, any(token.startswith(f"[{part.pii_kind}_") for token in vault.masked_tokens)
+    return (CAN_XAC_MINH if uncertain else THIEU), False
+
+
 def assess_mandatory_fields(text: str, analysis: ContractAnalysis | None = None) -> list[FieldAssessment]:
-    """Per Điều 21 item: co / chua_day_du / thieu / khong_ap_dung, with what was found."""
+    """Assess presence on original text; unresolved redactions are distinct from missing values."""
     body = _nfc(text)
+    employee = _employee_section(body)
     job = f"{extract_job_context(body, analysis)} {body[:4000]}"
     out: list[FieldAssessment] = []
     for field in _MANDATORY:
         found: list[str] = []
         missing: list[str] = []
         notes: list[str] = []
+        masked: list[str] = []
+        unverified: list[str] = []
         for part in field.parts:
+            if part.pii_kind:
+                scoped = employee if employee is not None and field.key.startswith("employee_") else body
+                checked_part = part
+                if field.key == "employee_residence" and employee is not None:
+                    checked_part = Part(part.label, _pat(part.pattern.pattern, r"địa\s*chỉ\s*:"), pii_kind=part.pii_kind)
+                presence, was_masked = _personal_value(scoped, checked_part)
+                if presence == CAN_XAC_MINH:
+                    unverified.append(part.label)
+                elif presence == THIEU:
+                    missing.append(part.label)
+                else:
+                    found.append(part.label)
+                    if was_masked:
+                        masked.append(part.label)
+                continue
             if not part.pattern.search(body):
                 missing.append(part.label)
             else:
@@ -274,9 +337,15 @@ def assess_mandatory_fields(text: str, analysis: ContractAnalysis | None = None)
             r"(?:người\s*lao\s*động|NLĐ|bên\s*B)\s*:\s*(?:ông|bà)\b", body, re.I
         ):
             notes.append("Đã có cách xưng hô ông/bà nhưng chưa ghi rõ giới tính; cần xác nhận, không suy đoán từ xưng hô.")
-        if not missing:
+        if unverified:
+            notes.append("Có token che dữ liệu nhưng chưa có giá trị gốc để xác minh: " + "; ".join(unverified) + ". Không kết luận các mục này thiếu hoàn toàn.")
+        if masked:
+            notes.append("Đã xác nhận có giá trị trong văn bản gốc; khi gửi LLM được che PII: " + "; ".join(masked) + ".")
+        if unverified and not missing:
+            status = CAN_XAC_MINH
+        elif not missing:
             status = CO
-        elif found:
+        elif found or unverified:
             status = CHUA_DAY_DU
         elif field.na_when is not None and field.na_when.search(job) and not (
             field.na_unless is not None and field.na_unless.search(job)
@@ -287,7 +356,7 @@ def assess_mandatory_fields(text: str, analysis: ContractAnalysis | None = None)
         if status == KHONG_AP_DUNG:
             notes.append("Công việc văn phòng/nghiên cứu: có thể ghi rõ «không áp dụng» trong hợp đồng.")
         note = " ".join(dict.fromkeys(notes))
-        out.append(FieldAssessment(field, status, tuple(found), tuple(missing), note))
+        out.append(FieldAssessment(field, status, tuple(found), tuple(missing), note, tuple(masked), tuple(unverified)))
     return out
 
 
@@ -302,6 +371,9 @@ def required_content_table(assessments: list[FieldAssessment]) -> list[dict]:
             "da_co": list(a.found),
             "con_thieu": list(a.missing),
             "ghi_chu": a.note or None,
+            "nguon_kiem_tra": "van_ban_goc" if not a.unverified else "can_doi_chieu_ban_goc",
+            "da_che_khi_gui_llm": list(a.masked),
+            "can_xac_minh": list(a.unverified),
         }
         for a in assessments
     ]
@@ -317,10 +389,12 @@ def missing_mandatory_fields(text: str) -> list[MandatoryField]:
 
 
 def _reason(a: FieldAssessment) -> str:
+    if a.status == CAN_XAC_MINH:
+        return f"[Chưa xác minh — dữ liệu đã che] {a.field.label}: cần đối chiếu bản gốc, không kết luận thiếu hoàn toàn."
     if a.status == THIEU:
         return f"[Thiếu hoàn toàn] {a.field.label} ({a.field.law_ref})."
     return (
-        f"[Chưa đầy đủ] {a.field.label} ({a.field.law_ref}) — đã có: {'; '.join(a.found)}; "
+        f"[Chưa đầy đủ] {a.field.label} ({a.field.law_ref}) — đã xác nhận: {'; '.join(a.found) or 'chưa có giá trị gốc'}; "
         f"còn thiếu / chưa ghi rõ: {'; '.join(a.missing)}."
         + (f" {a.note}" if a.note else "")
     )
@@ -337,7 +411,7 @@ def check_labor_completeness(
         return []
 
     assessments = assess_mandatory_fields(text, analysis)
-    gaps = [a for a in assessments if a.status in (THIEU, CHUA_DAY_DU)]
+    gaps = [a for a in assessments if a.status in (THIEU, CHUA_DAY_DU, CAN_XAC_MINH)]
     if not gaps:
         return []
     not_applicable = [a for a in assessments if a.status == KHONG_AP_DUNG]
@@ -374,7 +448,7 @@ def check_labor_completeness(
                 )
             )
 
-    residence_gap = any(a.field.key == "employee_residence" for a in gaps)
+    residence_gap = any(a.field.key == "employee_residence" and a.missing for a in gaps)
     topic_labels = [a.field.label.split("(")[0].strip() for a in gaps]
     if residence_gap:
         # Put residence first so the list card surfaces it
@@ -383,7 +457,8 @@ def check_labor_completeness(
             *[t for t in topic_labels if "cư trú" not in t.lower() and "địa chỉ" not in t.lower()],
         ]
     n_missing = sum(a.status == THIEU for a in gaps)
-    n_partial = len(gaps) - n_missing
+    n_partial = sum(a.status == CHUA_DAY_DU for a in gaps)
+    n_unverified = sum(a.status == CAN_XAC_MINH for a in gaps)
     bullets = [f"- {_reason(a)}" for a in gaps]
     bullets += [f"- [Không áp dụng — nên ghi rõ] {a.field.label}." for a in not_applicable]
     # Regex checks can miss unusual phrasing, so absence is never certain: cap at 0.8.
@@ -396,22 +471,31 @@ def check_labor_completeness(
             title=(
                 "Thiếu địa chỉ / nơi cư trú NLĐ và nội dung bắt buộc khác"
                 if residence_gap
+                else "Nội dung chủ yếu bắt buộc cần đối chiếu" if n_unverified and not n_missing and not n_partial
                 else "Thiếu nội dung chủ yếu bắt buộc của HĐLĐ"
             ),
             issue=(
-                "Hợp đồng lao động chưa thể hiện đủ các nội dung chủ yếu theo Điều 21 khoản 1 Bộ luật Lao động "
-                f"({n_missing} mục thiếu hoàn toàn, {n_partial} mục chưa đầy đủ). "
+                ("Chưa thể xác minh một số nội dung đã che theo Điều 21 khoản 1 Bộ luật Lao động "
+                 if n_unverified and not n_missing and not n_partial
+                 else "Hợp đồng lao động chưa thể hiện đủ các nội dung chủ yếu theo Điều 21 khoản 1 Bộ luật Lao động ")
+                +
+                f"({n_missing} mục không tìm thấy giá trị, {n_partial} mục chưa đầy đủ, {n_unverified} mục dữ liệu đã che cần xác minh). "
                 + ("Đặc biệt: chưa ghi nơi cư trú / địa chỉ hiện tại của NLĐ. " if residence_gap else "")
                 + "Các mục sau không tìm thấy hoặc chưa đủ rõ trong văn bản."
             ),
             severity="warning",
-            summary_topics=["Thiếu nội dung bắt buộc", "Điều 21 BLLĐ", *topic_labels[:4]],
-            reasons=[_reason(a) for a in gaps],
+            summary_topics=["Cần xác minh nội dung bắt buộc" if n_unverified and not n_missing and not n_partial else "Thiếu nội dung bắt buộc", "Điều 21 BLLĐ", *topic_labels[:4]],
+            reasons=[
+                "Cơ sở kiểm tra: đối chiếu trực tiếp giá trị trong văn bản gốc trước khi che PII; "
+                "trường chỉ có token che được đánh dấu cần xác minh, không coi là thiếu hoàn toàn.",
+                *[_reason(a) for a in gaps],
+            ],
             impact=[
                 "Hợp đồng có nguy cơ bị coi là không đầy đủ nội dung chủ yếu theo pháp luật lao động.",
                 "Rủi ro khi thanh tra / tranh chấp về quyền lợi NLĐ chưa được thỏa thuận rõ.",
             ],
             actions=[
+                "Đối chiếu bản gốc đối với trường chỉ còn token che trước khi kết luận thiếu hoặc bổ sung.",
                 "Bổ sung nơi cư trú / địa chỉ hiện tại của NLĐ (nếu đang thiếu).",
                 "Bổ sung từng mục còn thiếu / chưa đầy đủ theo Điều 21 khoản 1 Bộ luật Lao động.",
                 "Đối chiếu Thông tư hướng dẫn nội dung HĐLĐ (nếu áp dụng) để ghi đủ thông tin định danh và chế độ.",

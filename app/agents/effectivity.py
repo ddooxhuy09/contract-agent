@@ -355,6 +355,12 @@ def past_changes(
 
 
 def _change_sentence(c: dict[str, Any]) -> str:
+    if c.get("clause_refs"):
+        return _change_sentence({key: value for key, value in c.items() if key != "clause_refs"}) + " Áp dụng tại: " + "; ".join(c["clause_refs"]) + "."
+    if c.get("provision_location"):
+        return _change_sentence({**c, "provision_location": None, "doc_num": f"{c['doc_num']} — {c['provision_location']}"})
+    if c["loai"] == "phan_trich_da_het_hieu_luc":
+        return f"[Phần trích dẫn đã hết hiệu lực] {c['doc_num']} từ ngày {c['ngay_thay_doi']}; cần đối chiếu quy định thay thế."
     if c["loai"] == "da_het_hieu_luc":
         when = f"từ ngày {c['ngay_thay_doi']}" if c["ngay_thay_doi"] else "(kho không ghi ngày)"
         by = f", được thay thế bởi {c['van_ban_moi']}" if c["van_ban_moi"] else ""

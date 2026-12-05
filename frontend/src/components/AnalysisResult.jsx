@@ -6,7 +6,9 @@ import ClauseIndex from "./ClauseIndex";
 import ChatTab from "./ChatTab";
 import AiDisclaimer from "./AiDisclaimer";
 import ReportActions from "./ReportActions";
-import UsageSummary from "./UsageSummary";
+import { contractName, formatDate } from "../lib/presentation";
+import { legalExpiryItems } from "../lib/legalExpiry";
+import { safeChatHref } from "../lib/chatPresentation";
 import { riskKey, sortRisks, dedupeRisks } from "../lib/riskDisplay";
 
 const NOT_SEEN = Symbol("not-seen");
@@ -27,11 +29,12 @@ export default function AnalysisResult({
 }) {
   const [openKey, setOpenKey] = useState(null);
   const [filter, setFilter] = useState("all");
+  const expiryItems = legalExpiryItems(analysis.legal_alerts || []);
 
   const actionable = useMemo(
     () =>
       dedupeRisks(
-        sortRisks((risks || []).filter((r) => r.severity === "critical" || r.severity === "warning")),
+        sortRisks((risks || []).filter((r) => r.clause_ref !== "Văn bản pháp luật áp dụng" && (r.severity === "critical" || r.severity === "warning"))),
       ),
     [risks],
   );
@@ -59,7 +62,7 @@ export default function AnalysisResult({
   const listedRisks = useMemo(
     () => [
       ...keyedRisks,
-      ...dedupeRisks((risks || []).filter((r) => r.severity === "info")).map((r, idx) => ({
+      ...dedupeRisks((risks || []).filter((r) => r.severity === "info" && r.clause_ref !== "Văn bản pháp luật áp dụng")).map((r, idx) => ({
         ...r,
         key: riskKey(r, keyedRisks.length + idx),
       })),
@@ -133,9 +136,9 @@ export default function AnalysisResult({
           </button>
           <span className="text-rule-strong hidden sm:inline shrink-0">/</span>
           <span className="text-[1rem] font-semibold text-ink truncate min-w-0" title={filename}>
-            {filename}
+            {contractName(filename)}
           </span>
-          <ReportActions contractId={contractId} onReanalyze={onReanalyze} disabled={Boolean(busyText)} />
+          <ReportActions contractId={contractId} filename={filename} onReanalyze={onReanalyze} disabled={Boolean(busyText)} />
         </div>
         {busyText && (
           <p role="status" className="px-4 md:px-6 lg:px-8 py-2 text-[0.8125rem] font-medium text-quiet bg-quiet-soft border-t border-rule flex items-center gap-2">
@@ -154,6 +157,14 @@ export default function AnalysisResult({
         {activeTab === "report" && (
           <>
             <AiDisclaimer className="mb-4" />
+            {expiryItems.length > 0 && <p role="status" className="mb-4 rounded-lg border border-caution/30 bg-caution-soft px-3 py-2 text-sm text-ink">
+              <strong>Nguồn luật sắp thay đổi hiệu lực: </strong>
+              {expiryItems.map((item, index) => <span key={`${item.label}|${item.ngay_thay_doi}`}>
+                {index > 0 && "; "}
+                {safeChatHref(item.source_url) ? <a href={safeChatHref(item.source_url)} target="_blank" rel="noopener noreferrer" className="underline text-quiet">{item.label}</a> : item.label}
+                {` — ${formatDate(item.ngay_thay_doi)} (còn ${item.so_ngay} ngày)`}
+              </span>)}.
+            </p>}
             <ExecutiveSummary
               onFilter={showFiltered}
               criticalCount={criticalCount}
@@ -177,7 +188,6 @@ export default function AnalysisResult({
               onOpenIssueKey={openIssue}
               defaultOpen={false}
             />
-            <UsageSummary usage={analysis.usage} />
           </>
         )}
 

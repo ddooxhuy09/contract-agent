@@ -1,3 +1,5 @@
+import { contractName } from "./lib/presentation";
+
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
 const STORAGE_KEY = "contractlens_auth";
 
@@ -90,7 +92,7 @@ function printHtml(html) {
  * Download an analysed contract's report (kind "report": json/md/docx) or the contract with the
  * suggested fixes applied (kind "revised": docx). Format "pdf" opens the print dialog instead.
  */
-export async function downloadReport(contractId, format = "json", kind = "report") {
+export async function downloadReport(contractId, format = "json", kind = "report", filename = "Hợp đồng") {
   const serverFormat = format === "pdf" ? "html" : format;
   const res = await apiFetch(
     `${API_BASE}/api/v1/contracts/${contractId}/report?format=${serverFormat}&kind=${kind}`,
@@ -101,7 +103,7 @@ export async function downloadReport(contractId, format = "json", kind = "report
   const url = URL.createObjectURL(await res.blob());
   const link = document.createElement("a");
   link.href = url;
-  link.download = `contractlens-${contractId.slice(0, 8)}${kind === "revised" ? "-da-sua" : ""}.${format}`;
+  link.download = `${contractName(filename)}-${kind === "revised" ? "da-sua" : "bao-cao"}.${format}`;
   document.body.appendChild(link);
   link.click();
   link.remove();

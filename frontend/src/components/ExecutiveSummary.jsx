@@ -32,7 +32,7 @@ export default function ExecutiveSummary({
   const stats = [
     { label: "Nghiêm trọng", value: criticalCount, text: "text-stamp", chip: "bg-stamp-soft text-stamp", icon: "error", filter: "critical" },
     { label: "Cần chú ý", value: warningCount, text: "text-caution", chip: "bg-caution-soft text-caution", icon: "warning", filter: "warning" },
-    { label: "Ổn", value: okClauseCount, text: "text-ok", chip: "bg-ok-soft text-ok", icon: "check_circle" },
+    { label: "Chưa phát hiện rủi ro", value: okClauseCount, text: "text-ok", chip: "bg-ok-soft text-ok", icon: "check_circle" },
     ...(uncheckedCount > 0
       ? [{ label: "Chưa kiểm", value: uncheckedCount, text: "text-ink-muted", chip: "bg-surface-container text-ink-muted", icon: "help" }]
       : []),

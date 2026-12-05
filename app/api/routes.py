@@ -1,5 +1,6 @@
 from typing import Literal
 from uuid import UUID
+from urllib.parse import quote
 
 import psycopg
 import psycopg2
@@ -43,6 +44,7 @@ from app.schemas.contract import (
 )
 
 router = APIRouter(prefix="/api/v1")
+
 
 _DB_UNAVAILABLE_ERRORS = (
     psycopg.OperationalError,
@@ -250,16 +252,19 @@ async def contract_report(
     try:
         if kind == "revised":
             revised = BuildRevisedContract(container.contracts).execute(contract_id, user_id)
-            title, blocks = f"Hợp đồng đã sửa - {revised['filename']}", contract_blocks(revised["text"])
+            filename = revised["filename"].rsplit(".", 1)[0]
+            title, blocks = filename, contract_blocks(revised["text"])
         else:
             report = BuildContractReport(container.contracts).execute(contract_id, user_id)
-            title = f"Báo cáo rà soát - {report['contract']['filename']}"
+            filename = report["contract"]["filename"].rsplit(".", 1)[0]
+            title = filename
     except NotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e)) from e
     except Exception as e:
         raise _http_error(e) from e
-    suffix = "-da-sua" if kind == "revised" else ""
-    headers = {"Content-Disposition": f'attachment; filename="contractlens-{contract_id[:8]}{suffix}.{fmt}"'}
+    suffix = "-da-sua" if kind == "revised" else "-bao-cao"
+    download_name = quote(f"{filename}{suffix}.{fmt}", safe="")
+    headers = {"Content-Disposition": f'attachment; filename="contractlens{suffix}.{fmt}"; filename*=UTF-8\'\'{download_name}'}
     if kind == "report" and fmt in ("docx", "html"):
         blocks = markdown_blocks(render_markdown(report))
     if fmt == "docx":

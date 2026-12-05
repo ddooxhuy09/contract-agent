@@ -43,9 +43,11 @@ Tra cứu nhanh "sửa gì ở đâu". Tên symbol lấy từ mã hiện tại; 
 | `risk_flagger.py` | `evaluate_clause` (LLM + RAG cho một điều khoản; điều khoản chứa câu lệnh nhắm vào AI được báo rủi ro, không gửi LLM); kiểm tra/sửa nhãn verdict trong tối đa hai lần gọi, chỉ verdict bác bỏ nhất quán mới hạ cảnh báo quy tắc; log `Rule verdict accepted` |
 | `labor_red_flags.py` | Pattern xác định cho điều khoản trái luật lao động: `check_labor_red_flags`, `skip_llm_clause_numbers` |
 | `labor_completeness.py` | Nội dung bắt buộc Điều 21 BLLĐ: `check_labor_completeness`; phân biệt vắng mặt/chưa đủ/đã đề cập, tách BHXH–BHYT–BHTN; ghi chú riêng tính hợp pháp của điều khoản loại trừ |
+| Đối chiếu PII với bản gốc | `labor_completeness.py`: giá trị định danh, phạm vi NLĐ, `can_xac_minh` khi chỉ có token; `core/masking.py`: token manifest không chứa giá trị gốc; `agents/llm_client.py`: thông báo che dữ liệu cho LLM |
 | `preamble_citations.py` | Kiểm tra phần "Căn cứ…": `check_preamble_citations`; truyền tên, loại, ngày ban hành để phân biệt văn bản trùng số hiệu, giữ danh tính khi tra cứu thay đổi sau ký |
 | `legal_citations.py` | Chuẩn hóa/ground trích dẫn: `resolve_legal_citations`, `ground_citations` |
 | `effectivity.py` | `evaluate_document_effectivity`, `citation_status_for_labor` |
+| `legal_alerts.py` | `scan_legal_alerts`: toàn bộ citation ở risk/finding + căn cứ; danh tính theo evidence path, thời hạn từng phần và các Điều hợp đồng bị ảnh hưởng; không gọi LLM |
 | `labor_code_resolver.py` | Tìm BLLĐ có hiệu lực theo ngày và lấy chunk Điều N, qua `get_legal_docs()` / `get_legal_chunks()` |
 | `llm_client.py` | `get_providers`, `resolve_provider`, `get_chat_model`, `chat_completion` (backoff 429, giữ `json_mode` khi đổi key), `ainvoke_masked`; mọi lời gọi LLM văn bản đi qua `chat_completion` hoặc `ainvoke_masked` để được che PII; judge dùng JSON mode |
 | `checkpointer.py`, `memory.py` | Checkpoint LangGraph và bộ nhớ hỏi đáp dài hạn (Postgres) |
@@ -88,6 +90,10 @@ Tra cứu nhanh "sửa gì ở đâu". Tên symbol lấy từ mã hiện tại; 
 | Đổi cách kiểm tra hiệu lực/trích dẫn | `agents/effectivity.py`, `legal_citations.py`, `preamble_citations.py` | `test_effectivity.py`, `test_legal_citations.py`, `test_preamble_citations.py` |
 | Đổi truy xuất điều luật | `infrastructure/retrieval/`, `vector/pg_search.py` | `test_graphrag.py`, `test_qa_query_rewrite.py`, `test_scope_match.py` |
 | Đổi luồng hỏi đáp | `agents/qa_agent.py`, `memory.py` | `test_qa_memory.py`, `test_qa_self_correct.py`, `test_qa_whole_contract.py` |
+| Kiểm tra điều khoản sửa đổi trong chat | `infrastructure/retrieval/query_rewrite.py`: `revision_review_context` (hỏi “bản mới” lấy riêng câu chữ gợi ý ở lượt trước, ưu tiên bản mới người dùng cung cấp); `agents/qa_agent.py`: truy hồi theo bản đề xuất và bổ sung topic anchor cho điều khoản gốc đang thay thế để kiểm tra khuyến nghị giữ nguyên; `core/prompts.py`: `QA_REVISION_REVIEW_NOTE` | `test_qa_revision.py` |
+| Trình bày câu trả lời chat | `frontend/src/components/ChatAnswer.jsx`, `CiteBlock.jsx` (thẻ nguồn dùng chung với `IssueCard.jsx`, chat dùng dòng nguồn gọn và trích đoạn thu/mở), `lib/chatPresentation.js`, `index.css`; prompt tại `core/prompts.py` | `frontend`: `npm test`; `test_qa_memory.py` |
+| Trình bày báo cáo, tên hợp đồng và ngày Việt Nam | `application/use_cases/report.py` (`render_markdown`: kết quả → chi tiết/cách xử lý → nội dung bắt buộc → phạm vi); `document/export.py` (Word A4, HTML in/PDF); `core/dates.py` (`format_display_dates`); `frontend/src/lib/presentation.js` (ngày, tên, tách khoản/điểm), `IssueCard.jsx` | `test_usage_report.py`, `frontend`: `npm test` (`presentation.test.js`) |
+| Nguồn đối chiếu chat | `agents/qa_agent.py`: nhãn L1… và `cited_legal_sources` nội bộ LLM → link qua `legal_citations.build_source_deep_link` và trích đoạn từ retrieval; API/SSE giữ nguyên schema | `test_qa_memory.py` |
 | Đổi parse/chunk hợp đồng | `document/`, `agents/clause_parser.py`, `core/dates.py` | `test_parser.py`, `test_extraction_dates.py`, `test_chunker.py`, `test_upload.py` |
 | Rebuild/audit liên kết từ DB | `scripts/rebuild_internal_refs.py` (`--scope`, `--dry-run`, `--audit-only`, `--after-root`, `--report-dir`, `--findings-file`), `legal_corpus/external_refs.py`; chạy sau mỗi batch ingest | `test_external_refs.py`, `test_effectivity_internal_refs.py`, `integration/test_legal_path_relations.py` (opt-in `RUN_LEGAL_REF_DB_TESTS=1`) |
 | Nạp danh sách thiếu nội dung không dùng LLM | `scripts/fill_missing_legal_content.py` (mặc định dry-run; `--download-only`, `--apply`, `--limit`, cache/checkpoint; tái dùng crawler + IngestLegalDocument) | `test_fill_missing_legal_content.py` |
@@ -96,3 +102,5 @@ Tra cứu nhanh "sửa gì ở đâu". Tên symbol lấy từ mã hiện tại; 
 | Thêm biến môi trường | `core/settings.py`, `.env.example`, README | — |
 | Prompt LLM | `core/prompts.py` (xem `docs/PROMPT_ARCHITECTURE.md`); dữ liệu người dùng bọc bằng `fence()` | — |
 | Che dữ liệu cá nhân / chống prompt injection | `core/masking.py`, `core/prompt_guard.py`, `agents/llm_client.py` | `test_masking.py`, `test_risk_flagger.py` |
+
+Cảnh báo nguồn luật sắp thay đổi: `AnalysisResult.jsx` + `lib/legalExpiry.js`, một dòng trong báo cáo, không có tác vụ nền/API thông báo.
