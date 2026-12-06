@@ -293,6 +293,16 @@ export function normalizeRiskView(risk, clauseFallback) {
     originalClause,
     revisedClause,
     confidence,
+    findings: (risk.findings || []).map((finding) => ({
+      ...normalizeRiskView({
+        title: finding.title,
+        issue: finding.reason,
+        original_clause: finding.violated_text,
+        legal_citations: finding.legal_citations,
+      }),
+      key: finding.key,
+      severity: finding.severity,
+    })),
   };
 }
 
@@ -367,6 +377,20 @@ export function formatCitationStatus(raw) {
   return s.length > 80 ? s.slice(0, 77) + "…" : s;
 }
 
+/** Use supplied coordinates only; a full-article quote does not identify a cited clause. */
+export function citationHeading(cite) {
+  if (!cite.article && !cite.clause && !cite.point && !cite.location) return cite.title;
+  const reference = [cite.location, cite.title].filter(Boolean).join(" · ");
+  const coordinates = [["article", "Điều", /Điều\s+\d+[a-zđ]?/iu],
+    ["clause", "Khoản", /Khoản\s+\d+[a-zđ]?/iu],
+    ["point", "Điểm", /Điểm\s+[a-zđ]/iu]]
+    .map(([field, label, pattern]) => {
+      const value = cite[field]?.trim() || reference.match(pattern)?.[0];
+      return value ? (pattern.test(value) ? value : `${label} ${value}`) : null;
+    }).filter(Boolean).join(" · ");
+  return coordinates ? [coordinates, cite.docNumber].filter(Boolean).join(" · ") : cite.title;
+}
+
 /** Pick one body for a cite — never render summary and quote when they're the same. */
 export function citationBody(cite) {
   const quote = (cite?.quote || "").trim();
@@ -413,5 +437,12 @@ export function dedupeRisks(risks) {
 }
 
 export function riskKey(risk, idx) {
+  if (risk.item_id) return risk.item_id;
   return `${risk.clause_ref || "clause"}-${risk.severity || "x"}-${idx}`;
+}
+
+/** Only the whole-contract completeness summary overlaps the required-content checklist. */
+export function isCompletenessSummary(risk) {
+  return risk.clause_ref === "Hợp đồng (toàn văn)" && risk.severity === "warning"
+    && (risk.summary_topics || []).some(topic => ["Thiếu nội dung bắt buộc", "Cần xác minh nội dung bắt buộc"].includes(topic));
 }

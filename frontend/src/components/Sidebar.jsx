@@ -82,7 +82,7 @@ export default function Sidebar({
         },
         {
           key: "chat",
-          label: "Hỏi đáp",
+          label: "Thảo luận",
           icon: "chat",
           onClick: () => goAnalysisTab("chat"),
         },

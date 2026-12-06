@@ -172,3 +172,9 @@
 .animate-progress-sweep {
   animation: progress-sweep 1.4s ease-in-out infinite;
 }
+
+.discussion-workspace .chat-answer { font-size: 1rem; line-height: 1.75; }
+.discussion-workspace .chat-answer h4 { font-size: 1rem; }
+.discussion-workspace .chat-source-title,
+.discussion-workspace .chat-source-excerpt,
+.discussion-workspace .chat-source-excerpt blockquote { font-size: 0.9375rem; }

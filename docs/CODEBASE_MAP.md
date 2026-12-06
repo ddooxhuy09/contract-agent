@@ -12,6 +12,7 @@ Tra cứu nhanh "sửa gì ở đâu". Tên symbol lấy từ mã hiện tại; 
 | `tests/` | `unit/`, `integration/test_api.py`, `evaluation/`, `fixtures/` |
 | `evaluation/` | Benchmark (`benchmark/v04/`), gold set (`gold/`), v1 đóng băng (`contract_eval_v1/`), thí nghiệm dev đối chứng và audit (`contract_eval_v2/`); xem `evaluation/README.md` |
 | `evaluation/defense_candidate_20261203/` | Bộ ứng viên 54 tình huống / 108 câu để duyệt trước inference: `PREVIEW.md`, input không gold, nhãn đề xuất và hai phiếu duyệt. Chưa có gold cuối; chưa bao phủ toàn hợp đồng/OCR |
+| `evaluation/contract_binary_48/`, `evaluation/external/alqac2024/` | Bộ nhị phân 48 điều khoản lao động và private test ALQAC 2024 100 câu; generator `dual_benchmark.py`, chấm `dual_judge.py`, rà hiệu lực `temporal_audit.py`, báo cáo `dual_report.py`. Kết quả riêng ở `outputs/defense_eval_20261206/`; nhãn AI chưa được chuyên gia xác nhận |
 | `evaluation_results/`, `data/` | Kết quả và dữ liệu cục bộ; không đọc/index |
 | `schema.sql` | Schema Postgres (nạp lúc khởi động) |
 | `docker-compose.yml`, `Dockerfile`, `docker/` | Triển khai (postgres, api, frontend) |
@@ -27,7 +28,7 @@ Tra cứu nhanh "sửa gì ở đâu". Tên symbol lấy từ mã hiện tại; 
 | `domain/` | `entities/`, `ports/repositories.py`, `ports/services.py`, `errors.py` |
 | `schemas/contract.py` | Pydantic: request/response, `ContractAnalysis`, `Clause`, `RiskItem`, `LegalCitation` |
 | `core/` | `settings.py` (`Settings`, `get_settings`), `logging.py` (`logger`), `prompts.py`, `dates.py` (`parse_as_of`), `masking.py` (`PiiVault`, `mask_for_log`: che dữ liệu cá nhân trước LLM và trong log), `prompt_guard.py` (`fence`, `looks_like_prompt_injection`) |
-| `document/` | `parser.py` (`parse_document`, `parse_image`, `_ocr_candidate`: Tesseract `vie` local, EXIF/nền trắng, chọn giữa lượt xám và nhị phân theo độ tin cậy + độ phủ), `chunker.py` (`chunk_by_clause`) |
+| `document/` | `parser.py` (`parse_document`, `parse_pdf` (OCR trang không có lớp chữ ở 300 DPI), `parse_image`, `_ocr_image`, `_ocr_candidate`: Tesseract `vie` local, EXIF/nền trắng, chọn giữa lượt xám và nhị phân theo độ tin cậy + độ phủ), `chunker.py` (`chunk_by_clause`) |
 | `vectorstore/retriever.py` | `retrieve_contract`, `retrieve_legal`, `format_legal_context` (cầu nối agents → search) |
 | `agents/` | Xem bảng dưới |
 | `infrastructure/` | Adapter; xem bảng dưới |
@@ -90,6 +91,8 @@ Tra cứu nhanh "sửa gì ở đâu". Tên symbol lấy từ mã hiện tại; 
 | Đổi cách kiểm tra hiệu lực/trích dẫn | `agents/effectivity.py`, `legal_citations.py`, `preamble_citations.py` | `test_effectivity.py`, `test_legal_citations.py`, `test_preamble_citations.py` |
 | Đổi truy xuất điều luật | `infrastructure/retrieval/`, `vector/pg_search.py` | `test_graphrag.py`, `test_qa_query_rewrite.py`, `test_scope_match.py` |
 | Đổi luồng hỏi đáp | `agents/qa_agent.py`, `memory.py` | `test_qa_memory.py`, `test_qa_self_correct.py`, `test_qa_whole_contract.py` |
+| Bối cảnh / phân loại phát hiện từng Điều | `labor_completeness.extract_job_context`, `risk_flagger.evaluate_clause` / `_judge`, `qa_evidence.topic_articles`; không đổi graph/retry | `test_labor_completeness.py`, `test_risk_flagger.py`, `test_qa_evidence.py`; so sánh ba lượt: `evaluation/compare_three_runs.py` |
+| QA pháp luật độc lập / ngày áp dụng | `qa_agent._general_legal_query` → `vectorstore/retriever.retrieve_general_legal` → `LegalDocumentRepository.find_rows_by_title` và `PgLegalVectorSearch.search(as_of_date=...)`; tên luật do model gợi ý được kho xác minh, không nhận số Điều đoán | `test_general_qa_retrieval.py`; so sánh giữ nguyên đề/nhãn: `evaluation/compare_dual_runs.py` |
 | Kiểm tra điều khoản sửa đổi trong chat | `infrastructure/retrieval/query_rewrite.py`: `revision_review_context` (hỏi “bản mới” lấy riêng câu chữ gợi ý ở lượt trước, ưu tiên bản mới người dùng cung cấp); `agents/qa_agent.py`: truy hồi theo bản đề xuất và bổ sung topic anchor cho điều khoản gốc đang thay thế để kiểm tra khuyến nghị giữ nguyên; `core/prompts.py`: `QA_REVISION_REVIEW_NOTE` | `test_qa_revision.py` |
 | Trình bày câu trả lời chat | `frontend/src/components/ChatAnswer.jsx`, `CiteBlock.jsx` (thẻ nguồn dùng chung với `IssueCard.jsx`, chat dùng dòng nguồn gọn và trích đoạn thu/mở), `lib/chatPresentation.js`, `index.css`; prompt tại `core/prompts.py` | `frontend`: `npm test`; `test_qa_memory.py` |
 | Trình bày báo cáo, tên hợp đồng và ngày Việt Nam | `application/use_cases/report.py` (`render_markdown`: kết quả → chi tiết/cách xử lý → nội dung bắt buộc → phạm vi); `document/export.py` (Word A4, HTML in/PDF); `core/dates.py` (`format_display_dates`); `frontend/src/lib/presentation.js` (ngày, tên, tách khoản/điểm), `IssueCard.jsx` | `test_usage_report.py`, `frontend`: `npm test` (`presentation.test.js`) |
@@ -104,3 +107,24 @@ Tra cứu nhanh "sửa gì ở đâu". Tên symbol lấy từ mã hiện tại; 
 | Che dữ liệu cá nhân / chống prompt injection | `core/masking.py`, `core/prompt_guard.py`, `agents/llm_client.py` | `test_masking.py`, `test_risk_flagger.py` |
 
 Cảnh báo nguồn luật sắp thay đổi: `AnalysisResult.jsx` + `lib/legalExpiry.js`, một dòng trong báo cáo, không có tác vụ nền/API thông báo.
+
+## Liên kết báo cáo – tranh luận – phiên bản
+
+- `application/use_cases/collaboration.py`: `ContractCollaboration` kiểm tra sở hữu, context theo report/item ID, chat/history, kiểm tra câu chữ đã sửa, stage/phân tích/publish; `prepare_change`, `article_spans`, `apply_changes` chỉ thay/bổ sung Điều xác định.
+- `domain/ports/repositories.py`: port `CollaborationRepository`; `domain/revisions.py`: scope phiên bản theo request (ContextVar, truyền sang task/thread), ID mục báo cáo bất biến trong snapshot.
+- `infrastructure/db/collaboration_repository.py`: snapshot, conversation, proposal, operation; transaction ngắn và CAS ở publish, khóa có mã lần thử. `container.py` nối adapter.
+- `schema.sql` và mirror `schemas/empty/contractlens_postgres.sql`: các bảng `contract_versions`, `contract_reports`, `contract_version_chunks`, `contract_conversations`, `contract_proposals`, `contract_applications`; view `contract_revision_chunks` hợp nhất chunk gốc và chunk từng bản.
+- Đọc đúng bản: `contract_chunk_repository.py`, `vector/pg_search.py` dùng version scope hoặc bản hiện hành; `contract_repository.py` giữ văn bản gốc trong DB, trả văn bản hiện hành, ghi snapshot mỗi lần phân tích. `workflow.py` giữ phiên bản trong checkpoint review và kiểm tra khi lưu.
+- `agents/qa_agent.py`: context cuộc trò chuyện, góc nhìn, nguồn đã xác minh, đề xuất có cấu trúc; lọc history/memory theo phiên bản. `pipelines.py` bọc scope cho cả JSON/SSE.
+- `application/use_cases/report.py`: export theo report ID; `BuildWorkingContract` xuất bản đã chốt, `BuildRevisedContract` giữ bản đề xuất chưa duyệt.
+- Frontend: `AnalysisResult.jsx` giữ snapshot/context điều hướng; `ReportVersions.jsx` chọn/so sánh; `ChatTab.jsx` lịch sử, thread, graph; `ProposalReview.jsx` biên tập/kiểm tra/xác nhận; `lib/collaboration.js` dựng timeline.
+- API mới: `/contracts/{id}/versions`, `/reports/{report_id}`, `/conversations`, `/proposals/review`, `/proposals/apply` (mọi route thuộc `/api/v1`); chat/history/states/rewind và export tương thích client cũ.
+- Test: `tests/unit/test_contract_collaboration.py`, `tests/integration/test_contract_collaboration.py` (schema Postgres tạm), frontend `lib/collaboration.test.js`; hồi quy pipeline/QA/report hiện có.
+
+Hồi quy luồng LLM thật: `test_qa_revision.py` kiểm tra retry khi đề xuất không thể áp dụng hoặc lộ trường kỹ thuật; `test_contract_collaboration.py` kiểm tra nguồn nhóm/danh sách. `labor_red_flags.py` nhận cả câu tái khẳng định phạt tiền là kỷ luật để bản sửa không giữ sót; `labor_completeness.py` nhận các cách ghi rõ thông tin như trụ sở, tên sau Bên B, làm tại trụ sở Bên A, hợp đồng có thời hạn, trả bằng chuyển khoản ngày N và đào tạo theo nhu cầu công việc. Có hồi quy trong `test_labor_red_flags.py`, `test_labor_completeness.py`; các test cũ giữ nguyên kỳ vọng trừ danh sách Điều nguồn đã mở rộng.
+
+Hiệu chỉnh cách diễn đạt nghĩa vụ/thời hạn QA: `core/prompts.py` (`QA_OBLIGATION_CALIBRATION`), `agents/qa_agent.py` (`_retrieve_node` giữ câu hỏi gốc khi chọn nguồn theo Điều hợp đồng, `_focused_answer_note`, `_answer_calibration_feedback`, dùng `_answer_feedback` để retry trước lưu), `agents/qa_evidence.py` (nguồn Điều 21 cho nghĩa vụ ghi, Điều 122/131 cho thủ tục/quyền khiếu nại, Điều 188 cho điều kiện hòa giải, Điều 35/36 và 34 cho đơn phương/thỏa thuận chấm dứt). Không đổi API/SSE, graph hay retry budget. Test riêng: `tests/unit/test_qa_answer_calibration.py`.
+
+Trích dẫn QA và bản soạn ngắn: `qa_agent._linked_legal_citations` chuẩn hóa mã ghép/có khoảng trắng, đối chiếu từng cụm Điều và báo `issues` cho cạnh retry trước khi lưu; `_retrieve_node` không cắt giữa các nguồn đã chọn. `_generate_node` kiểm tra bản soạn lẫn mã nguồn, lặp toàn văn trong answer hoặc liệt kê thủ tục trái yêu cầu chỉ dẫn chiếu; tổng hợp phản hồi trong cùng lượt sửa. Hồi quy: `tests/unit/test_qa_citation_drafting.py`.
+
+Bản soạn chỉ dẫn chiếu có system prompt ngắn riêng `QA_REFERENCE_DRAFT_SYSTEM_PROMPT` (tái dùng các quy tắc grounding và dữ liệu không tin cậy). Hỏi tiếp không phụ thuộc bản soạn bị lặp trong answer: `qa_agent._revision_messages` đưa câu chữ thẻ vào bản sao history đúng phiên bản; `query_rewrite._previous_suggested_revision` giải quyết một thẻ hoặc thẻ đúng Điều, giữ mơ hồ khi có nhiều lựa chọn.

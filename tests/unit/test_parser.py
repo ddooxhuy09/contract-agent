@@ -143,3 +143,73 @@ def test_optional_ocr_pass_failure_keeps_first_pass(tmp_path, monkeypatch):
 
     monkeypatch.setattr(pytesseract, "image_to_data", ocr)
     assert parse_document(str(path), ".png") == "Điều 1. Tiền lương"
+
+
+@pytest.mark.parametrize("texts", [[None, None], ["Trang chữ", None, "Trang cuối"], ["Trang chữ"]])
+def test_pdf_ocr_only_scanned_pages_in_order(monkeypatch, texts):
+    from unittest.mock import MagicMock
+    import pdfplumber
+    import app.document.parser as parser
+    from PIL import Image
+
+    pages = []
+    for number, text in enumerate(texts, 1):
+        page = MagicMock(page_number=number)
+        page.extract_text.return_value = text
+        page.to_image.return_value.original = Image.new("RGB", (100, 100), "white")
+        pages.append(page)
+    pdf = MagicMock()
+    pdf.__enter__.return_value.pages = pages
+    monkeypatch.setattr(pdfplumber, "open", lambda _: pdf)
+    ocr = MagicMock(return_value="Trang scan")
+    monkeypatch.setattr(parser, "_ocr_image", ocr)
+    assert parse_pdf("scan.pdf") == "\n".join(t or "Trang scan" for t in texts)
+    assert ocr.call_count == texts.count(None)
+    for page, text in zip(pages, texts):
+        if text:
+            page.to_image.assert_not_called()
+        else:
+            page.to_image.assert_called_once_with(resolution=300)
+
+
+@pytest.mark.parametrize("failure", [False, True])
+def test_pdf_unreadable_scan_rejects_partial_document(monkeypatch, failure):
+    from unittest.mock import MagicMock
+    import pdfplumber
+    import app.document.parser as parser
+    from PIL import Image
+
+    first, scan = MagicMock(), MagicMock(page_number=2)
+    first.extract_text.return_value = "Trang chữ"
+    scan.extract_text.return_value = ""
+    scan.to_image.return_value.original = Image.new("RGB", (100, 100), "white")
+    pdf = MagicMock()
+    pdf.__enter__.return_value.pages = [first, scan]
+    monkeypatch.setattr(pdfplumber, "open", lambda _: pdf)
+    monkeypatch.setattr(parser, "_ocr_image", MagicMock(
+        return_value="", side_effect=ValueError("OCR failed") if failure else None,
+    ))
+    with pytest.raises(ValueError, match="Failed to read PDF"):
+        parse_pdf("scan.pdf")
+
+
+def test_scanned_pdf_renders_into_local_ocr(tmp_path, monkeypatch):
+    import pytesseract
+    from PIL import Image
+
+    path = tmp_path / "scan.pdf"
+    with Image.new("RGB", (200, 300), "white") as image:
+        image.save(path, "PDF", resolution=100)
+    seen = []
+
+    def ocr(image, lang, output_type):
+        seen.append((image.size, lang))
+        return _ocr_data("Điều 1. Hợp đồng lao động")
+
+    monkeypatch.setattr(pytesseract, "image_to_data", ocr)
+    assert parse_pdf(str(path)) == "Điều 1. Hợp đồng lao động"
+    assert len(seen) == 1
+    (width, height), lang = seen[0]
+    assert lang == "vie"
+    assert width >= 600 and height >= 900
+    assert width / height == pytest.approx(2 / 3, abs=0.002)

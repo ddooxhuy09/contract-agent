@@ -1,226 +1,163 @@
+import { formatDate, reportText } from "../lib/presentation";
+import { historyMessages, sourcePaths } from "../lib/collaboration";
 import { useEffect, useRef, useState } from "react";
-import { fetchChatHistory, streamChat } from "../api";
+import { fetchChatHistory, streamChat, fetchConversations, createConversation } from "../api";
 import ChatAnswer from "./ChatAnswer";
+import ProvisionGraph from "./ProvisionGraph";
+import ProposalReview from "./ProposalReview";
 
-function historyToMessages(historyItems) {
-  const messages = [];
-  for (const item of historyItems) {
-    messages.push({ role: "user", text: item.question });
-    messages.push({
-      role: "assistant",
-      text: item.answer,
-      sourceClauses: item.source_clauses || [],
-      needsClarification: item.needs_clarification,
-    });
-  }
-  return messages;
-}
+const control = "min-h-11 rounded-lg border border-rule bg-paper-raised px-3 py-2 text-base disabled:opacity-50";
+const sides = { neutral: "Trung lập", party_a: "Bảo vệ bên A", party_b: "Bảo vệ bên B" };
 
-function SourceClauseBadges({ clauses }) {
-  if (!clauses?.length) return null;
-  return (
-    <div className="mt-4 border-t border-rule pt-3">
-      <p className="text-[0.75rem] text-ink-muted mb-2">Điều hợp đồng đã đối chiếu</p>
-      <div className="flex flex-wrap gap-1.5">
-      {clauses.map((c) => (
-        <span
-          key={c}
-          className="inline-flex items-center gap-1 bg-quiet-soft text-quiet px-2 py-0.5 rounded-full text-[0.75rem] font-medium"
-        >
-          <span className="material-symbols-outlined !text-[0.75rem]">bookmark</span>
-          Điều {c}
-        </span>
-      ))}
-      </div>
-    </div>
-  );
-}
 
-function ChatBubble({ message }) {
-  const isUser = message.role === "user";
-
-  if (isUser) {
-    return (
-      <div className="flex justify-end">
-        <div className="max-w-[90%] sm:max-w-[75%] whitespace-pre-wrap break-words bg-quiet text-white px-4 py-2.5 rounded-2xl rounded-tr-sm text-[0.9375rem] shadow-sm">
-          {message.text}
-        </div>
-      </div>
-    );
-  }
-
-  const isClarification = message.needsClarification;
-
-  return (
-    <div className="flex justify-start">
-      <div
-        className={`min-w-0 text-[0.9375rem] ${
-          isClarification
-            ? "chat-clarification max-w-[42rem] px-1 py-1 text-ink"
-            : "w-full sm:max-w-[56rem] px-4 py-4 sm:px-5 rounded-xl bg-paper-raised text-ink border border-rule shadow-sm"
-        }`}
-      >
-        {isClarification && (
-          <div className="mb-1 text-[0.75rem] font-medium text-ink-muted">
-            Cần làm rõ thêm
-          </div>
-        )}
-        <ChatAnswer text={message.text} />
-        {!isClarification && message.sourceClauses?.length > 0 && !/\]\(https?:\/\//i.test(message.text) && (
-          <p className="mt-4 rounded-lg bg-caution-soft border border-caution/20 p-3 text-[0.8125rem] text-ink-muted">
-            Câu trả lời này chưa có liên kết nguồn pháp luật để đối chiếu. Hỏi lại để lấy trích dẫn và nguồn cho lượt trả lời mới.
-          </p>
-        )}
-        {!isClarification && <SourceClauseBadges clauses={message.sourceClauses} />}
-      </div>
-    </div>
-  );
-}
-
-export default function ChatTab({ contractId, provider }) {
+export default function ChatTab({ contractId, provider, versionId, discussion, onClearDiscussion, onOpenReport, onApplied, initialConversationId, onConversationChange }) {
+  const [conversations, setConversations] = useState([]);
+  const [conversationId, setConversationId] = useState(initialConversationId || "");
+  const [perspective, setPerspective] = useState("neutral");
   const [messages, setMessages] = useState([]);
-  const [loadingHistory, setLoadingHistory] = useState(true);
-  const [sending, setSending] = useState(false);
-  const [status, setStatus] = useState(null);
-  const [input, setInput] = useState("");
-  const [error, setError] = useState(null);
-  const scrollRef = useRef(null);
-
-  // Show the history loader again when switching to another contract
-  // (state adjusted during render instead of in an effect).
-  const [historyFor, setHistoryFor] = useState(contractId);
-  if (historyFor !== contractId) {
-    setHistoryFor(contractId);
-    setLoadingHistory(true);
+  const [input, setInput] = useState(discussion?.prompt || "");
+  const [seenDiscussion, setSeenDiscussion] = useState(discussion);
+  if (seenDiscussion !== discussion) {
+    setSeenDiscussion(discussion);
+    if (discussion) setInput(discussion.prompt || "");
   }
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState("");
+  const [error, setError] = useState("");
+  const scrollRef = useRef(null), requestRef = useRef(null);
+  const active = conversations.find((c) => c.conversation_id === conversationId);
+  const proposals = messages.flatMap((m) => m.proposals || []);
 
   useEffect(() => {
     let cancelled = false;
-    fetchChatHistory(contractId)
-      .then((res) => {
-        if (!cancelled) setMessages(historyToMessages(res.messages || []));
-      })
-      .catch((err) => {
-        if (!cancelled) setError(err.message || "Không tải được lịch sử hỏi đáp.");
-      })
-      .finally(() => {
-        if (!cancelled) setLoadingHistory(false);
-      });
-    return () => {
-      cancelled = true;
-    };
+    fetchConversations(contractId).then((res) => {
+      if (cancelled) return;
+      setConversations(res.conversations);
+      setConversationId((id) => res.conversations.some((c) => c.conversation_id === id) ? id : res.conversations[0]?.conversation_id || "");
+    }).catch((err) => { if (!cancelled) { setError(err.message); setLoading(false); } });
+    return () => { cancelled = true; requestRef.current?.abort(); };
   }, [contractId]);
-
   useEffect(() => {
-    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
-  }, [messages, sending]);
+    if (!conversationId) return;
+    let cancelled = false;
+    fetchChatHistory(contractId, conversationId).then((res) => { if (!cancelled) setMessages(historyMessages(res.messages || [], res.transitions || [])); })
+      .catch((err) => { if (!cancelled) setError(err.message); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [contractId, conversationId]);
+  useEffect(() => { scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" }); }, [messages, status]);
 
-  const handleSend = async () => {
+  const switchConversation = (id) => { setConversationId(id); onConversationChange?.(id); setLoading(true); setError(""); };
+  const startNew = async () => {
+    setBusy(true); setError("");
+    try { const created = await createConversation(contractId, perspective); setConversations((items) => [created, ...items]); switchConversation(created.conversation_id); }
+    catch (err) { setError(err.message); } finally { setBusy(false); }
+  };
+  const send = async () => {
     const question = input.trim();
-    if (!question || sending) return;
-
-    setError(null);
-    setInput("");
-    setMessages((prev) => [...prev, { role: "user", text: question }]);
-    setSending(true);
-    setStatus("Đang xử lý...");
-
-    let answer = "";
-    let sourceClauses = [];
-    let needsClarification = false;
-
+    if (!question || busy || !conversationId) return;
+    setBusy(true); setError(""); setInput(""); setStatus("Đang đối chiếu hợp đồng và pháp luật…");
+    const controller = new AbortController(); requestRef.current = controller;
+    setMessages((items) => [...items, { role: "user", text: question }]);
+    let final;
     try {
       await streamChat(contractId, question, provider, (event, data) => {
-        if (event === "step") {
-          setStatus(data.label || "Đang xử lý...");
-        } else if (event === "done") {
-          answer = data.answer || "";
-          sourceClauses = data.source_clauses || [];
-          needsClarification = data.needs_clarification || false;
-        }
-      });
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: "assistant",
-          text: answer,
-          sourceClauses,
-          needsClarification,
-        },
-      ]);
+        if (event === "step") setStatus(data.label);
+        if (event === "done") final = data;
+      }, { conversation_id: conversationId, version_id: discussion?.version_id || versionId, report_context: discussion ? { report_id: discussion.report_id, item_id: discussion.item_id } : null }, controller.signal);
+      if (controller.signal.aborted) return;
+      setMessages((items) => [...items, { ...final, role: "assistant", text: final.answer }]);
+      const res = await fetchConversations(contractId); setConversations(res.conversations);
     } catch (err) {
-      setError(err.message || "Đã xảy ra lỗi khi gửi câu hỏi.");
-    } finally {
-      setSending(false);
-      setStatus(null);
-    }
+      if (!controller.signal.aborted) {
+        setError(err.message); setInput(question);
+        try { const res = await fetchChatHistory(contractId, conversationId); setMessages(historyMessages(res.messages || [], res.transitions || [])); } catch { /* keep the draft visible */ }
+      }
+    } finally { if (!controller.signal.aborted) { setBusy(false); setStatus(""); } }
+  };
+  const applied = async (result) => {
+    onClearDiscussion?.(); onApplied?.(result);
+    setMessages((items) => [...items.map((m) => ({ ...m, proposals: (m.proposals || []).map((p) => result.applied_proposal_ids?.includes(p.proposal_id) ? { ...p, applied_version_id: result.version_id } : p) })), { role: "system", text: "Đã tạo bản mới từ các thay đổi bạn duyệt. Báo cáo mới tiếp tục thể hiện các rủi ro còn lại.", report_id: result.report_id }]);
+    try { const res = await fetchConversations(contractId); setConversations(res.conversations); } catch (err) { setError(err.message); }
   };
 
-  const handleKeyDown = (e) => {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      handleSend();
-    }
-  };
-
-  return (
-    <div className="flex flex-1 min-h-0 flex-col card overflow-hidden animate-fade-in">
-      <div className="shrink-0 px-4 sm:px-5 py-3.5 border-b border-rule">
-        <h3 className="section-title">Hỏi đáp về hợp đồng</h3>
-        <p className="text-[0.8125rem] text-ink-muted mt-0.5">
-          Hỏi về hợp đồng hoặc gửi nội dung sửa đổi để kiểm tra, kèm căn cứ đối chiếu.
-        </p>
+  return <div className="discussion-workspace grid min-h-0 flex-1 w-full grid-rows-[auto_minmax(0,1fr)] md:grid-rows-1 overflow-hidden rounded-xl border border-rule bg-paper-raised shadow-sm md:grid-cols-[17rem_minmax(0,1fr)]">
+    <aside className="min-h-0 min-w-0 max-h-[30dvh] overflow-y-auto border-b border-rule bg-paper p-4 md:max-h-none md:border-b-0 md:border-r md:p-5">
+      <h3 className="text-lg font-semibold text-ink">Thảo luận hợp đồng</h3>
+      <p className="mt-1 text-sm text-ink-muted">Đối chiếu và thống nhất cách sửa</p>
+      <div className="mt-5 border-b border-rule pb-5">
+        <label className="block text-sm font-medium text-ink-muted" htmlFor="new-chat-perspective">Góc nhìn cho cuộc mới</label>
+        <div className="mt-2 flex gap-2">
+          <select id="new-chat-perspective" className={`${control} min-w-0 flex-1 text-ink`} disabled={busy} value={perspective} onChange={(e) => setPerspective(e.target.value)}>{Object.entries(sides).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+          <button type="button" className="flex min-h-11 shrink-0 items-center gap-1 rounded-lg bg-quiet px-3 text-base font-medium text-white hover:bg-quiet/90 disabled:opacity-50" disabled={busy} onClick={startNew}><span aria-hidden="true">+</span> Mới</button>
+        </div>
       </div>
-
-      <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto bg-paper/60 px-4 sm:px-5 py-4 space-y-3">
-        {loadingHistory ? (
-          <p className="text-ink-muted text-center ui-text">Đang tải lịch sử hỏi đáp...</p>
-        ) : messages.length === 0 ? (
-          <div className="h-full flex flex-col items-center justify-center text-center gap-1.5 px-4">
-            <span className="w-12 h-12 rounded-2xl bg-quiet-soft text-quiet flex items-center justify-center"><span className="material-symbols-outlined !text-[1.5rem]">forum</span></span>
-            <p className="text-ink-muted max-w-sm ui-text">
-              Hỏi về hợp đồng hoặc gửi: “Tôi muốn sửa Điều … thành: … Có đúng luật không?”
-            </p>
-          </div>
-        ) : (
-          messages.map((m, idx) => <ChatBubble key={idx} message={m} />)
-        )}
-
-        {sending && (
-          <div className="flex justify-start">
-            <div className="bg-paper-raised border border-rule rounded-2xl rounded-tl-sm px-4 py-2.5 flex items-center gap-2 ui-text text-ink-muted">
-              <span className="w-1.5 h-1.5 rounded-full bg-quiet animate-pulse" />
-              <span className="w-1.5 h-1.5 rounded-full bg-quiet animate-pulse [animation-delay:150ms]" />
-              <span className="w-1.5 h-1.5 rounded-full bg-quiet animate-pulse [animation-delay:300ms]" />
-              {status && <span className="text-[0.8125rem]">{status}</span>}
-            </div>
-          </div>
-        )}
-      </div>
-
-      {error && <p className="px-4 sm:px-5 text-stamp text-[0.8125rem] font-medium pb-2">{error}</p>}
-
-      <div className="shrink-0 border-t border-rule p-3 sm:p-4 flex items-end gap-2">
-        <textarea
-          aria-label="Câu hỏi về hợp đồng"
-          className="flex-1 resize-none rounded-xl border border-rule bg-paper px-3.5 py-2.5 text-[0.9375rem] text-ink focus:outline-none focus:border-quiet focus:bg-paper-raised max-h-32"
-          rows={1}
-          placeholder="Nhập câu hỏi..."
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={handleKeyDown}
-          disabled={sending}
-        />
-        <button
-          type="button"
-          className="shrink-0 w-11 h-11 rounded-xl bg-quiet text-white shadow-sm flex items-center justify-center hover:bg-quiet/90 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-          onClick={handleSend}
-          disabled={sending || !input.trim()}
-          aria-label="Gửi"
-        >
-          <span className="material-symbols-outlined">send</span>
-        </button>
+      <nav aria-label="Lịch sử trò chuyện" className="mt-4">
+        <p className="mb-2 text-sm font-medium text-ink-muted">Cuộc trò chuyện</p>
+        <div className="max-h-40 space-y-1 overflow-y-auto md:max-h-72">
+          {!conversations.length && <p className="py-2 text-base text-ink-muted">Chưa có cuộc trò chuyện</p>}
+          {conversations.map(c => <button key={c.conversation_id} type="button" disabled={busy}
+            aria-current={conversationId === c.conversation_id ? "true" : undefined}
+            onClick={() => switchConversation(c.conversation_id)}
+            className={`w-full rounded-lg border px-3 py-3 text-left disabled:opacity-50 ${conversationId === c.conversation_id ? "border-quiet/20 bg-quiet-soft text-quiet" : "border-transparent text-ink hover:bg-paper-raised"}`}>
+            <span className="block truncate text-base font-medium" title={c.title}>{c.title}</span>
+            <span className="mt-1 block text-sm text-ink-muted">{formatDate(c.updated_at, true)}</span>
+          </button>)}
+        </div>
+      </nav>
+      {discussion && <section className="mt-5 border-t border-rule pt-4">
+        <p className="text-sm font-medium text-ink-muted">Vấn đề từ báo cáo</p>
+        <p className="mt-2 text-base font-semibold leading-relaxed text-ink break-words">{reportText(discussion.title)}</p>
+        <details className="mt-2 text-sm text-ink-muted">
+          <summary className="cursor-pointer py-2 text-quiet">Nội dung đối chiếu</summary>
+          <p className="mt-1 max-h-40 overflow-y-auto whitespace-pre-wrap break-words leading-relaxed">{reportText(discussion.prompt)}</p>
+        </details>
+        <div className="mt-1 flex flex-wrap gap-x-4">
+          <button type="button" className="min-h-11 text-sm font-medium text-quiet hover:underline" disabled={busy} onClick={() => onOpenReport(discussion)}>Về báo cáo ↗</button>
+          <button type="button" className="min-h-11 text-sm text-ink-muted hover:underline" disabled={busy} onClick={onClearDiscussion}>Bỏ ngữ cảnh</button>
+        </div>
+      </section>}
+    </aside>
+    <div className="flex min-h-0 min-w-0 flex-col">
+      <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-rule px-5 py-4 sm:px-7">
+        <h4 className="text-lg font-semibold text-ink">{messages.length ? active?.title || "Trao đổi" : "Cùng tìm phương án sửa"}</h4>
+        <span className="inline-flex items-center gap-2 text-sm text-ink-muted"><span className="h-1.5 w-1.5 rounded-full bg-quiet" aria-hidden="true" />{sides[active?.perspective] || "Trung lập"}</span>
+      </header>
+      <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto px-5 py-5 sm:px-7">
+        <div className="w-full space-y-5 text-base leading-relaxed">
+        {loading ? <p role="status" className="py-4 text-base text-ink-muted">Đang tải lịch sử…</p> : !messages.length && <div className="max-w-2xl py-5 sm:py-8">
+          <p className="text-xl font-semibold leading-snug text-ink">{discussion ? "Bạn muốn điều chỉnh điểm nào?" : "Bạn muốn trao đổi điều khoản nào?"}</p>
+          <p className="mt-3 text-base leading-relaxed text-ink-muted">{discussion ? "Nội dung vấn đề đã có trong ô soạn. Chỉnh lại yêu cầu hoặc gửi để bắt đầu đối chiếu." : "Đặt câu hỏi hoặc đưa câu chữ đề xuất. Mình sẽ đối chiếu với hợp đồng và căn cứ pháp luật."}</p>
+        </div>}
+      {messages.map((m, index) => m.role === "user" ? <div key={index} className="ml-auto max-w-[90%] sm:max-w-[85%] rounded-xl bg-quiet text-white p-3 whitespace-pre-wrap break-words">{m.text}</div> : m.role === "system" ? <div key={index} role="status" className="border-y border-rule py-3 text-sm text-quiet">{m.text} <button className="underline" onClick={() => onOpenReport({ report_id: m.report_id })}>Mở báo cáo mới</button></div> : <article key={index} className="rounded-xl border border-rule bg-paper-raised p-4 space-y-3 min-w-0">
+        {m.version_id && <p className="text-xs text-ink-muted">Phiên bản đối chiếu: {m.version_id === versionId ? "bản hiện hành" : m.version_id.slice(0, 8)}</p>}
+        {m.report_context?.report_id && <button className="text-xs text-quiet underline" onClick={() => onOpenReport(m.report_context)}>Về mục báo cáo nguồn</button>}
+        <ChatAnswer text={m.text} />
+        {m.source_clauses?.length > 0 && <p className="text-xs text-ink-muted">Điều hợp đồng đã đối chiếu: {m.source_clauses.join(", ")}</p>}
+        {m.legal_sources?.some((source) => source.path) && <details><summary className="cursor-pointer text-sm text-quiet">Đồ thị căn cứ đã trích dẫn</summary><p className="text-xs text-ink-muted my-2">Đồ thị hiển thị tối đa 12 nguồn đã trích. Quan hệ mở rộng phục vụ tra cứu; danh sách nguồn đầy đủ nằm trong câu trả lời.</p><ProvisionGraph paths={sourcePaths(m.legal_sources)} /></details>}
+      </article>)}
+      {!loading && <ProposalReview key={conversationId} proposals={proposals} contractId={contractId} conversationId={conversationId} provider={provider} busy={busy} setBusy={setBusy} onApplied={applied} />}
       </div>
     </div>
-  );
+    <footer className="shrink-0 px-5 pb-5 pt-2 sm:px-7">
+      <div className="w-full space-y-2">
+        {error && <p role="alert" className="text-base text-stamp">{error}</p>}
+        {status && <p role="status" className="text-base text-quiet">{status}</p>}
+        <div className="rounded-xl border border-rule bg-paper-raised p-2 focus-within:border-quiet focus-within:ring-1 focus-within:ring-quiet/20">
+          <textarea aria-label="Nội dung thảo luận" placeholder="Nhập câu hỏi hoặc phương án sửa hợp đồng…"
+            className="block w-full min-w-0 resize-y min-h-16 max-h-[20dvh] border-0 bg-transparent px-2 py-2 text-base text-ink leading-relaxed focus-visible:outline-none disabled:opacity-50"
+            rows={2} spellCheck={false} value={input} disabled={busy || loading} onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }} />
+          <div className="mt-1 flex items-center justify-between gap-3 border-t border-rule/60 pt-2">
+            <p className="pl-2 text-sm text-ink-faint">Enter để gửi · Shift + Enter để xuống dòng</p>
+            <button type="button" className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg bg-quiet px-4 text-base font-semibold text-white hover:bg-quiet/90 disabled:opacity-50"
+              disabled={busy || loading || !input.trim() || !conversationId} onClick={send}>Gửi <span className="material-symbols-outlined !text-[1rem]" aria-hidden="true">arrow_upward</span></button>
+          </div>
+        </div>
+        <p className="text-center text-sm text-ink-faint">Thay đổi chỉ được áp dụng sau khi bạn xem và xác nhận.</p>
+      </div>
+    </footer>
+    </div>
+  </div>;
 }

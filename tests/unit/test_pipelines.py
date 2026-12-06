@@ -16,7 +16,7 @@ def test_answer_passes_arguments_in_signature_order(monkeypatch):
     captured = {}
 
     async def fake_answer_question(
-        question: str, contract_id: str, provider: str = DEFAULT_PROVIDER, checkpoint_id: str | None = None
+        question: str, contract_id: str, provider: str = DEFAULT_PROVIDER, checkpoint_id: str | None = None, context: dict | None = None
     ):
         captured["question"] = question
         captured["contract_id"] = contract_id
@@ -40,6 +40,7 @@ def test_answer_passes_arguments_in_signature_order(monkeypatch):
         "checkpoint_id": None,
     }
     assert result == {
+        "legal_sources": [], "proposals": [], "version_id": None, "report_context": None, "message_id": None, "conversation_id": None,
         "answer": "Câu trả lời",
         "source_clauses": ["Điều 5"],
         "contract_id": "contract-uuid",
@@ -56,7 +57,7 @@ def test_history_iterates_returned_list(monkeypatch):
         created_at="2026-08-02T00:00:00+00:00",
     )
 
-    async def fake_get_conversation_history(contract_id: str):
+    async def fake_get_conversation_history(contract_id: str, thread_id: str | None = None):
         assert contract_id == "contract-uuid"
         return [item]
 
@@ -69,6 +70,7 @@ def test_history_iterates_returned_list(monkeypatch):
 
     assert result == [
         {
+            "legal_sources": [], "proposals": [], "version_id": None, "report_context": None, "message_id": None, "conversation_id": None,
             "question": "Q1",
             "answer": "A1",
             "source_clauses": ["Điều 1"],

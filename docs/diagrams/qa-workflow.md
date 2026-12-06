@@ -19,7 +19,7 @@ flowchart TD
 
 ## Evidence
 
-Với bản sửa, `revision_review_context` giữ nội dung đề xuất từ lượt người dùng hiện tại hoặc lượt người dùng gần nhất khi hỏi tiếp; Khi người dùng nhắc “bản mới”/“bản đó”, lấy riêng một blockquote trong mục “Gợi ý câu chữ” của câu trả lời ngay trước; không lấy kết luận AI làm căn cứ. Nội dung mới người dùng cung cấp được ưu tiên; chỉ chọn giữa nhiều bản khi có đúng một bản ghi rõ Điều đang hỏi, không lấy bản của Điều khác. Truy vấn luật bám bản mới, không thêm nội dung bản gốc vào truy vấn. Topic anchor bổ sung riêng các chủ đề của Điều gốc đang thay thế để kiểm tra trước khi khuyên giữ nguyên; các lệnh cấm được đánh dấu trong ngữ cảnh. Prompt tách đánh giá bản mới khỏi nội dung cũ và không khuyên giữ nội dung bị luật cấm vì bố cục/cân bằng hợp đồng. `generate` nhận riêng bản đề xuất được bọc bằng `fence` và hướng dẫn đánh giá/căn cứ/link/gợi ý câu chữ. Thiếu nội dung đề xuất dùng nhánh clarification hiện có. Không đổi node/cạnh, retry, checkpointer hoặc schema API/SSE; không ghi đè hợp đồng hay báo cáo.
+Với bản sửa, `revision_review_context` giữ nội dung đề xuất từ lượt người dùng hiện tại hoặc lượt người dùng gần nhất khi hỏi tiếp; Khi người dùng nhắc “bản mới”/“bản đó”, lấy riêng một blockquote trong mục “Gợi ý câu chữ” của câu trả lời ngay trước; không lấy kết luận AI làm căn cứ. Nội dung mới người dùng cung cấp được ưu tiên; chỉ chọn giữa nhiều bản khi có đúng một bản ghi rõ Điều đang hỏi, không lấy bản của Điều khác. Truy vấn luật bám bản mới, không thêm nội dung bản gốc vào truy vấn. Topic anchor bổ sung riêng các chủ đề của Điều gốc đang thay thế để kiểm tra trước khi khuyên giữ nguyên; các lệnh cấm được đánh dấu trong ngữ cảnh. Prompt tách đánh giá bản mới khỏi nội dung cũ và không khuyên giữ nội dung bị luật cấm vì bố cục/cân bằng hợp đồng. `generate` nhận riêng bản đề xuất được bọc bằng `fence` và hướng dẫn đánh giá/căn cứ/link/gợi ý câu chữ. Thiếu nội dung đề xuất dùng nhánh clarification hiện có. Không đổi node/cạnh, retry, checkpointer hoặc schema API/SSE; không tự ghi đè hợp đồng hay báo cáo; áp dụng chỉ qua use case duyệt riêng bên dưới.
 
 Khi kiểm tra bản sửa, không đưa câu trả lời AI/ký ức cũ vào prompt đánh giá mới. `_unsupported_revision_quantities` kiểm tra số lần/mức tiền/thời hạn trong mục gợi ý với dữ kiện người dùng và nguồn luật; nếu thêm ngưỡng chưa được cung cấp, không lưu bản nháp đó và dùng lại nhánh generate với feedback, trong giới hạn retry hiện có. Khi đã xác định bản gợi ý ở lượt trước nhưng LLM vẫn hỏi gửi lại câu chữ, không lưu câu hỏi thừa đó; dùng cùng nhánh generate với feedback yêu cầu đánh giá bản đã có.
 
@@ -34,5 +34,29 @@ V4: retrieval bổ sung Điều 1 để hiểu bối cảnh, ưu tiên chỉ că
 Mã hiện tại đã bỏ lượt LLM kiểm chứng bản nháp theo quyết định ngày 24/11/2026 (`evaluation/contract_eval_v2/DECISIONS.md`); các số đo khi còn lượt này là lịch sử, cần đánh giá lại trên bộ hợp đồng mới trước khi công bố cho bản hiện tại.
 `app/agents/qa_agent.py`: `_retrieve_node`, `_route_after_retrieve`, `_rewrite_query_node`, `_generate_node`, `_route_after_generate`, `_refusal_node`, `_remember_node`, `_finalize_node`; node và cạnh ở `_graph_builder`. Ngưỡng điểm: `Settings.similarity_threshold`; giới hạn: `_MAX_RETRIEVAL_ATTEMPTS`, `_MAX_GENERATE_RETRIES`.
 
+## QA pháp luật độc lập
+
+Câu hỏi độc lập không có Điều hợp đồng dùng kế hoạch tìm luật trong node `retrieve`: `_general_legal_query` tách tên tối đa hai văn bản và nội dung cần tìm, không sinh số Điều hay đáp án. Repository xác minh tên và cửa sổ hiệu lực, rồi vector search giới hạn theo doc ID và `as_of_date`. Không xác minh được tên/không tìm được đoạn thì dùng truy xuất thường hiện có. Kế hoạch được reset mỗi lượt và giữ qua rewrite, không thêm node/cạnh hay đổi retry/checkpointer. GraphRAG loại văn bản tương lai/hết hiệu lực khỏi đầu ra kể cả khi không có nguồn thay thế; văn bản đã hết hiệu lực hôm nay vẫn có thể dùng trong cửa sổ lịch sử có ngày kết thúc đã biết.
+
+`generate` nhắc rõ ngày áp dụng và phân biệt thiếu luật với thiếu dữ kiện. Không suy từ việc một đoạn không đề cập thành kết luận mệnh đề sai. Bộ trắc nghiệm nếu đủ căn cứ được yêu cầu mở đầu bằng kết luận rõ; đề mơ hồ vẫn giữ giới hạn. Nguồn corpus chính thức bổ sung cho thí nghiệm được ghi riêng trong `OFFICIAL_CORPUS_ADDITIONS.json`, không dùng gold làm đầu vào suy luận.
 ## Giả định chưa xác minh
+
 - Giá trị cụ thể của hai hằng giới hạn chưa được ghi lại ở đây.
+
+## Vòng làm việc với báo cáo và phiên bản
+
+Đồ thị node/cạnh ở trên giữ nguyên. Trước `retrieve`, use case xác minh conversation và phiên bản, lấy mục báo cáo nguồn từ DB theo `report_id`/`item_id`, truyền góc nhìn và thiết lập scope đọc chunk/vector. `generate` có thể trả thêm đề xuất có cấu trúc và danh sách nguồn đã xác minh; history/checkpoint giữ metadata này. History/memory được lọc theo phiên bản, còn giao diện vẫn xem toàn bộ các lượt cũ.
+
+Vòng duyệt bên ngoài graph: **mục báo cáo → thảo luận → chọn/biên tập đề xuất → kiểm tra câu chữ trên bản hiện hành → người dùng xác nhận → tạo bản ứng viên và vector → đồ thị phân tích toàn hợp đồng → transaction CAS công bố bản hợp đồng + báo cáo mới → tiếp tục cùng chat**. Kiểm tra câu chữ dùng thread tạm riêng; không đưa kết luận kiểm tra vào memory của cuộc tranh luận. Thiếu nguồn/dữ kiện thì chưa mở bước áp dụng. Lỗi hoặc xung đột giữ nguyên bản hiện hành.
+
+Graph căn cứ UI tái dùng `ProvisionGraph` với path đã xác minh trong từng câu trả lời; nguồn mở rộng trong đồ thị là ngữ cảnh tra cứu, không được gắn nhãn là nguồn đã trích.
+
+Kiểm tra đầu ra tranh luận dùng lại cạnh retry `generate`: field kỹ thuật bị in trong `answer` hoặc yêu cầu soạn toàn văn không trả `proposals` sẽ bị từ chối trước khi lưu. Bước kiểm tra người dùng biên tập có `review_only`, không tự tạo phương án thay thế. Topic kỷ luật truy hồi thêm Điều 122/129/125 từ repository; nguồn nhóm được chuẩn hóa trước khi xác minh, graph nguồn ghép biểu diễn cấp Điều thay vì chỉ khoản đầu.
+
+Bước `generate` còn kiểm tra diễn đạt nghĩa vụ/thời hạn qua `_answer_calibration_feedback`. Lỗi diễn đạt đã biết → `_parse_ok=false`, trả `_answer_feedback` → cùng cạnh retry `generate`; chỉ bản đạt mới vào history/memory. Không thêm node/cạnh, không tăng retry; hết lượt vẫn `finalize` hiện có. Truy hồi bổ sung căn cứ nghĩa vụ ghi hợp đồng và hai chủ thể chấm dứt khi câu hỏi yêu cầu, không dùng dữ kiện của hợp đồng đang mở để thay thế giả định riêng.
+
+`retrieve` giữ câu hỏi gốc cùng truy vấn viết lại và Điều được nhắc tới khi chọn nguồn. Điều hợp đồng không thay thế ý định câu hỏi; nguồn điều kiện/ngoại lệ hòa giải được ưu tiên trước các nguồn thời hiệu mở rộng.
+
+Các nguồn đã chọn giữ nguyên toàn văn thay vì cắt ở 6.000 ký tự. `generate` chuẩn hóa mã nguồn ghép/có khoảng trắng, đối chiếu với cụm Điều gần mã và chỉ sửa mã sai khi có một nguồn cùng văn bản khớp duy nhất. Trường hợp không xác định được đi qua retry hiện có trước khi ghi lịch sử. Bản soạn lẫn mã nguồn chat, lặp toàn văn trong phần giải thích hoặc liệt kê ngoài yêu cầu chỉ dẫn chiếu cũng dùng cùng retry; các lỗi được gộp để sửa một lần.
+
+Đề xuất giữ trong metadata được đưa vào bản sao history gửi LLM đúng phiên bản; không thêm vào câu trả lời hiển thị. Khi hỏi “bản sửa đó”, truy hồi lấy câu chữ của thẻ đúng Điều, không lấy nhận định cũ làm kết luận. Nhánh soạn chỉ dẫn chiếu dùng prompt ngắn và vẫn đi qua các bộ kiểm tra/retry ở node `generate` hiện có.

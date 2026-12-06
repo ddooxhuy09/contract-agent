@@ -1,3 +1,5 @@
+from app.infrastructure.db.collaboration_repository import PgCollaborationRepository
+from app.domain.ports.repositories import CollaborationRepository
 from dataclasses import dataclass
 
 from app.domain.ports.repositories import (
@@ -47,6 +49,7 @@ class AppContainer:
     analyze_pipeline: AnalyzePipeline | None = None
     qa_pipeline: QaPipeline | None = None
     legal_graph: LegalGraphRepository = legal_graph_repository
+    collaboration: CollaborationRepository | None = None
 
 
 def build_container() -> AppContainer:
@@ -56,6 +59,7 @@ def build_container() -> AppContainer:
 
     embedder = HuggingFaceEmbedder()
     return AppContainer(
+        collaboration=PgCollaborationRepository(),
         users=PgUserRepository(),
         contracts=PgContractRepository(),
         contract_chunks=PgContractChunkRepository(),

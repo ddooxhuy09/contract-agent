@@ -49,6 +49,7 @@ class RiskFinding(BaseModel):
 
 
 class RiskItem(BaseModel):
+    item_id: str | None = None
     clause_ref: str
     issue: str
     severity: str = Field(..., pattern="^(critical|warning|info|ok)$")
@@ -73,6 +74,8 @@ class RiskItem(BaseModel):
 
 
 class ContractAnalysis(BaseModel):
+    version_id: str | None = None
+    report_id: str | None = None
     contract_id: str
     contract_type: str | None = None
     parties: list[Party] = []
@@ -145,6 +148,12 @@ class ResumeAnalysisResponse(BaseModel):
 
 
 class ChatResponse(BaseModel):
+    legal_sources: list[dict] = []
+    proposals: list[dict] = []
+    version_id: str | None = None
+    report_context: dict | None = None
+    message_id: str | None = None
+    conversation_id: str | None = None
     answer: str
     source_clauses: list[str]
     contract_id: str
@@ -152,6 +161,12 @@ class ChatResponse(BaseModel):
 
 
 class ChatHistoryItem(BaseModel):
+    legal_sources: list[dict] = []
+    proposals: list[dict] = []
+    version_id: str | None = None
+    report_context: dict | None = None
+    message_id: str | None = None
+    conversation_id: str | None = None
     question: str
     answer: str
     source_clauses: list[str]
@@ -160,6 +175,8 @@ class ChatHistoryItem(BaseModel):
 
 
 class ChatHistoryResponse(BaseModel):
+    conversation_id: str | None = None
+    transitions: list[dict] = []
     contract_id: str
     messages: list[ChatHistoryItem]
 

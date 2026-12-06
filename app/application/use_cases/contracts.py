@@ -1,3 +1,5 @@
+from app.domain.revisions import revision_scope
+
 import time
 import uuid
 from datetime import UTC, datetime
@@ -15,8 +17,8 @@ from app.document.parser import parse_document
 
 _SUPPORTED_EXTENSIONS = {".docx", ".pdf", ".png", ".jpg", ".jpeg"}
 _UNREADABLE_MESSAGE = (
-    "Không trích xuất được văn bản từ tệp. Nếu là PDF dạng ảnh quét hoặc tệp hỏng, "
-    "hãy chuyển sang .docx hoặc PDF có lớp chữ (hoặc tải ảnh .png/.jpg)."
+    "Không trích xuất được văn bản từ tệp. PDF dạng ảnh quét đã được thử OCR tiếng Việt. "
+    "Hãy tải bản scan rõ hơn, .docx hoặc PDF có lớp chữ; kiểm tra Tesseract tiếng Việt trên máy chủ."
 )
 
 
@@ -154,7 +156,8 @@ class AnalyzeContract:
 
         if review_mode:
             # Human-in-the-loop: run analysis but pause before persisting anything.
-            draft = await self._pipeline.run_review(full_text, contract_id, provider)
+            with revision_scope(contract_id, (contract.analysis or {}).get("version_id") or contract_id + ":original"):
+                draft = await self._pipeline.run_review(full_text, contract_id, provider)
             return {
                 "contract_id": contract_id,
                 "status": "awaiting_review",
@@ -164,9 +167,10 @@ class AnalyzeContract:
             }
 
         started_at, clock = datetime.now(UTC), time.monotonic()
-        with track_usage() as usage:
+        with track_usage() as usage, revision_scope(contract_id, (contract.analysis or {}).get("version_id") or contract_id + ":original"):
             analysis, risks = await self._pipeline.run(full_text, contract_id, provider)
         analysis_data = analysis.model_dump() if hasattr(analysis, "model_dump") else analysis
+        analysis_data["version_id"] = (contract.analysis or {}).get("version_id") or contract_id + ":original"
         analysis_data["usage"] = {
             **usage.summary(),
             "started_at": started_at.isoformat(timespec="seconds"),

@@ -1,0 +1,14 @@
+{
+  "dataset": "nguyenlab/ALQAC/ALQAC_2024",
+  "split": "private_test",
+  "source_url": "https://huggingface.co/datasets/nguyenlab/ALQAC/tree/main/ALQAC_2024",
+  "n": 100,
+  "as_of_date": "2026-01-15",
+  "files": {
+    "law.json": "886161ef170383fd885afdfb2dca6b0fb67921c9fc58c8049b6882447e3c4b83",
+    "private_test.json": "5df7f83189ed2e93930dd2a2d775152cb676f8d4910d8552f3b34662ca6bad2a",
+    "private_test_GOLD.json": "571176ae1f12243eaf65056fcb1aee3cdcd7f62591abc9aef902b921a7856c7c",
+    "README.md": "0e7aee8324adb8324b1df420871c6dc5d5b755edaea4db1e2ddf91ecaf8f6cff"
+  },
+  "note": "Released gold retained; current-date overlay never replaces benchmark gold."
+}

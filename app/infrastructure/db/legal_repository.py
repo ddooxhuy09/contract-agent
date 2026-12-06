@@ -95,6 +95,27 @@ def _select_document_row(
 
 
 class PgLegalDocumentRepository:
+    def find_rows_by_title(self, name: str, as_of: date, limit: int = 4) -> list[tuple]:
+        """Resolve an instrument name against stored identities and the requested date."""
+        with get_db() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """SELECT doc_id, doc_num, title, doc_type, status_flag, eff_flag,
+                              eff_from, eff_to, issue_date, source_url
+                       FROM legal_documents
+                       WHERE title ILIKE %s
+                         AND doc_type ILIKE ANY(%s)
+                         AND (eff_from IS NULL OR eff_from <= %s)
+                         AND (eff_to IS NULL OR eff_to > %s)
+                         AND (status_flag IS DISTINCT FROM 2 OR eff_to > %s)
+                         AND (status_flag IS DISTINCT FROM 3 OR eff_from <= %s)
+                       ORDER BY eff_from DESC NULLS LAST, issue_date DESC NULLS LAST
+                       LIMIT %s""",
+                    (f'%{name.strip()}%', ['Luật%', 'Bộ luật%', 'Hiến pháp%', 'Nghị định%', 'Thông tư%'],
+                     as_of, as_of, as_of, as_of, limit),
+                )
+                return cur.fetchall()
+
     def upsert(self, doc: LegalDocument) -> None:
         with get_db() as conn:
             with conn.cursor() as cur:

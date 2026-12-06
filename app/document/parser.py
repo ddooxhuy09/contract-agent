@@ -46,8 +46,12 @@ def parse_pdf(file_path: str) -> str:
         with pdfplumber.open(file_path) as pdf:
             for page in pdf.pages:
                 t = page.extract_text()
-                if t and t.strip():
-                    text_parts.append(t)
+                if not t or not t.strip():
+                    with page.to_image(resolution=300).original as image:
+                        t = _ocr_image(image)
+                    if not t.strip():
+                        raise ValueError(f"No text could be extracted from PDF page {page.page_number}")
+                text_parts.append(t)
     except Exception as e:
         raise ValueError(f"Failed to read PDF file: {e}") from e
     if not text_parts:
@@ -79,39 +83,48 @@ def _ocr_candidate(image) -> tuple[str, float, int, int]:
     return text, weighted_confidence / weight if weight else 0, word_count, weak_count
 
 
+def _ocr_image(img) -> str:
+    """Shared local OCR preprocessing for uploaded images and rendered PDF pages."""
+    import pytesseract
+    from PIL import Image, ImageOps
+
+    img = ImageOps.exif_transpose(img)
+    # Transparent scans must be composited on white before removing alpha.
+    if "A" in img.getbands() or "transparency" in img.info:
+        rgba = img.convert("RGBA")
+        background = Image.new("RGBA", rgba.size, "white")
+        img = Image.alpha_composite(background, rgba)
+    img = img.convert("L")
+    # Tesseract misreads text under ~20px tall (screenshots, phone photos of a page): upscale small images.
+    scale = min(4, max(1, round(2000 / img.width)))
+    if scale > 1:
+        img = img.resize((img.width * scale, img.height * scale), Image.LANCZOS)
+    text, score, words, weak = _ocr_candidate(img)
+    if score < 90 or weak:
+        # A second local pass can recover small % signs and letters lost by
+        # Tesseract's default threshold. Never guess replacements in the text.
+        binary = img.point(lambda pixel: 255 if pixel > 200 else 0)
+        try:
+            alternative, alt_score, alt_words, _ = _ocr_candidate(binary)
+        except pytesseract.TesseractError:
+            if not text:
+                raise
+            alternative, alt_score, alt_words = "", 0, 0
+        # A high-confidence fragment must not replace a more complete page.
+        if alternative and alt_score > score and alt_words >= words * 0.9 and len(alternative) >= len(text) * 0.9:
+            text = alternative
+    return text
+
+
 def parse_image(file_path: str) -> str:
     """OCR on this server (Tesseract, Vietnamese): the image itself never goes to the LLM,
     only the text, which is PII-masked like DOCX/PDF text."""
     import pytesseract
-    from PIL import Image, ImageOps
+    from PIL import Image
 
     try:
         with Image.open(file_path) as img:
-            img = ImageOps.exif_transpose(img)
-            # Transparent scans must be composited on white before removing alpha.
-            if "A" in img.getbands() or "transparency" in img.info:
-                rgba = img.convert("RGBA")
-                background = Image.new("RGBA", rgba.size, "white")
-                img = Image.alpha_composite(background, rgba)
-            img = img.convert("L")
-            # Tesseract misreads text under ~20px tall (screenshots, phone photos of a page): upscale small images.
-            scale = min(4, max(1, round(2000 / img.width)))
-            if scale > 1:
-                img = img.resize((img.width * scale, img.height * scale), Image.LANCZOS)
-            text, score, words, weak = _ocr_candidate(img)
-            if score < 90 or weak:
-                # A second local pass can recover small % signs and letters lost by
-                # Tesseract's default threshold. Never guess replacements in the text.
-                binary = img.point(lambda pixel: 255 if pixel > 200 else 0)
-                try:
-                    alternative, alt_score, alt_words, _ = _ocr_candidate(binary)
-                except pytesseract.TesseractError:
-                    if not text:
-                        raise
-                    alternative, alt_score, alt_words = "", 0, 0
-                # A high-confidence fragment must not replace a more complete page.
-                if alternative and alt_score > score and alt_words >= words * 0.9 and len(alternative) >= len(text) * 0.9:
-                    text = alternative
+            text = _ocr_image(img)
     except (OSError, pytesseract.TesseractError, pytesseract.TesseractNotFoundError) as e:
         raise ValueError(f"Failed to read image file: {e}") from e
     if not text:

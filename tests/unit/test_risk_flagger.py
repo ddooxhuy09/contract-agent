@@ -90,9 +90,9 @@ def test_fallback_retrieval_arguments(env):
     env.llm_outputs.append(_llm())
     rf.evaluate_clause(CLAUSE, contract_id="c1", contract_type="HĐLĐ", job_context="công nghệ")
     query, kwargs = env.legal_calls[0]
-    scope = "Tóm tắt điều 3 công nghệ"
+    scope = f"{CLAUSE_BODY} công nghệ"
     assert query == f"Chấm dứt {scope}"
-    assert kwargs == {"k": 4, "title": "Chấm dứt", "summary": scope, "contract_type": "HĐLĐ"}
+    assert kwargs == {"k": 4, "title": "Chấm dứt", "summary": scope, "contract_type": "HĐLĐ", "as_of_date": None}
     assert "LEGAL-CTX(1)" in env.prompts[0]
 
 
@@ -130,7 +130,7 @@ def test_graph_rag_path_uses_rag_context_and_arguments(env):
     env.llm_outputs.append(_llm())
     rf.evaluate_clause(CLAUSE, contract_id="c1", contract_type="HĐLĐ", as_of_date="2024-01-01")
     title, summary, kwargs = env.rag.calls[0]
-    assert (title, summary) == ("Chấm dứt", "Tóm tắt điều 3")
+    assert (title, summary) == ("Chấm dứt", CLAUSE_BODY)
     assert kwargs == {"contract_type": "HĐLĐ", "k_seed": 4, "max_total": 10, "as_of_date": "2024-01-01"}
     assert "RAG-CTX(2,7000)" in env.prompts[0]
     assert env.legal_calls == []  # fallback retrieval unused
@@ -219,6 +219,7 @@ def test_full_risk_item_fields(env):
     )
     risk = rf.evaluate_clause(CLAUSE, contract_id="c1")
     assert risk.model_dump() == {
+        "item_id": None,
         "clause_ref": "Điều 3",
         "issue": "Vấn đề",
         "severity": "critical",
@@ -346,6 +347,8 @@ def test_finding_types_on_adds_rules_to_prompt(env, monkeypatch):
     risk = rf.evaluate_clause(CLAUSE, contract_id="c1")
     assert "Phân loại phát hiện" in env.prompts[0]
     assert "KHÔNG bắt buộc chép lại" in env.prompts[0]
+    assert '"loai": "vi_pham | thieu_noi_dung | gop_y | khong_co"' in env.prompts[0]
+    assert '"severity": "critical | warning | info | ok"' in env.prompts[0]
     assert risk.severity == "warning" and risk.finding_type == "vi_pham"
 
 
@@ -357,10 +360,11 @@ def test_non_violation_becomes_info(env, monkeypatch, loai):
     assert risk.severity == "info" and risk.finding_type == loai
 
 
-def test_no_loai_keeps_severity(env, monkeypatch):
+def test_missing_finding_type_is_unusable_when_classification_is_required(env, monkeypatch):
     _flags(monkeypatch, True)
-    env.llm_outputs.append(_llm())
-    assert rf.evaluate_clause(CLAUSE, contract_id="c1").severity == "warning"
+    env.llm_outputs.extend([_llm()] * 2)
+    with pytest.raises(rf.JudgeUnparsable):
+        rf.evaluate_clause(CLAUSE, contract_id="c1")
 
 
 def test_rule_hint_goes_into_prompt(env, monkeypatch):
@@ -374,9 +378,45 @@ def test_rule_hint_goes_into_prompt(env, monkeypatch):
 @pytest.mark.parametrize("kind", ["potential_violation", "violation", "", "uncertain"])
 def test_unknown_finding_type_never_silently_demotes_severity(env, monkeypatch, kind):
     _flags(monkeypatch, True)
-    env.llm_outputs.append(_llm(severity="critical", loai=kind))
-    risk = rf.evaluate_clause(CLAUSE, contract_id="c1")
-    assert risk.severity == "critical" and risk.finding_type is None
+    env.llm_outputs.extend([_llm(severity="critical", loai=kind)] * 2)
+    with pytest.raises(rf.JudgeUnparsable):
+        rf.evaluate_clause(CLAUSE, contract_id="c1")
+
+
+def test_structured_information_warning_is_preserved_as_info(env, monkeypatch):
+    _flags(monkeypatch, True)
+    env.llm_outputs.append(_llm(severity='info', loai='thieu_noi_dung'))
+    risk = rf.evaluate_clause(CLAUSE, contract_id='c1')
+    assert risk.severity == 'info' and risk.finding_type == 'thieu_noi_dung'
+    assert len(env.prompts) == 1
+
+
+def test_violation_cannot_be_hidden_behind_info(env, monkeypatch):
+    _flags(monkeypatch, True)
+    env.llm_outputs.extend([_llm(severity='info', loai='vi_pham')] * 2)
+    with pytest.raises(rf.JudgeUnparsable):
+        rf.evaluate_clause(CLAUSE, contract_id='c1')
+
+
+def test_real_violation_stays_critical_with_full_context(env, monkeypatch):
+    _flags(monkeypatch, True)
+    env.llm_outputs.append(_llm(severity='critical', loai='vi_pham'))
+    risk = rf.evaluate_clause(CLAUSE, contract_id='c1', job_context='Mức lương công việc: 45.000.000 đồng/tháng.')
+    assert risk.severity == 'critical' and risk.finding_type == 'vi_pham'
+
+
+def test_evidence_focus_uses_actual_clause_not_unrelated_job_context(env, monkeypatch):
+    seen = {}
+    def evidence(docs, focus, *args, **kwargs):
+        seen['focus'] = focus
+        seen['scope'] = kwargs['contract_context']
+        return docs
+    monkeypatch.setattr(rf, 'augment_legal_evidence', evidence)
+    env.llm_outputs.append(_llm())
+    rf.evaluate_clause(CLAUSE, contract_id='c1', job_context='Điều kiện làm việc: không có làm thêm giờ.')
+    assert CLAUSE_BODY in seen['focus']
+    assert 'Điều kiện làm việc' not in seen['focus']
+    assert 'Điều kiện làm việc' in seen['scope']
 
 
 def test_judge_uses_json_mode_and_accepts_only_canonical_enum_formatting(env, monkeypatch):

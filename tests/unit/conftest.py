@@ -1,6 +1,13 @@
 import pytest
 
 
+@pytest.fixture(autouse=True)
+def stub_general_qa_planner(monkeypatch):
+    """Existing graph tests fake retrieval; do not add a real provider call to them."""
+    from app.agents import qa_agent
+    monkeypatch.setattr(qa_agent, '_general_legal_query', lambda *args: {})
+
+
 @pytest.fixture
 def stub_deterministic_checks(monkeypatch):
     """Isolate workflow tests from the deterministic pre-pass.

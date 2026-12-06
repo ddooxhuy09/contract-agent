@@ -1,3 +1,5 @@
+from app.domain.revisions import revision_scope
+
 import functools
 from typing import Any, TypeVar
 from collections.abc import Awaitable, Callable
@@ -71,33 +73,29 @@ class LangGraphQaPipeline:
         question: str,
         provider: str = DEFAULT_PROVIDER,
         checkpoint_id: str | None = None,
+        context: dict | None = None,
     ) -> dict[str, Any]:
-        result = await answer_question(question, contract_id, provider, checkpoint_id=checkpoint_id)
-        return {
-            "answer": result.answer,
-            "source_clauses": result.source_clauses,
-            "contract_id": result.contract_id,
-            "needs_clarification": result.needs_clarification,
-        }
+        with revision_scope(contract_id, (context or {}).get("version_id")):
+            result = await answer_question(question, contract_id, provider, checkpoint_id=checkpoint_id, context=context)
+        return result.model_dump()
 
     @_retry_on_dropped_connection
-    async def history(self, contract_id: str) -> list[dict[str, Any]]:
-        hist = await get_conversation_history(contract_id)
+    async def history(self, contract_id: str, thread_id: str | None = None) -> list[dict[str, Any]]:
+        hist = await get_conversation_history(contract_id, thread_id)
         return [m.model_dump() for m in hist]
 
     @_retry_on_dropped_connection
-    async def state_history(self, contract_id: str) -> list[dict[str, Any]]:
-        return await get_state_history(contract_id)
+    async def state_history(self, contract_id: str, thread_id: str | None = None) -> list[dict[str, Any]]:
+        return await get_state_history(contract_id, thread_id)
 
     @_retry_on_dropped_connection
-    async def rewind(self, contract_id: str, checkpoint_id: str) -> dict[str, Any]:
-        return await rewind_state(contract_id, checkpoint_id)
+    async def rewind(self, contract_id: str, checkpoint_id: str, thread_id: str | None = None) -> dict[str, Any]:
+        return await rewind_state(contract_id, checkpoint_id, thread_id)
 
-    def stream(
-        self,
-        contract_id: str,
-        question: str,
-        provider: str = DEFAULT_PROVIDER,
-        checkpoint_id: str | None = None,
+    async def stream(
+        self, contract_id: str, question: str, provider: str = DEFAULT_PROVIDER,
+        checkpoint_id: str | None = None, context: dict | None = None,
     ):
-        return stream_answer_events(question, contract_id, provider, checkpoint_id)
+        with revision_scope(contract_id, (context or {}).get("version_id")):
+            async for frame in stream_answer_events(question, contract_id, provider, checkpoint_id, context=context):
+                yield frame

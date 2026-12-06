@@ -3,6 +3,7 @@ import UploadScreen from "./components/UploadScreen";
 import AnalysisResult from "./components/AnalysisResult";
 import LoginScreen from "./components/LoginScreen";
 import ContractListScreen from "./components/ContractListScreen";
+import { dedupeRisks, isCompletenessSummary } from "./lib/riskDisplay";
 import Sidebar from "./components/Sidebar";
 import { shellMainClass, useSidebarCollapsed } from "./lib/sidebarShell";
 import { uploadContract, analyzeContract, listContracts } from "./api";
@@ -148,7 +149,9 @@ export default function App() {
 
   const issueCount = useMemo(() => {
     if (!result?.risks) return 0;
-    return result.risks.filter((r) => r.severity === "critical" || r.severity === "warning").length;
+    return dedupeRisks(result.risks.filter(r => (r.severity === "critical" || r.severity === "warning")
+      && r.clause_ref !== "Văn bản pháp luật áp dụng"
+      && !(result.analysis?.required_content?.length && isCompletenessSummary(r)))).length;
   }, [result]);
 
   if (loading) {
@@ -198,6 +201,8 @@ export default function App() {
 
       {result ? (
         <AnalysisResult
+          key={result.contractId}
+          onResultChange={(updated) => setResult((prev) => ({ ...prev, analysis: updated.analysis, risks: updated.risks }))}
           contractId={result.contractId}
           filename={result.filename}
           analysis={result.analysis}

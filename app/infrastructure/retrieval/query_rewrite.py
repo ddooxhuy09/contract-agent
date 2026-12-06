@@ -186,6 +186,18 @@ def _previous_suggested_revision(question: str, history: list) -> str:
     """Extract only one quoted replacement from the preceding answer, never its verdict."""
     if not history or type(history[-1]).__name__ != "AIMessage":
         return ""
+    proposals = history[-1].additional_kwargs.get('proposals')
+    if isinstance(proposals, list) and proposals:
+        refs = set(contract_clause_references(question))
+        candidates = [p for p in proposals if isinstance(p, dict) and isinstance(p.get('revised_text'), str)
+                      and (not refs or refs == {str(p.get('clause_number'))})]
+        if len(candidates) != 1 or not candidates[0]['revised_text'].strip():
+            return ''
+        return (
+            'Bản sửa đã gợi ý ở lượt trước, được người dùng yêu cầu đánh giá lại:\n'
+            + candidates[0]['revised_text'].strip()
+            + '\n\nYêu cầu tiếp theo của người dùng: ' + question
+        )
     answer = unicodedata.normalize("NFC", str(history[-1].content))
     suggestion = re.search(
         r"(?ims)^#{1,4}\s*Gợi ý câu chữ\s*\n(.*?)(?=^#{1,4}\s|\Z)", answer,

@@ -92,10 +92,10 @@ function printHtml(html) {
  * Download an analysed contract's report (kind "report": json/md/docx) or the contract with the
  * suggested fixes applied (kind "revised": docx). Format "pdf" opens the print dialog instead.
  */
-export async function downloadReport(contractId, format = "json", kind = "report", filename = "Hợp đồng") {
+export async function downloadReport(contractId, format = "json", kind = "report", filename = "Hợp đồng", reportId) {
   const serverFormat = format === "pdf" ? "html" : format;
   const res = await apiFetch(
-    `${API_BASE}/api/v1/contracts/${contractId}/report?format=${serverFormat}&kind=${kind}`,
+    `${API_BASE}/api/v1/contracts/${contractId}/report?format=${serverFormat}&kind=${kind}${reportId ? `&report_id=${encodeURIComponent(reportId)}` : ""}`,
     { headers: await authHeaders() },
   );
   if (!res.ok) await handleResponse(res); // throws with the server's message
@@ -103,7 +103,7 @@ export async function downloadReport(contractId, format = "json", kind = "report
   const url = URL.createObjectURL(await res.blob());
   const link = document.createElement("a");
   link.href = url;
-  link.download = `${contractName(filename)}-${kind === "revised" ? "da-sua" : "bao-cao"}.${format}`;
+  link.download = `${contractName(filename)}-${kind === "working" ? "da-chot" : kind === "revised" ? "de-xuat-chua-duyet" : "bao-cao"}.${format}`;
   document.body.appendChild(link);
   link.click();
   link.remove();
@@ -150,49 +150,52 @@ export async function chatWithContract(contractId, question, provider) {
   return handleResponse(res);
 }
 
-export async function streamChat(contractId, question, provider, onEvent) {
+export async function streamChat(contractId, question, provider, onEvent, context = {}, signal) {
   const res = await apiFetch(`${API_BASE}/api/v1/chat/stream`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...(await authHeaders()) },
-    body: JSON.stringify({ contract_id: contractId, question, provider }),
+    method: "POST", headers: { "Content-Type": "application/json", ...(await authHeaders()) },
+    body: JSON.stringify({ contract_id: contractId, question, provider, ...context }), signal,
   });
-  if (!res.ok) {
-    let detail = res.statusText;
-    try {
-      const data = await res.json();
-      detail = data.detail || detail;
-    } catch {
-      // ignore
-    }
-    throw new Error(detail);
-  }
+  if (!res.ok) await handleResponse(res);
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
-  let buffer = "";
-  while (true) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-    let sep;
-    while ((sep = buffer.indexOf("\n\n")) !== -1) {
-      const frame = buffer.slice(0, sep);
-      buffer = buffer.slice(sep + 2);
-      const event = frame.match(/^event:\s*(\S+)/m)?.[1];
-      const dataLine = frame.match(/^data:\s*(.+)$/m)?.[1];
-      if (event && dataLine) {
-        try {
-          onEvent(event, JSON.parse(dataLine));
-        } catch {
-          // ignore malformed frame
-        }
+  let buffer = "", completed = false;
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      let sep;
+      while ((sep = buffer.indexOf("\n\n")) !== -1) {
+        const frame = buffer.slice(0, sep); buffer = buffer.slice(sep + 2);
+        const event = frame.match(/^event:\s*(\S+)/m)?.[1];
+        const line = frame.match(/^data:\s*(.+)$/m)?.[1];
+        if (!event || !line) continue;
+        let data;
+        try { data = JSON.parse(line); } catch { continue; }
+        if (event === "error") throw new Error(data.message || "Không hoàn tất được câu trả lời.");
+        if (event === "done") completed = true;
+        onEvent(event, data);
       }
     }
-  }
+    if (!completed) throw new Error("Kết nối bị ngắt. Tải lại lịch sử trước khi gửi lại.");
+  } finally { reader.releaseLock(); }
 }
 
-export async function fetchChatHistory(contractId) {
-  const res = await apiFetch(`${API_BASE}/api/v1/chat/${contractId}/history`, {
-    headers: await authHeaders(),
+export async function fetchChatHistory(contractId, conversationId) {
+  const res = await apiFetch(`${API_BASE}/api/v1/chat/${encodeURIComponent(contractId)}/history${conversationId ? `?conversation_id=${encodeURIComponent(conversationId)}` : ""}`, { headers: await authHeaders() });
+  return handleResponse(res);
+}
+
+async function collaborationApi(contractId, path, body) {
+  const res = await apiFetch(`${API_BASE}/api/v1/contracts/${encodeURIComponent(contractId)}/${path}`, {
+    method: body ? "POST" : "GET", headers: { "Content-Type": "application/json", ...(await authHeaders()) },
+    ...(body ? { body: JSON.stringify(body) } : {}),
   });
   return handleResponse(res);
 }
+export const fetchVersions = (id) => collaborationApi(id, "versions");
+export const fetchReportSnapshot = (id, reportId) => collaborationApi(id, `reports/${encodeURIComponent(reportId)}`);
+export const fetchConversations = (id) => collaborationApi(id, "conversations");
+export const createConversation = (id, perspective) => collaborationApi(id, "conversations", { perspective });
+export const reviewProposals = (id, body) => collaborationApi(id, "proposals/review", body);
+export const applyProposals = (id, body) => collaborationApi(id, "proposals/apply", body);

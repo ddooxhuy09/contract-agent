@@ -1,3 +1,7 @@
+from uuid import uuid4
+from app.domain.errors import ConflictError
+from app.domain.revisions import identify_report
+
 from typing import Any
 from uuid import UUID
 
@@ -41,13 +45,16 @@ class PgContractRepository:
                         Json(contract.risks) if contract.risks is not None else None,
                     ),
                 )
+                cur.execute("INSERT INTO contract_versions(version_id,contract_id,full_text,reason) VALUES (%s,%s,%s,'Bản tải lên') ON CONFLICT DO NOTHING", (contract.contract_id + ':original', contract.contract_id, contract.full_text or ''))
+                cur.execute("UPDATE uploaded_contracts SET current_version_id=COALESCE(current_version_id,%s) WHERE contract_id=%s", (contract.contract_id + ':original', contract.contract_id))
+                cur.execute("INSERT INTO contract_conversations(conversation_id,contract_id,thread_id,version_id) VALUES (%s,%s,%s,%s) ON CONFLICT DO NOTHING", (contract.contract_id + ':default', contract.contract_id, contract.contract_id, contract.contract_id + ':original'))
 
     def get(self, contract_id: str) -> Contract | None:
         with get_db() as conn:
             with conn.cursor() as cur:
                 cur.execute(
                     """
-                    SELECT contract_id, user_id, filename, file_type, storage_key, full_text,
+                    SELECT contract_id, user_id, filename, file_type, storage_key, COALESCE((SELECT v.full_text FROM contract_versions v WHERE v.version_id=uploaded_contracts.current_version_id), full_text) AS full_text,
                            status, message, chunk_count, analysis, risks, created_at, updated_at
                     FROM uploaded_contracts WHERE contract_id = %s
                     """,
@@ -61,7 +68,7 @@ class PgContractRepository:
             with conn.cursor() as cur:
                 cur.execute(
                     """
-                    SELECT contract_id, user_id, filename, file_type, storage_key, full_text,
+                    SELECT contract_id, user_id, filename, file_type, storage_key, COALESCE((SELECT v.full_text FROM contract_versions v WHERE v.version_id=uploaded_contracts.current_version_id), full_text) AS full_text,
                            status, message, chunk_count, analysis, risks, created_at, updated_at
                     FROM uploaded_contracts
                     WHERE contract_id = %s AND user_id = %s
@@ -76,7 +83,7 @@ class PgContractRepository:
             with conn.cursor() as cur:
                 cur.execute(
                     """
-                    SELECT contract_id, user_id, filename, file_type, storage_key, full_text,
+                    SELECT contract_id, user_id, filename, file_type, storage_key, COALESCE((SELECT v.full_text FROM contract_versions v WHERE v.version_id=uploaded_contracts.current_version_id), full_text) AS full_text,
                            status, message, chunk_count, analysis, risks, created_at, updated_at
                     FROM uploaded_contracts
                     WHERE user_id = %s
@@ -90,17 +97,19 @@ class PgContractRepository:
     def save_analysis(self, contract_id: str, analysis: dict[str, Any], risks: list[Any]) -> None:
         with get_db() as conn:
             with conn.cursor() as cur:
-                cur.execute(
-                    """
-                    UPDATE uploaded_contracts
-                    SET status = 'analyzed', analysis = %s, risks = %s, updated_at = NOW()
-                    WHERE contract_id = %s
-                    """,
-                    (Json(analysis), Json(risks), contract_id),
-                )
+                cur.execute("SELECT current_version_id FROM uploaded_contracts WHERE contract_id=%s FOR UPDATE", (contract_id,))
+                version_id = cur.fetchone()[0]
+                if analysis.get("version_id") and analysis["version_id"] != version_id:
+                    raise ConflictError("Hợp đồng đã có phiên bản mới. Vui lòng phân tích lại.")
+                report_id = str(uuid4())
+                identify_report(analysis, risks, version_id, report_id)
+                cur.execute("INSERT INTO contract_reports(report_id,contract_id,version_id,analysis,risks) VALUES (%s,%s,%s,%s,%s)", (report_id, contract_id, version_id, Json(analysis), Json(risks)))
+                cur.execute("UPDATE uploaded_contracts SET status='analyzed',analysis=%s,risks=%s,updated_at=NOW() WHERE contract_id=%s", (Json(analysis), Json(risks), contract_id))
 
     @staticmethod
     def _row(row) -> Contract:
+        if row[9]:
+            identify_report(row[9], row[10] or [], row[9].get("version_id") or row[0] + ":original", row[9].get("report_id") or row[0] + ":legacy-report")
         return Contract(
             contract_id=row[0],
             user_id=row[1],

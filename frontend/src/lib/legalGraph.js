@@ -62,3 +62,43 @@ export function describeGroups(groups) {
 export function zoomBy(cy, factor) {
   cy?.zoom({ level: cy.zoom() * factor, renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } });
 }
+
+/** Keep direct relations and their ancestor paths visible when selecting a provision. */
+export function provisionFocus(selected, nodes, edges, hierarchy = true) {
+  const focused = new Set(selected ? [selected] : []);
+  for (const edge of edges) {
+    if (edge.source === selected) focused.add(edge.target);
+    if (edge.target === selected) focused.add(edge.source);
+  }
+  const parents = new Map(nodes.map((node) => [node.id, node.parent]));
+  for (const id of [...focused]) {
+    const visited = new Set([id]);
+    let parent = parents.get(id);
+    while (hierarchy && parents.has(parent) && !visited.has(parent)) {
+      focused.add(parent);
+      visited.add(parent);
+      parent = parents.get(parent);
+    }
+  }
+  return focused;
+}
+
+/** Preserve the graph point under the cursor, including when already panned or zoomed. */
+export function zoomProvisionAt(view, anchor, factor) {
+  const zoom = Math.min(6, Math.max(0.4, view.zoom * factor));
+  const ratio = zoom / view.zoom;
+  return {
+    ...view,
+    zoom,
+    panX: anchor.x - (anchor.x - view.panX) * ratio,
+    panY: anchor.y - (anchor.y - view.panY) * ratio,
+  };
+}
+
+/** Reserve space for both lines plus the status dot and padding. */
+export function provisionCardSize(label, status, isDocument = false) {
+  return {
+    width: Math.max(138, label.length * (isDocument ? 8 : 7.5) + 32, status.length * 6 + 44),
+    height: 54,
+  };
+}

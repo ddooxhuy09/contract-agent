@@ -1,0 +1,9 @@
+{
+  "source_repo": "nguyenlab/ALQAC",
+  "folder": "ALQAC_2024",
+  "observed_folder_commit": "bf42638107514a5733d1935364b7cf529d4e1c68",
+  "access_method": "Authorized signed-in Brave UI; Original JSON toggle; complete accessible JSON text parsed and reserialized. Browser formatter whitespace normalization means these are NOT hashes of original downloaded bytes.",
+  "n_questions": 100,
+  "n_gold": 100,
+  "retrieved_on": "2026-12-06"
+}

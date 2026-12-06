@@ -36,3 +36,11 @@ Quy tắc của `_supervisor_node` theo thứ tự: chưa extract → `extract`;
 ## Giả định chưa xác minh
 - Nhánh "nothing to judge" của `_fan_out` (`Send("aggregate", state)`, dòng ~250) suy từ một dòng; chưa đọc đầy đủ điều kiện.
 - Cơ chế dừng/tiếp tục trong `_review_node` chưa được đọc nên chỉ vẽ là "human gate".
+
+## Đầu vào và đầu ra theo phiên bản
+
+`extract_job_context` giữ cả phần “Bối cảnh”/“Điều kiện áp dụng”, gồm mức lương và điều kiện đối tượng đã nêu. Trong `evaluate_clause`, nguyên văn Điều dẫn truy xuất, bối cảnh chỉ bổ sung phạm vi; không lấy từ khóa của phần bối cảnh thay cho chủ đề Điều đang kiểm. Làm thêm khi mang thai ưu tiên nguồn bảo vệ đặc biệt trước nguồn làm thêm chung.
+
+Khi có yêu cầu phân loại phát hiện (cấu hình, topic anchor hoặc rule hint), `_judge` kiểm tra cả nhãn `loai`, không chỉ `severity`. Thiếu/không nhất quán nhãn dùng lại đúng số lần thử sẵn có; vẫn lỗi thì `JudgeUnparsable` đi vào cơ chế chưa kiểm hiện có. Nhãn thiếu nội dung/góp ý có thể dùng `info`; không được giấu `vi_pham` dưới mức này. Đồ thị và giới hạn retry không đổi.
+
+Luồng node/cạnh không đổi. Phân tích từ một đề xuất đã duyệt chạy trên văn bản và chunk/vector của bản ứng viên, không đọc nhầm bản hiện hành qua repository. Sau graph, use case mới công bố snapshot và chuyển con trỏ hiện hành bằng CAS. Phân tích lại cùng văn bản tạo report snapshot mới; checkpoint review giữ version ID từ lúc tạo draft và từ chối lưu nếu bản hợp đồng đã thay đổi. Bản gốc và báo cáo cũ không bị ghi đè.

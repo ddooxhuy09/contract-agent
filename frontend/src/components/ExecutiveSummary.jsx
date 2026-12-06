@@ -1,98 +1,38 @@
-const TONES = {
-  stamp: { card: "border-stamp/25 bg-stamp-soft/40", icon: "bg-stamp text-white", name: "error" },
-  caution: { card: "border-caution/30 bg-caution-soft/50", icon: "bg-caution text-white", name: "warning" },
-  ok: { card: "border-ok/25 bg-ok-soft/40", icon: "bg-ok text-white", name: "check_circle" },
-};
-
-export default function ExecutiveSummary({
-  criticalCount,
-  warningCount,
-  okClauseCount,
-  uncheckedCount = 0,
-  clauseCount = 0,
-  onFilter,
-}) {
-  let tone = TONES.ok;
-  let verdict = "Không phát hiện vấn đề trọng yếu";
-  let detail = "Trong phạm vi các điều khoản đã rà soát.";
-  if (criticalCount > 0) {
-    tone = TONES.stamp;
-    verdict = `Có ${criticalCount} vấn đề nghiêm trọng`;
-    detail = "Nên xử lý trước khi ký hoặc thực hiện hợp đồng.";
-  } else if (warningCount > 0) {
-    tone = TONES.caution;
-    verdict = "Chưa thấy vi phạm nghiêm trọng";
-    detail = `Còn ${warningCount} điểm cần chú ý trước khi chốt.`;
-  } else if (uncheckedCount > 0) {
-    tone = TONES.caution;
-    verdict = "Chưa thể kết luận";
-    detail = `${uncheckedCount}/${clauseCount} điều khoản chưa kiểm được, hãy bấm "Phân tích lại".`;
-  }
-
-  const stats = [
-    { label: "Nghiêm trọng", value: criticalCount, text: "text-stamp", chip: "bg-stamp-soft text-stamp", icon: "error", filter: "critical" },
-    { label: "Cần chú ý", value: warningCount, text: "text-caution", chip: "bg-caution-soft text-caution", icon: "warning", filter: "warning" },
-    { label: "Chưa phát hiện rủi ro", value: okClauseCount, text: "text-ok", chip: "bg-ok-soft text-ok", icon: "check_circle" },
-    ...(uncheckedCount > 0
-      ? [{ label: "Chưa kiểm", value: uncheckedCount, text: "text-ink-muted", chip: "bg-surface-container text-ink-muted", icon: "help" }]
-      : []),
+export default function ExecutiveSummary({ criticalCount, warningCount, requiredCount = 0, uncheckedCount = 0, clauseCount = 0, onFilter }) {
+  const needsAttention = criticalCount + warningCount + requiredCount + uncheckedCount > 0;
+  const verdict = criticalCount > 0 ? "Có vấn đề cần xử lý trước khi chốt hợp đồng" : needsAttention ? "Cần làm rõ thêm trước khi chốt hợp đồng" : "Chưa phát hiện vấn đề trong phần đã rà soát";
+  const priorities = [
+    { count: criticalCount, unit: "nhóm", label: "Nghiêm trọng", detail: "Ưu tiên đọc và trao đổi cách sửa trước.", filter: "critical", color: "text-stamp", bg: "bg-stamp-soft" },
+    { count: warningCount, unit: "nhóm", label: "Cần chú ý", detail: "Kiểm tra để hiểu và hạn chế rủi ro.", filter: "warning", color: "text-caution", bg: "bg-caution-soft" },
+    { count: requiredCount, label: "Thông tin cần đối chiếu", detail: "Bổ sung phần thiếu hoặc xác minh lại.", href: "#required-content", color: "text-quiet", bg: "bg-quiet-soft" },
   ];
-
-  return (
-    <section className="mb-section-gap animate-fade-in" aria-labelledby="exec-summary-title">
-      <div className={`rounded-xl border shadow-[0_1px_2px_rgba(22,27,38,0.05),0_4px_14px_-6px_rgba(22,27,38,0.10)] ${tone.card}`}>
-        <div className="p-4 sm:p-5">
-          <div className="flex items-start gap-3.5">
-            <span className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${tone.icon}`}>
-              <span className="material-symbols-outlined !text-[1.5rem]" style={{ fontVariationSettings: "'FILL' 1" }}>
-                {tone.name}
-              </span>
+  return <section className="mb-section-gap" aria-labelledby="exec-summary-title">
+    <p className="meta-text text-quiet mb-2">BÁO CÁO RÀ SOÁT HỢP ĐỒNG</p>
+    <h1 id="exec-summary-title" className="text-[1.5rem] sm:text-[1.875rem] font-semibold leading-tight text-ink max-w-3xl">{verdict}</h1>
+    <p className="mt-3 text-ink-muted text-sm leading-relaxed max-w-3xl">Đọc các vấn đề bên dưới để biết điều khoản nào cần chú ý, ảnh hưởng đến bạn ra sao và có thể sửa thế nào. Các mục nghiêm trọng được xếp trước.</p>
+    <div className="mt-5 grid sm:grid-cols-3 gap-3">
+      {priorities.map((item) => {
+        const content = <>
+          <div className="flex items-center gap-3 sm:block">
+            <span className="shrink-0 w-14 sm:w-auto text-2xl font-semibold tabular-nums text-ink sm:my-2">
+              {item.count}<span className="block sm:inline text-xs sm:text-sm font-normal text-ink-muted sm:ml-2">{item.unit || "mục"}</span>
             </span>
-            <div className="min-w-0">
-              <p className="meta-text text-ink-faint uppercase">Kết luận nhanh</p>
-              <h2 id="exec-summary-title" className="text-[1.25rem] sm:text-[1.375rem] font-semibold text-ink leading-snug">
-                {verdict}
-              </h2>
-              <p className="text-[0.9375rem] text-ink-muted mt-0.5">{detail}</p>
-            </div>
+            <span className="min-w-0 flex-1">
+              <span className={`block text-sm sm:text-xs font-semibold ${item.color}`}>{item.label}</span>
+              <span className="block text-sm text-ink-muted leading-relaxed mt-1">{item.detail}</span>
+            </span>
+            {item.count > 0 && <span className={`sm:hidden ${item.color}`} aria-hidden="true">→</span>}
           </div>
-
-          <div className={`mt-4 grid gap-2.5 sm:gap-3 grid-cols-2 ${stats.length > 3 ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}>
-            {stats.map((s) => {
-              const body = (
-                <>
-                  <span className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${s.chip}`}>
-                    <span className="material-symbols-outlined !text-[1.25rem]" style={{ fontVariationSettings: "'FILL' 1" }}>
-                      {s.icon}
-                    </span>
-                  </span>
-                  <span className="min-w-0 text-left">
-                    <span className={`block text-[1.5rem] font-semibold tabular-nums leading-none ${s.text}`}>{s.value}</span>
-                    <span className="block text-[0.8125rem] text-ink-muted mt-1 leading-tight">{s.label}</span>
-                  </span>
-                </>
-              );
-              const base = "flex items-center gap-3 rounded-xl bg-paper-raised border border-rule px-3.5 py-3";
-              return s.filter && s.value > 0 ? (
-                <button
-                  key={s.label}
-                  type="button"
-                  onClick={() => onFilter?.(s.filter)}
-                  title="Xem các mục này"
-                  className={`${base} hover:border-quiet/40 hover:shadow-sm transition`}
-                >
-                  {body}
-                </button>
-              ) : (
-                <div key={s.label} className={base}>
-                  {body}
-                </div>
-              );
-            })}
-          </div>
-
-        </div>
-      </div>
-    </section>
-  );
+          {item.count > 0 && <span className={`sr-only sm:not-sr-only sm:block text-sm font-semibold sm:mt-3 ${item.color}`}>Xem chi tiết →</span>}
+        </>;
+        const className = `rounded-xl border border-rule p-3 sm:p-4 text-left ${item.bg} focus-visible:outline-offset-4`;
+        return item.count > 0 ? item.href ? <a key={item.label} href={item.href} className={className}>{content}</a> : <button type="button" key={item.label} onClick={() => onFilter?.(item.filter)} className={className}>{content}</button> : <div key={item.label} className="rounded-xl border border-rule p-4 bg-paper-raised">{content}</div>;
+      })}
+    </div>
+    <div className="mt-4 border-l-2 border-rule-strong pl-3 text-sm text-ink-muted leading-relaxed">
+      <p>Đã nhận diện {clauseCount} điều khoản. Cảnh báo được gom theo điều khoản; mỗi nhóm có thể gồm nhiều vấn đề. Các thông tin còn thiếu được gom riêng trong mục “Thông tin cần đối chiếu”.</p>
+      {uncheckedCount > 0 && <p className="mt-1 text-caution font-medium">Còn {uncheckedCount} điều khoản chưa kiểm được. Chọn “Phân tích lại” để kiểm tra tiếp.</p>}
+      <p className="mt-1">Kết quả hỗ trợ rà soát, chưa xác nhận hợp đồng an toàn để ký.</p>
+    </div>
+  </section>;
 }

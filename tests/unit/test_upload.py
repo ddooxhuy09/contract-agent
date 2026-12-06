@@ -24,7 +24,7 @@ def _parts():
 
 
 def test_unreadable_file_is_rejected_and_nothing_is_stored():
-    """A file whose text cannot be extracted (e.g. scanned PDF) must not become a contract."""
+    """A file whose text cannot be extracted (e.g. corrupt file) must not become a contract."""
     contracts, chunks, storage, uc = _parts()
     storage.resolve_path.return_value = "/tmp/missing.docx"
 
@@ -36,7 +36,7 @@ def test_unreadable_file_is_rejected_and_nothing_is_stored():
     storage.delete.assert_called_once_with("test_key")
 
 
-def test_pdf_without_text_layer_is_rejected(monkeypatch):
+def test_pdf_with_failed_ocr_is_rejected(monkeypatch):
     contracts, _, storage, uc = _parts()
 
     def no_text(path, ext):

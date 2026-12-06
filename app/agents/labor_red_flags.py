@@ -228,7 +228,7 @@ _FLAGS: tuple[RedFlag, ...] = (
         severity="critical",
         topics=("Kỷ luật lao động", "Khấu trừ lương"),
         pattern=_rx(
-            r"kỷ\s*luật\s*phạt\s*tiền|phạt\s*tiền[^\n.]{0,60}khấu\s*trừ|"
+            r"kỷ\s*luật\s*phạt\s*tiền|phạt\s*tiền[^\n.]{0,60}khấu\s*trừ|phạt\s*tiền\s*(?:được\s*(?:coi|xem)\s*là|là)\s*hình\s*thức\s*kỷ\s*luật|phạt\s*tiền\s*thay\s*cho\s*khiển\s*trách|"
             r"khấu\s*trừ\s*trực\s*tiếp\s*vào\s*tiền\s*lương|"
             r"hình\s*thức\s*kỷ\s*luật\s*phạt\s*tiền"
         ),
@@ -342,16 +342,26 @@ def _negation_check() -> bool:
 
 
 def _hits(flag: RedFlag, text: str) -> bool:
-    """Scan hit: plain pattern search (default), or negation-aware ``_violates`` when RED_FLAG_NEGATION_CHECK is on."""
+    """Wage fines always check sentence negation; other flags retain the configured scan mode."""
+    # Edited clauses commonly prohibit wage fines explicitly. Never report that prohibition
+    # as a new wage-fine violation, even with the legacy keyword-only scan configured.
+    if flag.key == "fine_deduct_wage":
+        return any(_violates(flag, segment) for segment, _ in split_segments(text))
     return _violates(flag, text) if _negation_check() else bool(flag.pattern.search(text))
 
 
 def _violates(flag: RedFlag, segment: str) -> bool:
-    """``flag`` fires on ``segment`` unless the match is negated («không dùng phạt tiền…»)."""
+    """Reject negated matches; a wage-fine prohibition can precede or follow the term."""
     for m in flag.pattern.finditer(segment):
-        before = segment[max(0, m.start() - 30) : m.start()]
+        before = segment[max(0, m.start() - 30):m.start()]
         if _negation_check():
-            before = re.split(r"[.\n]", before)[-1]  # same sentence only
+            before = re.split(r"[.\n]", before)[-1]
+        if flag.key == "fine_deduct_wage":
+            before = re.split(r";|\bnhưng\b|\btuy\s*nhiên\b", before, flags=re.I)[-1]
+            after = segment[m.end():]
+            prohibited_after = re.search(r"^[^.;\n]{0,80}(?:(?:bị|là|đều|thuộc)\s*(?:nghiêm\s*)?cấm|không\s*được\s*(?:coi|xem|áp\s*dụng))", after, re.I)
+            if prohibited_after and not re.search(r"\b(?:nhưng|vẫn)\b", after, re.I):
+                continue
         if not re.search(r"\b(?:không|cấm|nghiêm\s*cấm)\b", before, re.I):
             return True
     return False

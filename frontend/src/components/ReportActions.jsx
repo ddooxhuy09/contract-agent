@@ -4,7 +4,8 @@ import { downloadReport } from "../api";
 // [kind, title, hint] of the two documents behind the "Báo cáo" button.
 const EXPORTS = [
   ["report", "Báo cáo rà soát hợp đồng", "Kết quả chính, vấn đề cần xử lý, bản sửa và căn cứ pháp luật"],
-  ["revised", "Hợp đồng mới đã sửa", "Toàn văn hợp đồng với các điều khoản đã được sửa theo đề xuất"],
+  ["working", "Hợp đồng đã chốt", "Đúng văn bản của phiên bản đang xem, chỉ gồm thay đổi đã được duyệt"],
+  ["revised", "Bản đề xuất chưa duyệt", "Bản xem thử ghép mọi gợi ý của báo cáo; chưa phải hợp đồng đã chốt"],
 ];
 const FORMATS = [
   ["docx", "DOCX", "Tải file Word"],
@@ -12,7 +13,7 @@ const FORMATS = [
 ];
 
 /** Header actions of a result: download the report or the fixed contract, re-run the analysis. */
-export default function ReportActions({ contractId, filename, onReanalyze, disabled }) {
+export default function ReportActions({ contractId, filename, onReanalyze, disabled, reportId }) {
   const [downloading, setDownloading] = useState(null);
   const [error, setError] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -22,7 +23,7 @@ export default function ReportActions({ contractId, filename, onReanalyze, disab
     setMenuOpen(false);
     setDownloading(`${kind}:${format}`);
     try {
-      await downloadReport(contractId, format, kind, filename);
+      await downloadReport(contractId, format, kind, filename, reportId);
     } catch (err) {
       setError(err.message || "Không tải được báo cáo.");
     } finally {
@@ -31,7 +32,7 @@ export default function ReportActions({ contractId, filename, onReanalyze, disab
   };
 
   const reanalyze = () => {
-    if (window.confirm("Phân tích lại sẽ gọi AI lần nữa (khoảng 30–90 giây) và thay thế kết quả hiện tại. Tiếp tục?")) {
+    if (window.confirm("Phân tích lại sẽ gọi AI lần nữa (khoảng 30–90 giây) và tạo phiên bản báo cáo mới cho hợp đồng hiện hành. Tiếp tục?")) {
       onReanalyze();
     }
   };

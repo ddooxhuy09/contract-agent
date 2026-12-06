@@ -1,0 +1,13 @@
+{
+  "status": "frozen_synthetic_ai_reviewed_not_expert_gold",
+  "as_of_date": "2026-01-15",
+  "n": 48,
+  "pairs": 24,
+  "expert_validated": false,
+  "files": {
+    "inputs.jsonl": "f7479620fbc4ac272ab7ce82f2525765f9512bd1aaf803fd56cb0f44e0c01618",
+    "gold.jsonl": "f6e1ae7cff573b4c65bb97704d329f474b2cadebfebccc46e9e4158d2646af09",
+    "PREVIEW.md": "7baf51cc46645f20df1f81416bb84ce9cecf4e6c587c961d86a5912ad6582a46",
+    "SOURCE_REVIEW.md": "1571c620ef1b6f6337c66a11c5878f3ccb6d626ee4be96dd93ca3db8649f6bae"
+  }
+}

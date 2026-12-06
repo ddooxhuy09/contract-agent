@@ -3,6 +3,7 @@
 import re
 import unicodedata
 from datetime import UTC, datetime
+from dataclasses import replace
 from uuid import UUID
 
 from app.domain.errors import NotFoundError
@@ -20,10 +21,13 @@ DISCLAIMER = (
 )
 
 
-def _analysed(contracts: ContractRepository, contract_id: str, user_id: UUID):
+def _analysed(contracts: ContractRepository, contract_id: str, user_id: UUID, versions=None, report_id=None):
     contract = contracts.get_owned(contract_id, user_id)
     if contract is None:
         raise NotFoundError(f"No documents found for contract: {contract_id}")
+    if report_id:
+        snapshot = versions.report(contract_id, report_id)
+        contract = replace(contract, full_text=snapshot["full_text"], analysis=snapshot["analysis"], risks=snapshot["risks"])
     if not contract.analysis:
         raise NotFoundError("Hợp đồng này chưa được phân tích.")
     return contract
@@ -48,11 +52,12 @@ def revise_contract_text(full_text: str, risks: list[dict]) -> tuple[str, list[d
 class BuildRevisedContract:
     """The contract text with every suggested rewrite applied, ready to export."""
 
-    def __init__(self, contracts: ContractRepository):
+    def __init__(self, contracts: ContractRepository, versions=None):
         self._contracts = contracts
+        self._versions = versions
 
-    def execute(self, contract_id: str, user_id: UUID) -> dict:
-        contract = _analysed(self._contracts, contract_id, user_id)
+    def execute(self, contract_id: str, user_id: UUID, report_id: str | None = None) -> dict:
+        contract = _analysed(self._contracts, contract_id, user_id, self._versions, report_id)
         risks = [r for r in contract.risks or [] if r.get("revised_clause")]
         if not contract.full_text or not risks:
             raise NotFoundError("Hợp đồng này không có điều khoản nào được đề xuất sửa.")
@@ -64,12 +69,22 @@ class BuildRevisedContract:
         return {"filename": contract.filename, "text": text}
 
 
-class BuildContractReport:
-    def __init__(self, contracts: ContractRepository):
-        self._contracts = contracts
+class BuildWorkingContract:
+    def __init__(self, contracts: ContractRepository, versions=None):
+        self._contracts, self._versions = contracts, versions
 
-    def execute(self, contract_id: str, user_id: UUID) -> dict:
-        contract = _analysed(self._contracts, contract_id, user_id)
+    def execute(self, contract_id: str, user_id: UUID, report_id: str | None = None):
+        contract = _analysed(self._contracts,contract_id,user_id,self._versions,report_id)
+        return dict(filename=contract.filename,text=contract.full_text or '')
+
+
+class BuildContractReport:
+    def __init__(self, contracts: ContractRepository, versions=None):
+        self._contracts = contracts
+        self._versions = versions
+
+    def execute(self, contract_id: str, user_id: UUID, report_id: str | None = None) -> dict:
+        contract = _analysed(self._contracts, contract_id, user_id, self._versions, report_id)
         analysis = dict(contract.analysis)
         usage = analysis.pop("usage", None)  # reported on its own, not as a contract field
         risks = list(contract.risks or [])

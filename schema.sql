@@ -948,3 +948,80 @@ BEGIN
         RAISE NOTICE '% in-force window: %', t, _updated;
     END LOOP;
 END; $$ LANGUAGE plpgsql;
+
+-- Contract collaboration: immutable text/report snapshots, independent of LangGraph checkpoints.
+ALTER TABLE uploaded_contracts ADD COLUMN IF NOT EXISTS current_version_id TEXT;
+CREATE TABLE IF NOT EXISTS contract_versions (
+    version_id TEXT PRIMARY KEY,
+    contract_id TEXT NOT NULL REFERENCES uploaded_contracts(contract_id) ON DELETE CASCADE,
+    parent_id TEXT REFERENCES contract_versions(version_id),
+    full_text TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    conversation_id TEXT,
+    changes JSONB NOT NULL DEFAULT '[]',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_cv_contract ON contract_versions(contract_id, created_at);
+CREATE TABLE IF NOT EXISTS contract_reports (
+    report_id TEXT PRIMARY KEY,
+    contract_id TEXT NOT NULL REFERENCES uploaded_contracts(contract_id) ON DELETE CASCADE,
+    version_id TEXT NOT NULL REFERENCES contract_versions(version_id),
+    analysis JSONB NOT NULL,
+    risks JSONB NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_cr_contract ON contract_reports(contract_id, created_at);
+CREATE TABLE IF NOT EXISTS contract_version_chunks (
+    version_id TEXT NOT NULL REFERENCES contract_versions(version_id) ON DELETE CASCADE,
+    contract_id TEXT NOT NULL REFERENCES uploaded_contracts(contract_id) ON DELETE CASCADE,
+    chunk_index INTEGER NOT NULL,
+    clause_number TEXT NOT NULL,
+    content TEXT NOT NULL,
+    embedding vector(1024),
+    PRIMARY KEY(version_id, chunk_index)
+);
+CREATE OR REPLACE VIEW contract_revision_chunks AS
+    SELECT contract_id || ':original' AS version_id, contract_id, chunk_index, clause_number, content, embedding FROM contract_chunks
+    UNION ALL
+    SELECT version_id, contract_id, chunk_index, clause_number, content, embedding FROM contract_version_chunks;
+CREATE TABLE IF NOT EXISTS contract_conversations (
+    conversation_id TEXT PRIMARY KEY,
+    contract_id TEXT NOT NULL REFERENCES uploaded_contracts(contract_id) ON DELETE CASCADE,
+    thread_id TEXT NOT NULL UNIQUE,
+    title TEXT NOT NULL DEFAULT 'Cuộc trò chuyện mới',
+    perspective TEXT NOT NULL DEFAULT 'neutral' CHECK(perspective IN ('neutral','party_a','party_b')),
+    version_id TEXT NOT NULL REFERENCES contract_versions(version_id),
+    busy BOOLEAN NOT NULL DEFAULT FALSE,
+    busy_token TEXT,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_conversation_contract ON contract_conversations(contract_id, updated_at DESC);
+CREATE TABLE IF NOT EXISTS contract_proposals (
+    proposal_id TEXT PRIMARY KEY,
+    contract_id TEXT NOT NULL REFERENCES uploaded_contracts(contract_id) ON DELETE CASCADE,
+    conversation_id TEXT NOT NULL REFERENCES contract_conversations(conversation_id),
+    version_id TEXT NOT NULL REFERENCES contract_versions(version_id),
+    payload JSONB NOT NULL,
+    applied_version_id TEXT REFERENCES contract_versions(version_id),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS contract_applications (
+    operation_id TEXT PRIMARY KEY,
+    contract_id TEXT NOT NULL REFERENCES uploaded_contracts(contract_id) ON DELETE CASCADE,
+    fingerprint TEXT NOT NULL,
+    attempt_id TEXT NOT NULL,
+    status TEXT NOT NULL CHECK(status IN ('running','failed','complete')),
+    result JSONB,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+INSERT INTO contract_versions(version_id, contract_id, full_text, reason, created_at)
+SELECT contract_id || ':original', contract_id, COALESCE(full_text,''), 'Bản tải lên', created_at
+FROM uploaded_contracts ON CONFLICT DO NOTHING;
+INSERT INTO contract_reports(report_id,contract_id,version_id,analysis,risks,created_at)
+SELECT contract_id || ':legacy-report', contract_id, contract_id || ':original', analysis, COALESCE(risks,'[]'), updated_at
+FROM uploaded_contracts WHERE analysis IS NOT NULL AND current_version_id IS NULL ON CONFLICT DO NOTHING;
+UPDATE uploaded_contracts SET current_version_id=contract_id || ':original' WHERE current_version_id IS NULL;
+INSERT INTO contract_conversations(conversation_id,contract_id,thread_id,title,version_id)
+SELECT contract_id || ':default', contract_id, contract_id, 'Hội thoại trước đây', current_version_id
+FROM uploaded_contracts ON CONFLICT DO NOTHING;

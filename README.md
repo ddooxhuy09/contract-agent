@@ -16,7 +16,7 @@ Cảnh báo hiệu lực hiển thị một dòng trong báo cáo: tên nguồn 
 
 Kiểm tra nội dung bắt buộc chạy trực tiếp trên toàn văn gốc trước khi gửi LLM. Các trường định danh được kiểm tra giá trị, không chỉ nhãn: có giá trị gốc / chỉ còn token che cần xác minh / thực sự không có giá trị. Checklist lưu nguồn kiểm tra và tên trường được che, không lưu thêm giá trị PII. Mỗi lời gọi LLM nhận danh sách token thực sự do vault tạo; token có sẵn không được nhận là bằng chứng có dữ liệu gốc hoặc bị thay nhầm bằng dữ liệu người khác.
 
-Kiểm tra bản sửa ngay trong chat: `Tôi muốn sửa Điều 4 thành: "…nội dung mới…". Có đúng luật không?`. Chat tìm luật theo bản đề xuất, dùng hợp đồng gốc làm bối cảnh, tách đánh giá/trích bản mới/căn cứ và link/gợi ý câu chữ. Có thể hỏi tiếp về bản vừa gửi; bản đề xuất mới thay bản trước. Khi hỏi “bản mới”, “bản đó” hoặc câu chữ vừa gợi ý, chat lấy riêng bản trích trong mục “Gợi ý câu chữ” của lượt trả lời ngay trước để đánh giá lại theo luật truy hồi; không yêu cầu gửi lại. Nội dung mới người dùng cung cấp luôn được ưu tiên; Nếu có nhiều bản gợi ý, chỉ chọn khi có đúng một bản ghi rõ Điều đang hỏi; trường hợp còn mơ hồ hoặc đổi sang Điều khác thì hỏi làm rõ. Chưa có câu chữ thì hỏi làm rõ; thiếu luật thì nêu giới hạn căn cứ. Khi đề xuất giữ nội dung cũ, chat truy hồi thêm căn cứ theo điều khoản gốc đang thay thế; không khuyên giữ nội dung bị cấm chỉ vì bố cục hay “cân bằng hợp đồng”. Chỉ lưu hội thoại, không ghi đè hợp đồng/báo cáo. Test: `tests/unit/test_qa_revision.py`.
+Kiểm tra bản sửa ngay trong chat: `Tôi muốn sửa Điều 4 thành: "…nội dung mới…". Có đúng luật không?`. Chat tìm luật theo bản đề xuất, dùng hợp đồng gốc làm bối cảnh, tách đánh giá/trích bản mới/căn cứ và link/gợi ý câu chữ. Có thể hỏi tiếp về bản vừa gửi; bản đề xuất mới thay bản trước. Khi hỏi “bản mới”, “bản đó” hoặc câu chữ vừa gợi ý, chat lấy riêng bản trích trong mục “Gợi ý câu chữ” của lượt trả lời ngay trước để đánh giá lại theo luật truy hồi; không yêu cầu gửi lại. Nội dung mới người dùng cung cấp luôn được ưu tiên; Nếu có nhiều bản gợi ý, chỉ chọn khi có đúng một bản ghi rõ Điều đang hỏi; trường hợp còn mơ hồ hoặc đổi sang Điều khác thì hỏi làm rõ. Chưa có câu chữ thì hỏi làm rõ; thiếu luật thì nêu giới hạn căn cứ. Khi đề xuất giữ nội dung cũ, chat truy hồi thêm căn cứ theo điều khoản gốc đang thay thế; không khuyên giữ nội dung bị cấm chỉ vì bố cục hay “cân bằng hợp đồng”. Câu trả lời tự nó chỉ lưu hội thoại. Muốn sửa hợp đồng, chọn đề xuất, chỉnh câu chữ nếu cần, kiểm tra lại rồi xác nhận tạo phiên bản; không ghi đè bản gốc. Test: `tests/unit/test_qa_revision.py`.
 
 Chat tự highlight tham chiếu Điều/khoản trong nội dung và tách danh sách điều khoản cũ thành từng khối. Nguồn pháp luật dùng chung thẻ `CiteBlock` với phần phân tích, hiển thị số nguồn dạng `[n]` trong câu trả lời, danh sách nguồn riêng cuối bài; bấm tên điều luật mở đúng vị trí, mở “Trích đoạn” để xem nội dung. Nguồn được LLM viện dẫn có thêm trích đoạn từ dữ liệu truy hồi và link đối chiếu đã xác thực; không tự bổ sung nguồn cho lịch sử cũ nếu lịch sử không lưu dẫn chứng.
 
@@ -25,7 +25,7 @@ Chat tự highlight tham chiếu Điều/khoản trong nội dung và tách danh
 - Đã chạy full 369 câu QA và 117 hợp đồng (18/11/2026): test QA correctness 76,4%, đúng đủ 68,8%; F1 tại 93 Điều test có nhãn sau toàn workflow là 71,2%, với báo nhầm cao. Xem [báo cáo full và nguyên nhân lỗi](docs/bo_test_hoi_dong/KET_QUA_FULL_QA_WORKFLOW.md). Kết quả tự động trên dữ liệu tổng hợp, không phải xác nhận pháp lý. [Báo cáo v1](docs/bo_test_hoi_dong/KET_QUA_BO_TEST_V1.md) là mốc lịch sử theo cách chấm cũ; F1 0,86 ở đó đo trên Điều đã chỉ sẵn. Chưa có gold đầy đủ mọi rủi ro để công bố F1 toàn hợp đồng.
 - Điều khoản mà mô hình không đánh giá được (lỗi, hết quota, JSON hỏng) được báo là "chưa kiểm" trong `analysis.coverage`, không phải "ổn".
 - Một nhà cung cấp LLM mỗi lần chạy, chọn bằng `LLM_PROVIDER`: mặc định `groq` (model `openai/gpt-oss-120b`, cấu hình đã dùng để đánh giá), tuỳ chọn `gemini`. Tham số `provider` của API chỉ có một giá trị.
-- Không hỗ trợ `.doc` (chuyển sang `.docx`) và PDF dạng ảnh quét không có lớp chữ (tải ảnh `.png/.jpg` để dùng OCR). Giới hạn tải lên 10 MB.
+- Không hỗ trợ `.doc` (chuyển sang `.docx`). Giới hạn tải lên 10 MB.
 - Bước duyệt thủ công (`review_mode`, `POST /analyze/resume`) chỉ có ở API, giao diện chưa dùng. API không nhận ngày hiệu lực (`as_of`); ngày áp dụng luật lấy từ ngày ký trong hợp đồng.
 - Hiệu lực luật: văn bản có trạng thái "hết hiệu lực một phần" mặc định bị loại khỏi truy xuất; chỉ Bộ luật Lao động 2019, Nghị định 145/2020 và Luật An toàn vệ sinh lao động 2015 đã được bật lại (xem [`docs/kiem_tra_hieu_luc.md`](docs/kiem_tra_hieu_luc.md)).
 - Mật khẩu và cổng mặc định trong `docker-compose.yml` (`contractlens`, 5433/7688/8010) chỉ dành cho môi trường phát triển; không đưa lên production. Giới hạn đăng nhập sai chỉ có tác dụng trong một tiến trình.
@@ -34,7 +34,9 @@ Chat tự highlight tham chiếu Điều/khoản trong nội dung và tách danh
 
 WIP local có màn hình **Đồ thị pháp luật** sau đăng nhập: tìm văn bản, xem quan hệ và toàn văn; thẻ trích dẫn trong báo cáo mở văn bản tương ứng trên đồ thị. Bốn API chỉ đọc dưới `/api/v1/legal-graph` đi qua `BrowseLegalGraph` và port `LegalGraphRepository`, nối tại `AppContainer`; không đổi schema DB. Xem [luồng API](docs/diagrams/api-request-lifecycle.md).
 
-OCR ảnh chạy local bằng Tesseract với bộ tiếng Việt (`vie`), không gửi ảnh tới LLM. Sau khi cập nhật từ bản OCR Gemini, cần rebuild API bằng `docker compose up -d --build --no-deps api` để cài `pytesseract`, `tesseract-ocr` và `tesseract-ocr-vie`. Chạy Python trực tiếp trên máy cần cài Tesseract cùng dữ liệu `vie` và đưa executable vào PATH.
+PDF scan: mỗi trang không có lớp chữ được render ở 300 DPI và OCR; PDF trộn trang chữ/scan giữ nguyên thứ tự. Trang không đọc được sẽ từ chối cả tệp để tránh phân tích thiếu nội dung.
+
+OCR ảnh và PDF scan chạy local bằng Tesseract với bộ tiếng Việt (`vie`), không gửi ảnh tới LLM. Sau khi cập nhật từ bản OCR Gemini, cần rebuild API bằng `docker compose up -d --build --no-deps api` để cài `pytesseract`, `tesseract-ocr` và `tesseract-ocr-vie`. Chạy Python trực tiếp trên máy cần cài Tesseract cùng dữ liệu `vie` và đưa executable vào PATH.
 
 OCR xoay theo EXIF, ghép nền trắng cho ảnh trong suốt và giữ thứ tự dòng. Khi lượt đọc đầu có từ độ tin cậy thấp, hệ thống thử thêm ảnh nhị phân và chỉ chọn nếu điểm OCR cao hơn, số từ và độ dài còn ít nhất 90% lượt đầu; không sửa đoán số tiền, tỷ lệ hay tên bên. Điểm OCR chỉ dùng chọn lượt đọc, không phải tỷ lệ chính xác. Ảnh quá nhỏ vẫn có thể sai chữ/số: nên tải PDF có lớp chữ, DOCX hoặc ảnh rõ hơn. Ngày bị cắt dở không được dùng để chọn hiệu lực luật; ngày do LLM bổ sung phải xuất hiện trong nguồn. Sau khi cập nhật code cần restart API và tải lại ảnh để OCR lại; báo cáo đã lưu không tự thay đổi.
 
@@ -140,6 +142,12 @@ Test unit không cần Postgres/Gemini (hiện 227 passed, 1 skipped khi có th�
 
 ## Đánh giá
 
+Lượt sửa hồi quy phân tích ngày 06/12/2026: [so sánh ba lượt và biểu đồ](outputs/defense_eval_20261206_v4/comparison.html). So với v2, ALQAC **74 → 75/100**, QA hợp đồng **37 → 39/48**, phân tích **39 → 44/48**. Cả bốn ca C010, C021, C041, C048 đã đúng lại; một hồi quy mới C026 và mọi lỗi còn lại được giữ công khai. Đề, nhãn, corpus và cách chấm giữ nguyên từ v2; kết quả lấy snapshot kiểm soát bốn tệp, không gồm WIP QA khác.
+
+Lượt cải thiện ALQAC ngày 06/12/2026: [phân tích 54 câu lỗi và so sánh trước–sau](outputs/defense_eval_20261206_v2/comparison.html), giữ nguyên đề/nhãn, có ghi riêng phần sửa trích nhãn và nguồn corpus bổ sung. Theo cùng cách chấm: ALQAC **52 → 74/100**, QA hợp đồng **36 → 37/48**, phân tích **41 → 39/48**; các ca hồi quy được giữ trong báo cáo. Đây là phát triển trên test đã xem, không phải một test giữ kín mới.
+
+Đợt chạy ngày 06/12/2026: **ALQAC 2024 private test 100 câu** và **48 điều khoản hợp đồng lao động Đúng/Sai** (24 cặp, chạy QA và phân tích). [Báo cáo tổng quan](outputs/defense_eval_20261206/index.html) có đầu ra từng câu, CSV, biểu đồ và rà soát hiệu lực riêng tại 15/01/2026. Gold ALQAC giữ nguyên; nhãn hợp đồng và hiệu lực được AI kiểm nguồn, chưa có chuyên gia xác nhận. [Cách chạy và giới hạn](evaluation/contract_binary_48/README.md).
+
 Bộ ứng viên đang chuẩn bị để duyệt trước khi chạy hệ thống: [`54 tình huống / 108 câu`](evaluation/defense_candidate_20261203/PREVIEW.md). Đây là bản nháp cho đánh giá Điều và QA căn cứ, chưa được người duyệt nhãn, chưa đóng băng và chưa đo ContractLens; xem [phạm vi và tiêu chí kiểm định](evaluation/defense_candidate_20261203/README.md).
 
 Kết quả mới nhất: [`CAI_THIEN_V4_KET_QUA.md`](docs/bo_test_hoi_dong/CAI_THIEN_V4_KET_QUA.md). V4 thêm một lượt model kiểm chứng căn cứ, bổ sung bối cảnh hợp đồng và giảm nguồn lệch phạm vi; so với v3 trên 40 ca regression và 16 ca validation chưa dùng sửa v4. Đây là đánh giá QA câu hỏi chỉ rõ Điều, không thay điểm toàn test v1 hoặc workflow phân tích.
@@ -148,7 +156,7 @@ Vòng cải tiến có nghiên cứu v3: [`NGHIEN_CUU_V3_KET_QUA.md`](docs/bo_te
 
 Thí nghiệm cải thiện QA sau v1 ở [`evaluation/contract_eval_v2/`](evaluation/contract_eval_v2/README.md): 80 câu dev từ 16 ca gốc, có đổi cách hỏi và số Điều; so sánh tìm luật chỉ từ câu hỏi với tìm luật có nội dung Điều hợp đồng. Đây là phép đo phát triển có đối chứng, không phải test giữ kín mới. Kết quả và giới hạn: [`CAI_THIEN_V2_KET_QUA_VA_BANG_CHUNG.md`](docs/bo_test_hoi_dong/CAI_THIEN_V2_KET_QUA_VA_BANG_CHUNG.md).
 
-Kết quả đánh giá thực nghiệm nằm ở [`docs/CHUONG_DANH_GIA_THUC_NGHIEM.md`](docs/CHUONG_DANH_GIA_THUC_NGHIEM.md) (chương 5), tóm tắt hai bộ test để trình bày ở [`docs/bo_test_hoi_dong/`](docs/bo_test_hoi_dong/), số liệu thô và báo cáo ở [`evaluation_results/`](evaluation_results/). Cấu hình được đánh giá: truy xuất **vector-only**, judge **Groq `openai/gpt-oss-120b`** (nhiệt độ 0), `RED_FLAG_NEGATION_CHECK` **tắt** (mặc định). Các bộ ca đã đóng băng (tag `injection-frozen`, `injection-v2-frozen`, `legalqa-split-frozen`) không được sửa. Checklist buổi demo: [`docs/DEMO_CHECKLIST.md`](docs/DEMO_CHECKLIST.md).
+Kết quả đánh giá thực nghiệm nằm ở [`docs/CHUONG_DANH_GIA_THUC_NGHIEM.md`](docs/CHUONG_DANH_GIA_THUC_NGHIEM.md) (chương 5), tóm tắt hai bộ test để trình bày ở [`docs/bo_test_hoi_dong/`](docs/bo_test_hoi_dong/), số liệu thô và báo cáo ở [`evaluation_results/`](evaluation_results/). Cấu hình được đánh giá: truy xuất **vector-only**, judge **Groq `openai/gpt-oss-120b`** (nhiệt độ 0), `RED_FLAG_NEGATION_CHECK` **tắt** (mặc định). Riêng kiểm tra phạt tiền/khấu trừ lương nay luôn xét phủ định theo từng câu để không báo ngược câu cấm trong bản sửa; số liệu đánh giá cũ không đại diện chính xác cho thay đổi này. Các bộ ca đã đóng băng (tag `injection-frozen`, `injection-v2-frozen`, `legalqa-split-frozen`) không được sửa. Checklist buổi demo: [`docs/DEMO_CHECKLIST.md`](docs/DEMO_CHECKLIST.md).
 
 ## Tài liệu
 
@@ -345,12 +353,36 @@ python -m pytest tests/unit/test_legal_corpus_parser.py tests/unit/test_clause_a
 | `schema.sql` | Schema Postgres mà docker-compose và app nạp trực tiếp |
 | `schemas/empty/` | Bản sao schema rỗng để bàn giao |
 
+## Thảo luận, sửa hợp đồng và phiên bản
+
+Trong báo cáo, chọn **Thảo luận / sửa mục này** để chuyển đúng mục và phiên bản sang chat. Có thể tiếp tục cuộc trò chuyện hiện tại hoặc tạo mới với góc nhìn trung lập, bảo vệ bên A hoặc bên B. Góc nhìn gắn với cuộc trò chuyện; bộ chọn bên dùng cho cuộc trò chuyện mới. Graph trong câu trả lời chỉ dùng nguồn đã xác minh; nguồn ghép toàn Điều được dựng ở cấp Điều, tối đa 12 nguồn. Các quan hệ mở rộng phục vụ tra cứu, không phải nguồn đã được AI trích.
+
+QA giữ nguyên các nguồn luật đã chọn, gồm điều kiện và ngoại lệ; không cắt giữa Điều để giới hạn ký tự. Mã nguồn ghép/khác cách viết được đối chiếu từng Điều; trích dẫn không khớp phải sửa lại trước khi lưu. Khi yêu cầu bản soạn chỉ dẫn chiếu luật, câu chữ tránh liệt kê lại thủ tục, không chứa mã nguồn chat và không lặp toàn văn trong phần giải thích. Kiểm tra này dùng lại giới hạn thử hiện có, không bảo đảm mọi nhận định pháp lý đều đúng.
+
+Chọn các đề xuất, sửa toàn văn Điều nếu cần, bấm **Xem và kiểm tra**, đọc kết quả/rủi ro còn lại rồi **Xác nhận áp dụng và tạo phiên bản**. Hỗ trợ thay một Điều hoặc bổ sung Điều có số chưa dùng sau một Điều xác định. Không tự xóa, đánh lại số hay sửa tham chiếu chéo. Nếu số Điều trùng hoặc vị trí không rõ, thao tác bị từ chối. Kiểm tra pháp lý chưa đủ dữ kiện/căn cứ thì phải thảo luận tiếp.
+
+Mỗi lần áp dụng chạy lại toàn hợp đồng và tạo báo cáo mới. Khi lỗi, bản hiện hành giữ nguyên; bấm thử lại dùng cùng mã thao tác. Hai bản sửa đồng thời được kiểm tra phiên bản khi công bố; không tự ghép thay đổi. Khi tiến trình chết, khóa cuộc trò chuyện/thao tác hết hạn sau 30 phút; mã lần thử ngăn tiến trình cũ công bố hoặc nhả khóa của lần thử mới. Không giữ transaction khi gọi LLM. Bản ứng viên thất bại được giữ nội bộ và không xuất hiện trong danh sách báo cáo.
+
+Bộ chọn **Phiên bản báo cáo** cho xem, so sánh văn bản/rủi ro và mở cuộc thảo luận nguồn. Xem bản cũ không đổi bản hiện hành. Lịch sử chat ghi phiên bản từng câu trả lời và mốc áp dụng. Chat cũ giữ nguyên thread theo `contract_id`; chat mới có thread riêng. Khi đổi phiên bản, prompt và bộ nhớ không coi kết luận bản cũ là dữ kiện bản mới.
+
+Xuất **Hợp đồng đã chốt** (`kind=working`) lấy đúng văn bản đang xem. **Bản đề xuất chưa duyệt** (`kind=revised`) vẫn giữ chức năng xem thử ghép mọi gợi ý cũ. Cả hai hỗ trợ DOCX/HTML in PDF; bố cục file gốc không được bảo toàn hoàn toàn.
+
+Schema bổ sung được nạp khi khởi động API từ `schema.sql` (mirror tại `schemas/empty/contractlens_postgres.sql`): `contract_versions`, `contract_reports`, `contract_version_chunks`, `contract_conversations`, `contract_proposals`, `contract_applications` và view `contract_revision_chunks`. Migration chạy lại được; tạo bản đầu từ văn bản/báo cáo đang lưu và giữ checkpoint cũ. Không phục hồi được báo cáo đã bị ghi đè trước nâng cấp. Chạy migration/khởi động thành công trước khi dùng UI mới; không chỉ reload frontend.
+
+Test thêm: `python -m pytest tests/unit/test_contract_collaboration.py -q`; test repository/migration thật: `python -m pytest tests/integration/test_contract_collaboration.py -q` với `DATABASE_URL` đúng DB local và quyền tạo schema tạm. Test integration này tạo schema riêng rồi xóa schema đó, không sửa hợp đồng hiện có.
+
 ## API chính
 
 - `POST /api/v1/auth/register` · `auth/login`
 - `POST /api/v1/upload` · `analyze` · `analyze/resume`
 - `POST /api/v1/chat` · `chat/stream` (SSE) · `chat/{contract_id}/rewind`
 - `GET /api/v1/contracts` · `models` · `chat/{contract_id}/history` · `chat/{contract_id}/states`
+- `GET /api/v1/contracts/{id}/versions` · `contracts/{id}/reports/{report_id}`
+- `GET|POST /api/v1/contracts/{id}/conversations` (POST: `perspective=neutral|party_a|party_b`)
+- `POST /api/v1/contracts/{id}/proposals/review` (`conversation_id`, `edits[{proposal_id,revised_text}]`, `provider`)
+- `POST /api/v1/contracts/{id}/proposals/apply` (`conversation_id`, `version_id`, `proposal_ids`, `operation_id`, `provider`)
+
+Chat JSON/SSE thêm tùy chọn `conversation_id`, `version_id`, `report_context={report_id,item_id}`. History/states/rewind nhận query `conversation_id`. Đầu ra chat/history bổ sung `legal_sources`, `proposals`, `message_id`, `version_id`, `report_context`; history có `transitions`. Các sự kiện SSE `step`/`done`/`error` và các trường cũ được giữ. Export `/contracts/{id}/report` nhận `report_id` để chọn snapshot; `kind=report|working|revised`. Lỗi phiên bản/đang xử lý trả 409, dữ liệu sửa không hợp lệ trả 400, ID ngoài hợp đồng/người dùng trả 404.
 - `GET /api/v1/contracts/{contract_id}/report?format=json|md|docx|html&kind=report|revised`
 - `GET /health`
 

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { diffWords, normalizeRiskView, severityLabel } from "../lib/riskDisplay";
-import { clauseParagraphs } from "../lib/presentation";
+import { clauseParagraphs, reportText } from "../lib/presentation";
 import HighlightedClause from "./HighlightedClause";
 import CiteBlock from "./CiteBlock";
 import ProvisionGraph from "./ProvisionGraph";
@@ -16,8 +16,8 @@ function Section({ icon, tone = "ink", title, hint, children, collapsible = fals
         {icon}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[0.875rem] font-semibold text-ink">{title}</span>
-        {hint && <span className="block text-[0.75rem] text-ink-faint leading-snug">{hint}</span>}
+        <span className="block text-base font-semibold text-ink">{title}</span>
+        {hint && <span className="block text-sm text-ink-faint leading-snug">{hint}</span>}
       </span>
     </>
   );
@@ -46,7 +46,7 @@ function Section({ icon, tone = "ink", title, hint, children, collapsible = fals
 /** Rewrite shown as tracked changes: removed words struck in red, new words in green. */
 function DiffText({ runs }) {
   return (
-    <p className="ui-text text-ink whitespace-pre-wrap break-words leading-[1.8]">
+    <p className="text-base leading-relaxed text-ink whitespace-pre-wrap break-words leading-[1.8]">
       {runs.map((r, i) => {
         const word = r.v.trimEnd();
         const space = r.v.slice(word.length);
@@ -73,13 +73,13 @@ function DiffText({ runs }) {
 }
 
 function ClauseText({ text }) {
-  return <div className="space-y-2 ui-text text-ink leading-[1.8]">
+  return <div className="space-y-2 text-base leading-relaxed text-ink leading-[1.8]">
     {clauseParagraphs(text).map((paragraph, index) => <p key={index}>{paragraph}</p>)}
   </div>;
 }
 
 
-export default function IssueCard({ risk, open, onToggle, cardId, clauseFallback }) {
+export default function IssueCard({ risk, open, onToggle, cardId, clauseFallback, onDiscuss }) {
   const view = useMemo(() => normalizeRiskView(risk, clauseFallback), [risk, clauseFallback]);
   const [copied, setCopied] = useState(false);
   const [showChanges, setShowChanges] = useState(false);
@@ -97,14 +97,17 @@ export default function IssueCard({ risk, open, onToggle, cardId, clauseFallback
   // instead; a single topic equal to the title is not repeated.
   const topics = view.summaryTopics;
   const titleIsTopicList = topics.length > 1 && view.title.includes(" · ");
-  const heading = titleIsTopicList ? `${topics.length} vi phạm trong điều này` : view.title;
+  const heading = titleIsTopicList ? `${topics.length} vấn đề cần xem trong điều này` : view.title;
   const chips = titleIsTopicList ? topics : topics.filter((t) => t !== view.title);
   const reasons = view.reasons.filter((r) => r !== view.title);
 
-  // Cited provision paths, for the layered graph.
+  const citations = useMemo(() => {
+    const sources = [...view.citations, ...view.findings.flatMap(finding => finding.citations)];
+    return [...new Map(sources.map(cite => [JSON.stringify(cite), cite])).values()];
+  }, [view]);
   const graphPaths = useMemo(
-    () => [...new Set(view.citations.map((c) => c.evidencePath).filter(Boolean))].slice(0, 12),
-    [view.citations],
+    () => [...new Set(citations.map(c => c.evidencePath).filter(Boolean))].slice(0, 12),
+    [citations],
   );
 
   const revisedRuns = useMemo(
@@ -138,32 +141,30 @@ export default function IssueCard({ risk, open, onToggle, cardId, clauseFallback
       >
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 mb-1.5">
-            <span className={`inline-flex items-center gap-1 px-2 py-0.5 text-[0.75rem] font-semibold rounded-full ${badge}`}>
+            <span className={`inline-flex items-center gap-1 px-2 py-0.5 text-sm font-semibold rounded-full ${badge}`}>
               <span className="material-symbols-outlined !text-[0.9375rem]" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden="true">
                 {isCritical ? "error" : isInfo ? "info" : "warning"}
               </span>
               {severityLabel(risk.severity)}
             </span>
-            <h3 className="text-[0.875rem] font-semibold text-ink-muted">{risk.clause_ref || "Điều khoản"}</h3>
-            {typeof view.confidence === "number" && (
-              <span className="text-[0.75rem] text-ink-faint tabular-nums">· Tin cậy {Math.round(view.confidence * 100)}%</span>
-            )}
+            <h3 className="text-base font-semibold text-ink-muted">{risk.clause_ref || "Điều khoản"}</h3>
+
           </div>
-          <p className="text-[1rem] font-semibold text-ink leading-snug break-words">{heading}</p>
-          {chips.length > 0 && (
+          <p className="text-[1rem] font-semibold text-ink leading-snug break-words first-letter:uppercase">{reportText(heading)}</p>
+          {!open && chips.length > 0 && (
             <div className="mt-2 flex flex-wrap gap-1.5">
               {chips.map((t) => (
                 <span
                   key={t}
-                  className="inline-flex items-center px-2 py-0.5 rounded-full bg-paper border border-rule text-[0.75rem] font-medium text-ink-muted break-words"
+                  className="inline-flex items-center px-2 py-0.5 rounded-full bg-paper border border-rule text-sm font-medium text-ink-muted break-words"
                 >
-                  {t}
+                  {reportText(t)}
                 </span>
               ))}
             </div>
           )}
           {!open && view.description && view.description !== view.title && !chips.length && (
-            <p className="mt-1.5 text-[0.875rem] text-ink-muted leading-relaxed line-clamp-2">{view.description}</p>
+            <p className="mt-1.5 text-base text-ink-muted leading-relaxed line-clamp-2">{reportText(view.description)}</p>
           )}
         </div>
         <span className="material-symbols-outlined text-ink-faint shrink-0 mt-1" aria-hidden="true">
@@ -173,28 +174,57 @@ export default function IssueCard({ risk, open, onToggle, cardId, clauseFallback
 
       {open && (
         <div className="border-t border-rule divide-y divide-rule">
-          {reasons.length > 0 && (
-            <Section icon="help" tone={isCritical ? "stamp" : "caution"} title="Vấn đề cần xử lý">
+          {view.findings.length > 0 ? (
+            <Section icon="help" tone={isCritical ? "stamp" : "caution"} title="Vấn đề">
+              <div className="space-y-4">
+                {view.findings.map((finding, index) => <div key={finding.key || index} className="rounded-lg border border-rule p-3 sm:p-4">
+                  <h4 className="text-base font-semibold text-ink">{index + 1}. {reportText(finding.title)}</h4>
+                  <p className="text-base leading-relaxed text-ink-muted mt-2">{reportText(finding.description)}</p>
+                </div>)}
+              </div>
+            </Section>
+          ) : reasons.length > 0 ? (
+            <Section icon="help" tone={isCritical ? "stamp" : "caution"} title="Vấn đề">
               <ul className="space-y-1.5">
                 {reasons.map((r, i) => (
-                  <li key={i} className="flex gap-2.5 items-start ui-text text-ink leading-relaxed">
+                  <li key={i} className="flex gap-2.5 items-start text-base leading-relaxed text-ink leading-relaxed">
                     <span className="shrink-0 mt-2.5 w-1.5 h-1.5 rounded-full bg-rule-strong" aria-hidden="true" />
-                    <span>{r}</span>
+                    <span>{reportText(r)}</span>
                   </li>
                 ))}
               </ul>
             </Section>
+          ) : view.description && <Section icon="help" title="Vấn đề"><p className="text-base leading-relaxed text-ink">{reportText(view.description)}</p></Section>}
+
+          {(view.originalClause || citations.length > 0 || graphPaths.length > 0) && (
+            <Section icon="balance" tone="quiet" title="Căn cứ">
+              <div className={`grid grid-cols-1 items-start gap-4 ${view.originalClause ? "xl:grid-cols-2" : ""}`}>
+                {view.originalClause && <div className="min-w-0 rounded-lg border border-rule bg-paper p-4">
+                  <h5 className="mb-3 text-sm font-semibold text-ink-muted">Trong hợp đồng</h5>
+                  <HighlightedClause text={view.originalClause} risk={risk} />
+                </div>}
+                <div className="min-w-0 space-y-3">
+                  <h5 className="text-sm font-semibold text-quiet">Luật đối chiếu</h5>
+                  {citations.length > 0 ? citations.map((cite, index) => <CiteBlock key={index} cite={cite} />)
+                    : <p className="text-base text-ink-muted">Chưa có căn cứ đã gắn.</p>}
+                </div>
+              </div>
+              {graphPaths.length > 0 && <details className="mt-4 border-t border-rule pt-2">
+                <summary className="min-h-11 cursor-pointer py-3 text-base font-medium text-quiet">Graph · Quan hệ giữa các căn cứ pháp luật</summary>
+                <ProvisionGraph paths={graphPaths} />
+              </details>}
+            </Section>
           )}
 
           {view.impact.length > 0 && (
-            <Section icon="report" tone="stamp" title="Hệ quả nếu giữ nguyên">
-              <ul className="space-y-2 ui-text text-ink">
+            <Section icon="report" tone="stamp" title="Hậu quả nếu không sửa" hint={view.findings.length > 1 ? "Tổng hợp ảnh hưởng của các vấn đề trong điều khoản này." : undefined}>
+              <ul className="space-y-2 text-base leading-relaxed text-ink">
                 {view.impact.map((item, i) => (
                   <li key={i} className="flex gap-2">
                     <span className="material-symbols-outlined text-stamp !text-[1rem] shrink-0 mt-0.5" aria-hidden="true">
                       report
                     </span>
-                    <span>{item}</span>
+                    <span>{reportText(item)}</span>
                   </li>
                 ))}
               </ul>
@@ -205,31 +235,35 @@ export default function IssueCard({ risk, open, onToggle, cardId, clauseFallback
             <Section
               icon="edit_note"
               tone="ok"
-              title="Cách xử lý và nội dung đề xuất thay thế"
-              hint={view.revisedClause ? "Các việc cần làm và bản sửa cho toàn bộ điều khoản" : undefined}
+              title="Đề xuất"
+              hint="Các việc cần trao đổi để sửa điều khoản này."
             >
               {view.actions.length > 0 && (
                 <ul className="space-y-1.5 mb-3">
                   {view.actions.map((a, i) => (
-                    <li key={i} className="flex gap-2 ui-text text-ink">
+                    <li key={i} className="flex gap-2 text-base leading-relaxed text-ink">
                       <span className="material-symbols-outlined text-ok !text-[1.125rem] shrink-0" aria-hidden="true">
                         check_circle
                       </span>
-                      <span>{a}</span>
+                      <span>{reportText(a)}</span>
                     </li>
                   ))}
                 </ul>
               )}
+              {onDiscuss && <button type="button" className="inline-flex items-center gap-2 min-h-11 px-3 py-2 mb-3 rounded-lg bg-quiet-soft text-sm font-semibold text-quiet" onClick={() => onDiscuss(risk)}><span className="material-symbols-outlined" aria-hidden="true">chat</span>Hỏi thêm / trao đổi cách sửa</button>}
               {view.revisedClause && (
                 <>
-                  <div className="rounded-lg border border-ok/30 bg-paper-raised p-3">
+                  <details className="rounded-lg border border-ok/30 bg-paper-raised p-3">
+                    <summary className="cursor-pointer text-sm font-semibold text-quiet min-h-11 py-3">Xem câu chữ đề xuất và sao chép</summary>
+                    <p className="text-sm text-ink-muted mb-3">Bản gợi ý để trao đổi; kiểm tra lại trước khi đưa vào hợp đồng.</p>
+                  <div>
                     {showChanges ? <DiffText runs={revisedRuns} /> : <ClauseText text={view.revisedClause} />}
                   </div>
                   <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
                     <button
                       type="button"
                       onClick={copyRevised}
-                      className="inline-flex items-center gap-1.5 min-h-11 px-3.5 rounded-lg bg-quiet text-white text-[0.8125rem] font-semibold hover:bg-quiet/90 transition-colors"
+                      className="inline-flex items-center gap-1.5 min-h-11 px-3.5 rounded-lg bg-quiet text-white text-base font-semibold hover:bg-quiet/90 transition-colors"
                     >
                       <span className="material-symbols-outlined !text-[1rem]" aria-hidden="true">
                         {copied ? "check" : "content_copy"}
@@ -242,7 +276,7 @@ export default function IssueCard({ risk, open, onToggle, cardId, clauseFallback
                           type="button"
                           onClick={() => setShowChanges((v) => !v)}
                           aria-pressed={showChanges}
-                          className="inline-flex items-center gap-1.5 min-h-11 px-3 rounded-lg border border-rule text-[0.8125rem] font-medium text-ink-muted hover:border-quiet/40 hover:text-quiet transition-colors"
+                          className="inline-flex items-center gap-1.5 min-h-11 px-3 rounded-lg border border-rule text-base font-medium text-ink-muted hover:border-quiet/40 hover:text-quiet transition-colors"
                         >
                           <span className="material-symbols-outlined !text-[1rem]" aria-hidden="true">
                             {showChanges ? "visibility_off" : "difference"}
@@ -250,7 +284,7 @@ export default function IssueCard({ risk, open, onToggle, cardId, clauseFallback
                           {showChanges ? "Xem bản sạch" : "Xem thay đổi"}
                         </button>
                         {showChanges && (
-                          <span className="flex items-center gap-3 text-[0.75rem] text-ink-muted">
+                          <span className="flex items-center gap-3 text-sm text-ink-muted">
                             <span><del className="text-stamp bg-stamp-soft rounded-sm px-1">đã bỏ</del></span>
                             <span><ins className="no-underline text-ok font-medium bg-ok-soft rounded-sm px-1">thêm mới</ins></span>
                           </span>
@@ -258,46 +292,16 @@ export default function IssueCard({ risk, open, onToggle, cardId, clauseFallback
                       </>
                     )}
                   </div>
+                  </details>
                 </>
               )}
             </Section>
           )}
 
-          {(view.originalClause || view.citations.length > 0) && (
-            <Section icon="compare_arrows" tone="quiet" title="Đối chiếu" hint="Câu tô vàng trong hợp đồng ↔ điều luật bị vi phạm">
-              <div className={`grid grid-cols-1 items-start gap-3 ${view.originalClause ? "lg:grid-cols-2" : ""}`}>
-                {view.originalClause && (
-                  <div className="min-w-0 rounded-lg border border-rule bg-paper p-3">
-                    <p className="meta-text text-ink-faint uppercase mb-1.5">Trong hợp đồng</p>
-                    <HighlightedClause text={view.originalClause} risk={risk} />
-                  </div>
-                )}
-                <div className="min-w-0 space-y-2">
-                  <p className="meta-text text-quiet uppercase">Căn cứ pháp luật</p>
-                  {view.citations.length > 0 ? (
-                    view.citations.map((c, i) => <CiteBlock key={i} cite={c} />)
-                  ) : (
-                    <p className="ui-text text-ink-faint italic">Chưa có căn cứ đã gắn.</p>
-                  )}
-                </div>
-              </div>
-            </Section>
-          )}
 
-          {graphPaths.length > 0 && (
-            <Section
-              icon="hub"
-              tone="quiet"
-              title="Vị trí điều luật trong hệ thống văn bản"
-              hint="Đồ thị các điều được trích dẫn và văn bản sửa đổi liên quan"
-              collapsible
-              defaultOpen={false}
-            >
-              <ProvisionGraph paths={graphPaths} />
-            </Section>
-          )}
         </div>
       )}
+      {onDiscuss && !(open && (view.revisedClause || view.actions.length > 0)) && <div className="px-4 sm:px-5 pb-3"><button type="button" className="text-sm text-quiet underline min-h-11 text-left" onClick={() => onDiscuss(risk)}>Hỏi thêm / trao đổi cách sửa</button></div>}
     </article>
   );
 }

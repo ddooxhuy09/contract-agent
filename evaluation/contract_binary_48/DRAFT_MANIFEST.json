@@ -1,0 +1,13 @@
+{
+  "as_of_date": "2026-01-15",
+  "n": 48,
+  "pairs": 24,
+  "topics": 12,
+  "expert_validated": false,
+  "source_packet": "defense_candidate_20261203; rewritten as minimal pairs",
+  "files": {
+    "inputs.jsonl": "f7479620fbc4ac272ab7ce82f2525765f9512bd1aaf803fd56cb0f44e0c01618",
+    "gold.jsonl": "628742c756ffc5083ae454e979f1927db96a5450dfb8850121f517500a8bb40f",
+    "PREVIEW.md": "3f581151bfcc442b8e1afce2bb168cf8609bb8a5d3c483450eb136db05888579"
+  }
+}

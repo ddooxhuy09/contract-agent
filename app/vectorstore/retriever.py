@@ -2,7 +2,8 @@
 from langchain_core.documents import Document
 
 from app.core.settings import get_settings
-from app.infrastructure.retrieval.context import get_contract_search, get_graph_rag, get_legal_search
+from app.infrastructure.retrieval.context import get_contract_search, get_graph_rag, get_legal_search, get_legal_docs
+from app.core.dates import parse_as_of
 
 
 def _as_documents(hits) -> list[Document]:
@@ -20,6 +21,17 @@ def _as_documents(hits) -> list[Document]:
 def retrieve_contract(query: str, contract_id: str, k: int | None = None) -> list[Document]:
     settings = get_settings()
     hits = get_contract_search().search(query, contract_id, k or settings.top_k_retrieval)
+    return _as_documents(hits)
+
+
+def retrieve_general_legal(query: str, instrument_names: list[str], as_of_date: str | None) -> list[Document]:
+    """Resolve model-suggested names in the corpus; never accept invented article IDs."""
+    repo = get_legal_docs()
+    doc_ids = list(dict.fromkeys(row[0] for name in instrument_names[:2]
+        for row in repo.find_rows_by_title(name, parse_as_of(as_of_date))))
+    if not doc_ids:
+        return []
+    hits = get_legal_search().search(query, k=8, min_score=0.0, doc_ids=doc_ids, as_of_date=as_of_date)
     return _as_documents(hits)
 
 

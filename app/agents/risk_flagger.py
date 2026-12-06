@@ -121,6 +121,8 @@ def _retrieve_legal(
     scope_summary: str,
     contract_type: str | None,
     as_of_date: str | None,
+    *,
+    clause_text: str | None = None,
 ):
     """Return ``(legal_docs, legal_context)``: GraphRAG when bound, else plain vector search.
 
@@ -128,7 +130,7 @@ def _retrieve_legal(
     """
     legal_docs, legal_context = _retrieve_legal_raw(clause, scope_summary, contract_type, as_of_date)
     anchored = augment_legal_evidence(
-        legal_docs, f"{clause.title or ''}\n{scope_summary}", as_of_date,
+        legal_docs, f"{clause.title or ''}\n{clause_text or clause.summary or ''}", as_of_date,
         contract_context=f"{contract_type or ''}\n{scope_summary}",
     )
     filtered, dropped = filter_sector_mismatches(
@@ -153,6 +155,7 @@ def _retrieve_legal_raw(
             title=clause.title,
             summary=scope_summary,
             contract_type=contract_type,
+            as_of_date=as_of_date,
         )
         return legal_docs, format_legal_context(legal_docs, max_chars=7000)
 
@@ -244,13 +247,15 @@ def _judge(prompt: str, provider: str, clause_number: str, *, verify_rule: bool 
             for key in ("severity", "loai"):
                 if isinstance(result.get(key), str):
                     result[key] = result[key].strip().casefold()
-        valid = result is not None and result.get("severity") in _SEVERITIES
+        allowed = (*_SEVERITIES, 'info') if verify_rule else _SEVERITIES
+        valid = result is not None and result.get("severity") in allowed
         rejection = "malformed_json" if result is None else "invalid_severity"
         if valid and verify_rule:
             rejection = "invalid_or_inconsistent_finding_type"
             valid = (
                 result.get("loai") in ("vi_pham", "thieu_noi_dung", "gop_y", "khong_co")
                 and ((result["severity"] == "ok") == (result.get("loai") == "khong_co"))
+                and (result.get('loai') != 'vi_pham' or result['severity'] in ('critical', 'warning'))
             )
         if valid:
             if verify_rule:
@@ -416,18 +421,30 @@ def evaluate_clause(
     clause_text = _resolve_clause_text(clause, contract_id)
     if looks_like_prompt_injection(f"{clause.title or ''}\n{clause_text}"):
         return _injection_risk(clause_ref, clause_text)
-    summary_for_query = clause.summary or clause_text
+    summary_for_query = clause_text or clause.summary
     # Fold job/workplace text so sector filters see "AI / công nghệ" vs "dầu khí".
     scope_summary = " ".join(
         p for p in (summary_for_query, job_context) if p and str(p).strip()
     ).strip() or summary_for_query
 
-    legal_docs, legal_context = _retrieve_legal(clause, scope_summary, contract_type, as_of_date)
+    legal_docs, legal_context = _retrieve_legal(clause, scope_summary, contract_type, as_of_date, clause_text=clause_text)
     if not legal_docs:
         return _no_grounding_risk(clause, clause_ref, clause_text)
     legal_context = scope_header(legal_docs, declared_basis) + legal_context
 
-    prompt = CLAUSE_RISK_PROMPT.format(
+    # Keep the requested taxonomy in the actual JSON schema, not only in an appended note.
+    finding_types = bool(rule_hint) or get_settings().judge_finding_types or any(
+        (d.metadata or {}).get("role") == "topic_anchor" for d in legal_docs
+    )
+    template = CLAUSE_RISK_PROMPT
+    if finding_types:
+        template = template.replace(
+            '"severity": "critical | warning | ok",',
+            '"severity": "critical | warning | info | ok",\n'
+            '  "loai": "vi_pham | thieu_noi_dung | gop_y | khong_co",',
+            1,
+        )
+    prompt = template.format(
         clause_number=clause.clause_number,
         clause_title_suffix=f" - {clause.title}" if clause.title else "",
         clause_text=fence(clause_text[:6000]),
@@ -437,17 +454,12 @@ def evaluate_clause(
     )
     if job_context:
         prompt += "\n\n## Bối cảnh công việc từ CHÍNH hợp đồng (chỉ dùng thông tin nêu rõ)\n" + fence(job_context[:2000])
-    # With the governing BLLĐ Điều in context, "no basis found" is reliable enough to split violations from
-    # missing-content advice; without it the split would also demote real violations whose law was not retrieved.
-    finding_types = bool(rule_hint) or get_settings().judge_finding_types or any(
-        (d.metadata or {}).get("role") == "topic_anchor" for d in legal_docs
-    )
     if finding_types:
         prompt +="\n\n" + CLAUSE_RISK_FINDING_TYPES
     if rule_hint:
         prompt += "\n\n" + CLAUSE_RISK_RULE_HINT.format(rules=rule_hint)
 
-    result = _judge(prompt, provider, clause.clause_number, verify_rule=bool(rule_hint))
+    result = _judge(prompt, provider, clause.clause_number, verify_rule=finding_types)
     return _risk_from_judgement(
         result,
         clause_ref=clause_ref,

@@ -65,6 +65,22 @@ def test_sample_job_context_is_tech_not_oil():
     assert "quân đội" not in ctx
 
 
+def test_context_preserves_stated_salary_and_applicability_without_absorbing_next_clause():
+    text = ('Điều 1. Bối cảnh\nNhân viên làm việc bình thường, 32 tuổi. '
+            'Lương công việc là 45.000.000 đồng/tháng, làm đủ 12 tháng.\n'
+            'Điều 2. Tiền lương thử việc\nLương thử việc là 40.000.000 đồng/tháng.')
+    ctx = extract_job_context(text)
+    assert '45.000.000' in ctx and '32 tuổi' in ctx and 'đủ 12 tháng' in ctx
+    assert '40.000.000' not in ctx
+
+
+def test_context_fallback_handles_applicability_facts_in_a_later_article():
+    from app.schemas.contract import Clause
+    analysis = ContractAnalysis(contract_id='x', clauses=[
+        Clause(clause_number='7', title='Điều kiện áp dụng', summary='Nhân viên làm việc ngoài hải đảo.')])
+    assert 'ngoài hải đảo' in extract_job_context('Văn bản không có tiêu đề Điều 1.', analysis)
+
+
 def test_completeness_emits_risk_item():
     text = SAMPLE.read_text(encoding="utf-8")
     risks = check_labor_completeness(
@@ -264,3 +280,16 @@ def test_honorific_is_acknowledged_but_does_not_infer_gender_from_employer():
     assert employee.missing == ("Giới tính",) and "xưng hô" in employee.note
     employer = _assessment("Đại diện công ty: Ông Nguyễn B. Người lao động: Nguyễn C.", "employee_identity")
     assert not employer.note
+
+
+def test_explicit_live_contract_wording_is_not_reported_as_missing():
+    from app.agents.labor_completeness import assess_mandatory_fields
+    text = ("Bên A: Công ty Mô Phỏng, trụ sở: 10 Đường Giả Lập, Hà Nội. Đại diện: Nguyễn Mô Phỏng, Giám đốc.\n"
+            "Bên B: Trần Thử Nghiệm, sinh ngày 01/01/1995, giới tính nam, CCCD số 000000000001.\n"
+            "Điều 1. Công việc và thời hạn\n"
+            "Bên B làm nhân viên hành chính tại trụ sở Bên A. Hợp đồng có thời hạn từ 06/12/2026 đến 05/12/2027.\n"
+            "Điều 2. Lương\nLương cơ bản 12.000.000 đồng/tháng, trả bằng chuyển khoản ngày 05 của tháng tiếp theo. Không có phụ cấp hoặc khoản bổ sung.\n"
+            "Đào tạo theo nhu cầu công việc, thỏa thuận riêng nếu phát sinh chi phí đào tạo.")
+    fields = {a.field.key:a for a in assess_mandatory_fields(text)}
+    for key in ['employer_identity','employee_identity','job_and_workplace','term','wage','training']:
+        assert not fields[key].missing,(key,fields[key].missing)

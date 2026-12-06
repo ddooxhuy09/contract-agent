@@ -1,8 +1,11 @@
+from app.domain.revisions import selected_revision
+
 import re
 import threading
 
 from app.core.logging import logger
 from app.core.settings import get_settings
+from app.core.dates import parse_as_of
 from app.domain.entities.search import RetrievedChunk
 from app.domain.ports.services import Embedder
 from app.infrastructure.db.connection import get_db
@@ -64,12 +67,12 @@ class PgContractVectorSearch:
                     """
                     SELECT content, clause_number, chunk_index,
                            1 - (embedding <=> %s::vector) AS score
-                    FROM contract_chunks
-                    WHERE contract_id = %s AND embedding IS NOT NULL
+                    FROM contract_revision_chunks
+                    WHERE contract_id = %s AND version_id = COALESCE(%s, (SELECT current_version_id FROM uploaded_contracts WHERE contract_id = %s), %s) AND embedding IS NOT NULL
                     ORDER BY embedding <=> %s::vector
                     LIMIT %s
                     """,
-                    (vector, contract_id, vector, k),
+                    (vector, contract_id, selected_revision(contract_id), contract_id, contract_id + ":original", vector, k),
                 )
                 rows = cur.fetchall()
         return [
@@ -114,12 +117,13 @@ class PgLegalVectorSearch:
         doc_type_hint: str | None = None,
         doc_ids: list[str] | None = None,
         doc_nums: list[str] | None = None,
+        as_of_date: str | None = None,
     ) -> list[RetrievedChunk]:
         settings = get_settings()
         threshold = settings.similarity_threshold if min_score is None else min_score
         fetch_n = max(k * 4, 12)
         try:
-            vector_hits = self._vector_search(query, fetch_n, doc_type_hint, doc_ids, doc_nums)
+            vector_hits = self._vector_search(query, fetch_n, doc_type_hint, doc_ids, doc_nums, as_of_date)
         except Exception as e:
             # Typical: dump embeddings dim ≠ query dim (768 vs 1024) or embedder not ready.
             logger.error("Legal vector search failed (falling back to FTS): %s", e)
@@ -127,7 +131,7 @@ class PgLegalVectorSearch:
         fts_hits: list[RetrievedChunk] = []
         if settings.legal_retrieval_mode != "vector":
             try:
-                fts_hits = self._fts_search(query, fetch_n, doc_type_hint, doc_ids, doc_nums)
+                fts_hits = self._fts_search(query, fetch_n, doc_type_hint, doc_ids, doc_nums, as_of_date)
             except Exception as e:
                 logger.error("Legal FTS search failed: %s", e)
         if not vector_hits and not fts_hits:
@@ -172,7 +176,8 @@ class PgLegalVectorSearch:
         return self.search(query, k=k, min_score=0.0, doc_nums=doc_nums)
 
     def _base_where(
-        self, doc_type_hint: str | None, doc_ids: list[str] | None, doc_nums: list[str] | None = None
+        self, doc_type_hint: str | None, doc_ids: list[str] | None, doc_nums: list[str] | None = None,
+        as_of_date: str | None = None,
     ) -> tuple[str, list]:
         # Chunk still effective (hierarchy cache) + document not fully expired.
         clauses = [
@@ -182,6 +187,16 @@ class PgLegalVectorSearch:
             "(d.status_flag IS NULL OR d.status_flag IS DISTINCT FROM 2)",
         ]
         params: list = [list(_EXCLUDE_TYPES)]
+        if as_of_date:
+            ref = parse_as_of(as_of_date)
+            # The cache describes today. A bounded expired document can still be used historically.
+            clauses[0] = '(c.is_effective OR (d.status_flag = 2 AND d.eff_to > %s))'
+            clauses[3] = '(d.status_flag IS DISTINCT FROM 2 OR d.eff_to > %s)'
+            params = [ref, list(_EXCLUDE_TYPES), ref]
+            clauses.extend(['(d.eff_from IS NULL OR d.eff_from <= %s)',
+                            '(d.eff_to IS NULL OR d.eff_to > %s)',
+                            '(d.status_flag IS DISTINCT FROM 3 OR d.eff_from <= %s)'])
+            params.extend([ref, ref, ref])
         if get_settings().legal_article_chunks_only:
             clauses.append("c.path::text ~ '(^|[.])[Dd][0-9]+([.]|$)'")
         if doc_ids:
@@ -203,9 +218,10 @@ class PgLegalVectorSearch:
         doc_type_hint: str | None,
         doc_ids: list[str] | None,
         doc_nums: list[str] | None = None,
+        as_of_date: str | None = None,
     ) -> list[RetrievedChunk]:
         vector = self._embed_query(query)
-        where_sql, params = self._base_where(doc_type_hint, doc_ids, doc_nums)
+        where_sql, params = self._base_where(doc_type_hint, doc_ids, doc_nums, as_of_date)
         with get_db() as conn:
             with conn.cursor() as cur:
                 cur.execute(
@@ -233,6 +249,7 @@ class PgLegalVectorSearch:
         doc_type_hint: str | None,
         doc_ids: list[str] | None,
         doc_nums: list[str] | None = None,
+        as_of_date: str | None = None,
     ) -> list[RetrievedChunk]:
         q = (query or "").strip()
         if not q:
@@ -243,7 +260,7 @@ class PgLegalVectorSearch:
             if not words:
                 return []
             tsquery_fn, q_text = "to_tsquery", " | ".join(words)
-        where_sql, params = self._base_where(doc_type_hint, doc_ids, doc_nums)
+        where_sql, params = self._base_where(doc_type_hint, doc_ids, doc_nums, as_of_date)
         # FTS does not require embedding but we keep same filters for consistency
         where_sql = where_sql.replace("c.embedding IS NOT NULL", "c.tsv IS NOT NULL")
         with get_db() as conn:

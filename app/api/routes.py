@@ -1,3 +1,4 @@
+from app.application.use_cases.collaboration import ContractCollaboration
 from typing import Literal
 from uuid import UUID
 from urllib.parse import quote
@@ -22,7 +23,7 @@ from app.application.use_cases.contracts import (
     RewindChat,
     UploadContract,
 )
-from app.application.use_cases.report import BuildContractReport, BuildRevisedContract, render_markdown
+from app.application.use_cases.report import BuildContractReport, BuildRevisedContract, BuildWorkingContract, render_markdown
 from app.document.export import contract_blocks, markdown_blocks, to_docx, to_html
 from app.application.use_cases.legal_graph import BrowseLegalGraph
 from app.core.logging import logger
@@ -61,6 +62,12 @@ def _http_error(e: Exception) -> HTTPException:
     names and the database host. A dropped/recycled Postgres connection is a
     transient condition, so it maps to 503 (retryable) rather than 500.
     """
+    if isinstance(e, NotFoundError):
+        return HTTPException(status_code=404, detail=str(e))
+    if isinstance(e, ConflictError):
+        return HTTPException(status_code=409, detail=str(e))
+    if isinstance(e, ValidationError):
+        return HTTPException(status_code=400, detail=str(e))
     if isinstance(e, _DB_UNAVAILABLE_ERRORS):
         logger.exception("Database unavailable")
         return HTTPException(
@@ -87,8 +94,11 @@ class AnalyzeRequest(BaseModel):
 
 
 class ChatRequest(BaseModel):
+    conversation_id: str | None = None
+    version_id: str | None = None
+    report_context: dict | None = None
     contract_id: str
-    question: str
+    question: str = Field(min_length=1, max_length=40000)
     provider: str = DEFAULT_PROVIDER
     checkpoint_id: str | None = None
 
@@ -241,28 +251,30 @@ _DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.doc
 async def contract_report(
     contract_id: str,
     fmt: Literal["json", "md", "docx", "html"] = Query("json", alias="format"),
-    kind: Literal["report", "revised"] = Query("report"),
+    kind: Literal["report", "revised", "working"] = Query("report"),
+    report_id: str | None = Query(None),
     user_id: UUID = Depends(get_current_user_id),
     container: AppContainer = Depends(get_container_dep),
 ):
     """Download the findings report (JSON/Markdown/DOCX/HTML) or the contract with every suggested fix applied
     (DOCX/HTML). HTML is the printable page the browser saves as PDF."""
-    if kind == "revised" and fmt not in ("docx", "html"):
+    if kind in ("revised", "working") and fmt not in ("docx", "html"):
         raise HTTPException(status_code=400, detail="Hợp đồng đã sửa chỉ xuất được dạng DOCX hoặc PDF.")
     try:
-        if kind == "revised":
-            revised = BuildRevisedContract(container.contracts).execute(contract_id, user_id)
+        if kind in ("revised", "working"):
+            builder = BuildWorkingContract if kind == "working" else BuildRevisedContract
+            revised = builder(container.contracts, container.collaboration).execute(contract_id, user_id, report_id)
             filename = revised["filename"].rsplit(".", 1)[0]
             title, blocks = filename, contract_blocks(revised["text"])
         else:
-            report = BuildContractReport(container.contracts).execute(contract_id, user_id)
+            report = BuildContractReport(container.contracts,container.collaboration).execute(contract_id, user_id,report_id)
             filename = report["contract"]["filename"].rsplit(".", 1)[0]
             title = filename
     except NotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e)) from e
     except Exception as e:
         raise _http_error(e) from e
-    suffix = "-da-sua" if kind == "revised" else "-bao-cao"
+    suffix = {"revised": "-de-xuat-chua-duyet", "working": "-da-chot", "report": "-bao-cao"}[kind]
     download_name = quote(f"{filename}{suffix}.{fmt}", safe="")
     headers = {"Content-Disposition": f'attachment; filename="contractlens{suffix}.{fmt}"; filename*=UTF-8\'\'{download_name}'}
     if kind == "report" and fmt in ("docx", "html"):
@@ -284,9 +296,12 @@ async def chat(
 ):
     try:
         assert container.qa_pipeline is not None
-        result = await ChatWithContract(container.contracts, container.qa_pipeline).execute(
-            req.contract_id, req.question, user_id, resolve_provider(req.provider), req.checkpoint_id
-        )
+        if container.collaboration is not None:
+            result = await _collaboration(container).answer(req.contract_id,user_id,req.question,resolve_provider(req.provider),req.checkpoint_id,req.conversation_id,req.version_id,req.report_context)
+        else:
+            result = await ChatWithContract(container.contracts, container.qa_pipeline).execute(
+                req.contract_id, req.question, user_id, resolve_provider(req.provider), req.checkpoint_id
+            )
         return ChatResponse(**result)
     except NotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e)) from e
@@ -307,11 +322,19 @@ async def chat_stream(
         if container.contracts.get_owned(req.contract_id, user_id) is None:
             raise NotFoundError(f"No documents found for contract: {req.contract_id}")
 
+        if container.collaboration is not None:
+            collaboration = _collaboration(container)
+            context = await collaboration.prepare_stream(req.contract_id,user_id,req.checkpoint_id,req.conversation_id,req.version_id,req.report_context)
+        else:
+            collaboration, context = None, None
+
         async def event_gen():
-            async for frame in container.qa_pipeline.stream(
-                req.contract_id, req.question, resolve_provider(req.provider), req.checkpoint_id
-            ):
-                yield frame
+            if collaboration is not None:
+                async for frame in collaboration.stream(req.contract_id,context,req.question,resolve_provider(req.provider),req.checkpoint_id):
+                    yield frame
+            else:
+                async for frame in container.qa_pipeline.stream(req.contract_id,req.question,resolve_provider(req.provider),req.checkpoint_id):
+                    yield frame
 
         return StreamingResponse(
             event_gen(),
@@ -331,14 +354,16 @@ async def chat_stream(
 @router.get("/chat/{contract_id}/history", response_model=ChatHistoryResponse)
 async def chat_history(
     contract_id: str,
+    conversation_id: str | None = None,
     user_id: UUID = Depends(get_current_user_id),
     container: AppContainer = Depends(get_container_dep),
 ):
     try:
         assert container.qa_pipeline is not None
-        result = await GetChatHistory(container.contracts, container.qa_pipeline).execute(
-            contract_id, user_id
-        )
+        if container.collaboration is not None:
+            result = await _collaboration(container).history(contract_id,user_id,conversation_id)
+        else:
+            result = await GetChatHistory(container.contracts, container.qa_pipeline).execute(contract_id,user_id)
         return ChatHistoryResponse(**result)
     except NotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e)) from e
@@ -349,14 +374,16 @@ async def chat_history(
 @router.get("/chat/{contract_id}/states", response_model=ChatStatesResponse)
 async def chat_states(
     contract_id: str,
+    conversation_id: str | None = Query(None),
     user_id: UUID = Depends(get_current_user_id),
     container: AppContainer = Depends(get_container_dep),
 ):
     try:
         assert container.qa_pipeline is not None
-        result = await GetChatStates(container.contracts, container.qa_pipeline).execute(
-            contract_id, user_id
-        )
+        if conversation_id and container.collaboration is not None:
+            result = await _collaboration(container).states(contract_id,user_id,conversation_id)
+        else:
+            result = await GetChatStates(container.contracts,container.qa_pipeline).execute(contract_id,user_id)
         return ChatStatesResponse(**result)
     except NotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e)) from e
@@ -368,14 +395,16 @@ async def chat_states(
 async def chat_rewind(
     contract_id: str,
     req: ChatRewindRequest,
+    conversation_id: str | None = Query(None),
     user_id: UUID = Depends(get_current_user_id),
     container: AppContainer = Depends(get_container_dep),
 ):
     try:
         assert container.qa_pipeline is not None
-        result = await RewindChat(container.contracts, container.qa_pipeline).execute(
-            contract_id, req.checkpoint_id, user_id
-        )
+        if conversation_id and container.collaboration is not None:
+            result = await _collaboration(container).rewind(contract_id,user_id,conversation_id,req.checkpoint_id)
+        else:
+            result = await RewindChat(container.contracts,container.qa_pipeline).execute(contract_id,req.checkpoint_id,user_id)
         return ChatRewindResponse(**result)
     except NotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e)) from e
@@ -426,5 +455,81 @@ def legal_graph_neighborhood(
 ):
     try:
         return BrowseLegalGraph(container.legal_graph).neighborhood(doc_id, per_group)
+    except Exception as e:
+        raise _http_error(e) from e
+
+
+class ConversationRequest(BaseModel):
+    perspective: Literal['neutral','party_a','party_b'] = 'neutral'
+
+class ProposalEdit(BaseModel):
+    proposal_id: str = Field(min_length=1, max_length=200)
+    revised_text: str = Field(min_length=1, max_length=40000)
+
+class ReviewProposalsRequest(BaseModel):
+    conversation_id: str
+    edits: list[ProposalEdit] = Field(min_length=1, max_length=8)
+    provider: str = DEFAULT_PROVIDER
+
+class ApplyProposalsRequest(BaseModel):
+    conversation_id: str
+    version_id: str
+    proposal_ids: list[str] = Field(min_length=1, max_length=8)
+    operation_id: str = Field(min_length=1, max_length=200)
+    provider: str = DEFAULT_PROVIDER
+
+
+def _collaboration(container):
+    if container.collaboration is None:
+        raise RuntimeError('Collaboration repository not configured')
+    return ContractCollaboration(container.contracts,container.collaboration,container.qa_pipeline,container.analyze_pipeline,container.embedder)
+
+
+@router.get('/contracts/{contract_id}/versions')
+def contract_versions(contract_id: str, user_id: UUID = Depends(get_current_user_id), container: AppContainer = Depends(get_container_dep)):
+    try:
+        return _collaboration(container).versions(contract_id,user_id)
+    except Exception as e:
+        raise _http_error(e) from e
+
+
+@router.get('/contracts/{contract_id}/reports/{report_id}')
+def contract_report_snapshot(contract_id: str, report_id: str, user_id: UUID = Depends(get_current_user_id), container: AppContainer = Depends(get_container_dep)):
+    try:
+        return _collaboration(container).report(contract_id,user_id,report_id)
+    except Exception as e:
+        raise _http_error(e) from e
+
+
+@router.get('/contracts/{contract_id}/conversations')
+def contract_conversations(contract_id: str, user_id: UUID = Depends(get_current_user_id), container: AppContainer = Depends(get_container_dep)):
+    try:
+        return {'conversations': _collaboration(container).conversations(contract_id,user_id)}
+    except Exception as e:
+        raise _http_error(e) from e
+
+
+@router.post('/contracts/{contract_id}/conversations')
+def new_contract_conversation(contract_id: str, req: ConversationRequest, user_id: UUID = Depends(get_current_user_id), container: AppContainer = Depends(get_container_dep)):
+    try:
+        return _collaboration(container).create_conversation(contract_id,user_id,req.perspective)
+    except Exception as e:
+        raise _http_error(e) from e
+
+
+@router.post('/contracts/{contract_id}/proposals/review')
+async def review_contract_proposals(contract_id: str, req: ReviewProposalsRequest, user_id: UUID = Depends(get_current_user_id), container: AppContainer = Depends(get_container_dep)):
+    try:
+        return await _collaboration(container).review(contract_id,user_id,req.conversation_id,[e.model_dump() for e in req.edits],resolve_provider(req.provider))
+    except Exception as e:
+        raise _http_error(e) from e
+
+
+@router.post('/contracts/{contract_id}/proposals/apply')
+async def apply_contract_proposals(contract_id: str, req: ApplyProposalsRequest, user_id: UUID = Depends(get_current_user_id), container: AppContainer = Depends(get_container_dep)):
+    try:
+        return await _collaboration(container).apply(contract_id,user_id,req.conversation_id,req.version_id,req.proposal_ids,req.operation_id,resolve_provider(req.provider))
+    except AnalysisFailedError as e:
+        raise _analysis_failed(e) from e
     except Exception as e:
         raise _http_error(e) from e

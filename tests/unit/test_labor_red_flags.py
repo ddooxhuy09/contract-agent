@@ -277,3 +277,22 @@ def test_skip_llm_only_critical():
         RiskItem(clause_ref="Điều 2", issue="y", severity="critical", title="b"),
     ]
     assert skip_llm_clause_numbers(items) == ["2"]
+
+
+def test_wage_fine_rewrite_removes_second_sentence_reasserting_the_fine():
+    from app.agents.labor_red_flags import revise_clause_text, revised_clause_problems
+    original = ('Điều 3. Kỷ luật lao động\n'
+                'Mỗi lần đi muộn, công ty phạt tiền 200.000 đồng và khấu trừ trực tiếp vào tiền lương. '
+                'Việc phạt tiền được coi là hình thức kỷ luật lao động thay cho khiển trách.')
+    revised = revise_clause_text(original,['fine_deduct_wage'])
+    assert revised and 'được coi là hình thức kỷ luật' not in revised
+    assert not revised_clause_problems(original,revised)
+    assert revised_clause_problems(None,'Việc phạt tiền được coi là hình thức kỷ luật lao động.')
+
+
+def test_fine_as_discipline_pattern_does_not_match_explicit_prohibition():
+    from app.agents.labor_red_flags import _FLAGS
+    flag=next(f for f in _FLAGS if f.key=='fine_deduct_wage')
+    text='Các hình thức phạt tiền hoặc cắt giảm tiền lương không được coi là hình thức kỷ luật và bị cấm theo Điều 127 khoản 2.'
+    assert not flag.pattern.search(text)
+    assert flag.pattern.search('Việc phạt tiền được coi là hình thức kỷ luật lao động thay cho khiển trách.')

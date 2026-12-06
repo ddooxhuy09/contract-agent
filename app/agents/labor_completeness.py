@@ -87,7 +87,7 @@ _MANDATORY: tuple[MandatoryField, ...] = (
         "a",
         (
             Part("Tên người sử dụng lao động", _pat(r"người\s*sử\s*dụng\s*lao\s*động", r"NSDLĐ", r"công\s*ty")),
-            Part("Địa chỉ người sử dụng lao động", _pat(r"địa\s*chỉ", r"MST|mã\s*số\s*doanh\s*nghiệp")),
+            Part("Địa chỉ người sử dụng lao động", _pat(r"địa\s*chỉ", r"trụ\s*sở", r"MST|mã\s*số\s*doanh\s*nghiệp")),
             Part("Họ tên, chức danh người giao kết", _pat(r"đại\s*diện|giám\s*đốc|chức\s*vụ|chức\s*danh")),
         ),
     ),
@@ -96,7 +96,7 @@ _MANDATORY: tuple[MandatoryField, ...] = (
         "Thông tin NLĐ (họ tên, ngày sinh, giới tính, CCCD/CMND/hộ chiếu)",
         "b",
         (
-            Part("Họ tên người lao động", _pat(r"(?:ông|bà)\s+\S+", r"họ\s*(?:và\s*)?tên"), pii_kind="HO_TEN"),
+            Part("Họ tên người lao động", _pat(r"(?:ông|bà)\s+\S+", r"họ\s*(?:và\s*)?tên", r"bên\s*B\s*:"), pii_kind="HO_TEN"),
             Part("Ngày sinh", _pat(r"ngày\s*sinh|sinh\s*ngày"), pii_kind="NGAY_THANG_SINH"),
             Part("Giới tính", _pat(r"giới\s*tính"), pii_kind="GIOI_TINH"),
             Part("Số CCCD/CMND/hộ chiếu", _pat(r"CCCD|CMND|căn\s*cước(?:\s*công\s*dân)?|hộ\s*chiếu"), pii_kind="CCCD"),
@@ -130,7 +130,7 @@ _MANDATORY: tuple[MandatoryField, ...] = (
         (
             Part("Công việc phải làm", _pat(r"công\s*việc|chức\s*danh|chức\s*vụ|nội\s*dung\s*công\s*việc")),
             # «Đơn vị / phòng» là bộ phận, không phải địa điểm làm việc cụ thể.
-            Part("Địa điểm làm việc cụ thể", _pat(r"địa\s*điểm\s*làm\s*việc|nơi\s*làm\s*việc")),
+            Part("Địa điểm làm việc cụ thể", _pat(r"địa\s*điểm\s*làm\s*việc|nơi\s*làm\s*việc|làm[^.\n]{0,100}tại\s*trụ\s*sở\s*(?:bên\s*A|công\s*ty)")),
         ),
     ),
     MandatoryField(
@@ -138,7 +138,7 @@ _MANDATORY: tuple[MandatoryField, ...] = (
         "Thời hạn hợp đồng lao động",
         "d",
         (
-            Part("Loại hợp đồng", _pat(r"xác\s*định\s*thời\s*hạn|loại\s*hợp\s*đồng")),
+            Part("Loại hợp đồng", _pat(r"xác\s*định\s*thời\s*hạn|loại\s*hợp\s*đồng|hợp\s*đồng\s*(?:lao\s*động\s*)?có\s*thời\s*hạn")),
             Part("Thời hạn / ngày bắt đầu – kết thúc", _pat(r"thời\s*hạn|từ\s*ngày.+đến")),
         ),
     ),
@@ -149,7 +149,7 @@ _MANDATORY: tuple[MandatoryField, ...] = (
         (
             Part("Mức lương", _pat(r"mức\s*lương|lương\s*cơ\s*bản|\d[\d\.,]*\s*(?:VNĐ|đồng)\s*/\s*(?:tháng|giờ|ngày)|\d[\d\.,]*\s*(?:VNĐ|đồng)")),
             Part("Hình thức trả lương", _pat(r"hình\s*thức\s*trả\s*lương|trả\s*lương\s*(?:bằng|qua)|chuyển\s*khoản|tiền\s*mặt")),
-            Part("Thời hạn trả lương", _pat(r"thời\s*hạn\s*trả\s*lương|ngày\s*trả\s*lương|trả\s*lương\s*(?:vào|định\s*kỳ|hằng\s*tháng|hàng\s*tháng)")),
+            Part("Thời hạn trả lương", _pat(r"thời\s*hạn\s*trả\s*lương|ngày\s*trả\s*lương|trả\s*lương\s*(?:vào|định\s*kỳ|hằng\s*tháng|hàng\s*tháng)|trả\s*(?:bằng\s*(?:chuyển\s*khoản|tiền\s*mặt)\s*)?(?:vào\s*)?ngày\s*\d{1,2}\b")),
             Part("Phụ cấp và các khoản bổ sung", _pat(
                 r"phụ\s*cấp|khoản\s*bổ\s*sung|tiền\s*thưởng|thưởng\s",
                 r"(?:hỗ\s*trợ|trợ\s*cấp)[^;\n]{0,160}(?:cộng|chi\s*trả|trả\s*cùng)[^;\n]{0,80}(?:lương|thu\s*nhập)",
@@ -206,7 +206,7 @@ _MANDATORY: tuple[MandatoryField, ...] = (
         "Đào tạo, bồi dưỡng, nâng cao trình độ, kỹ năng nghề",
         "k",
         # «Chi phí đào tạo» trong điều khoản bồi thường không phải chế độ đào tạo.
-        (Part("Chế độ đào tạo, bồi dưỡng, nâng cao kỹ năng", _pat(r"chế\s*độ\s*đào\s*tạo|được\s*đào\s*tạo|bồi\s*dưỡng|nâng\s*cao\s*trình\s*độ|kỹ\s*năng\s*nghề")),),
+        (Part("Chế độ đào tạo, bồi dưỡng, nâng cao kỹ năng", _pat(r"chế\s*độ\s*đào\s*tạo|được\s*đào\s*tạo|bồi\s*dưỡng|nâng\s*cao\s*trình\s*độ|kỹ\s*năng\s*nghề|đào\s*tạo\s*theo\s*(?:nhu\s*cầu|yêu\s*cầu)\s*công\s*việc")),),
     ),
 )
 
@@ -219,14 +219,14 @@ def is_labor_contract(analysis: ContractAnalysis | None, text: str) -> bool:
 
 
 def extract_job_context(text: str, analysis: ContractAnalysis | None = None) -> str:
-    """Pull job / workplace wording for sector-scope (AI, dầu khí, quân đội, …)."""
+    """Pull job, workplace and stated applicability facts, without inferring missing facts."""
     parts: list[str] = []
     if analysis and analysis.contract_type:
         parts.append(analysis.contract_type)
     body = _nfc(text)
     # Prefer Điều về công việc / thời hạn (tolerate **Điều 1:** markdown).
     m = re.search(
-        r"(?:\*{0,2}\s*)?Điều\s*1\b[^\n]{0,120}(?:công\s*việc|thời\s*hạn)"
+        r"(?:\*{0,2}\s*)?Điều\s*1\b[^\n]{0,120}(?:công\s*việc|thời\s*hạn|bối\s*cảnh|điều\s*kiện\s*áp\s*dụng)"
         r"[\s\S]{0,1500}?(?=\n\s*(?:\*{0,2}\s*)?Điều\s*2\b|\Z)",
         body,
         re.I,
@@ -236,7 +236,7 @@ def extract_job_context(text: str, analysis: ContractAnalysis | None = None) -> 
     else:
         for clause in (analysis.clauses if analysis else []) or []:
             title = (clause.title or "").lower()
-            if any(k in title for k in ("công việc", "thời hạn", "chức danh")):
+            if any(k in title for k in ("công việc", "thời hạn", "chức danh", "bối cảnh", "điều kiện áp dụng")):
                 parts.append(f"{clause.title or ''} {clause.summary or ''}")
     # Identity lines often carry company industry hint
     m2 = re.search(r"công\s*ty[^\n]{5,160}", body, re.I)
@@ -336,11 +336,11 @@ def assess_mandatory_fields(text: str, analysis: ContractAnalysis | None = None)
         if field.key == "employee_identity" and "Giới tính" in missing and re.search(
             r"(?:người\s*lao\s*động|NLĐ|bên\s*B)\s*:\s*(?:ông|bà)\b", body, re.I
         ):
-            notes.append("Đã có cách xưng hô ông/bà nhưng chưa ghi rõ giới tính; cần xác nhận, không suy đoán từ xưng hô.")
+            notes.append("Hợp đồng mới ghi cách xưng hô “ông/bà”, chưa ghi rõ giới tính. Bạn cần xác nhận và bổ sung mục giới tính.")
         if unverified:
-            notes.append("Có token che dữ liệu nhưng chưa có giá trị gốc để xác minh: " + "; ".join(unverified) + ". Không kết luận các mục này thiếu hoàn toàn.")
+            notes.append("Các thông tin sau đã được che nên cần đối chiếu lại với hợp đồng gốc: " + "; ".join(unverified) + ". Chưa thể xác nhận các thông tin này đã được ghi đầy đủ; không kết luận là hợp đồng bị thiếu.")
         if masked:
-            notes.append("Đã xác nhận có giá trị trong văn bản gốc; khi gửi LLM được che PII: " + "; ".join(masked) + ".")
+            notes.append("Các thông tin cá nhân nhạy cảm sau đã có trong hợp đồng và được che trước khi gửi cho AI phân tích để bảo vệ thông tin của bạn: " + "; ".join(masked) + ".")
         if unverified and not missing:
             status = CAN_XAC_MINH
         elif not missing:
@@ -486,8 +486,8 @@ def check_labor_completeness(
             severity="warning",
             summary_topics=["Cần xác minh nội dung bắt buộc" if n_unverified and not n_missing and not n_partial else "Thiếu nội dung bắt buộc", "Điều 21 BLLĐ", *topic_labels[:4]],
             reasons=[
-                "Cơ sở kiểm tra: đối chiếu trực tiếp giá trị trong văn bản gốc trước khi che PII; "
-                "trường chỉ có token che được đánh dấu cần xác minh, không coi là thiếu hoàn toàn.",
+                "Thông tin được kiểm tra trực tiếp trên hợp đồng gốc trước khi che để bảo vệ thông tin cá nhân. "
+                "Nếu thông tin đã được che và chưa thể kiểm tra bản gốc, bạn sẽ được nhắc đối chiếu lại, thay vì báo là hợp đồng bị thiếu.",
                 *[_reason(a) for a in gaps],
             ],
             impact=[

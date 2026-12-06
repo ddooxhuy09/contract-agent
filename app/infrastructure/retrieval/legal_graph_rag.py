@@ -290,8 +290,7 @@ class LegalGraphRag:
         effective = [
             c for c in ordered if LegalGraphRag._validity_key(c, as_of_date)[0] == 0
         ]
-        if effective:
-            ordered = effective
+        ordered = effective
         result = ordered[:max_total]
         logger.info(
             "LegalGraphRag query=%r seeds=%s repealed_seeds=%s superseding=%s total=%s",
@@ -419,7 +418,7 @@ class LegalGraphRag:
         to_d = LegalGraphRag._as_date(chunk.metadata.get("eff_to"))
 
         # Hard expire: status=2 OR eff_to already passed (even if VBPL cache says còn HL)
-        if sf == 2 or (to_d and to_d <= ref):
+        if (to_d and to_d <= ref) or (sf == 2 and not (to_d and ref < to_d)):
             priority = 99
         elif (from_d and from_d > ref) or (sf == 3 and not from_d):
             priority = 50  # chưa có hiệu lực

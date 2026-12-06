@@ -1,15 +1,14 @@
 import { useState } from "react";
-import { citationBody } from "../lib/riskDisplay";
+import { citationBody, citationHeading } from "../lib/riskDisplay";
 
 export default function CiteBlock({ cite, compact = false }) {
   const [full, setFull] = useState(false);
   const body = citationBody(cite);
   if (!cite) return null;
-  const heading = cite.article && cite.docNumber ? `${cite.article} · ${cite.docNumber}` : cite.title;
-  const meta =
-    [cite.title?.includes("—") ? cite.title.split("—").slice(1).join("—").trim() : null, cite.status]
-      .filter(Boolean)
-      .join(" · ") || (cite.status === null ? "" : "Còn hiệu lực");
+  const heading = citationHeading(cite);
+  const documentTitle = cite.title?.includes("—") ? cite.title.split("—").slice(1).join("—").trim() : "";
+  const documentName = cite.docNumber ? documentTitle.replace(cite.docNumber, "").replace(/\s+số\s*$/iu, "").trim() : documentTitle;
+  const meta = [documentName, cite.status].filter(Boolean).join(" · ");
   const long = (body.text || "").length > 260;
   if (compact) return <div className="chat-source-row">
     <span className="chat-source-number">[{cite.sourceNumber}]</span>
@@ -22,52 +21,43 @@ export default function CiteBlock({ cite, compact = false }) {
         <summary>Trích đoạn</summary>
         <blockquote>{body.text}</blockquote>
       </details>}
-      {!cite.deepLink && !cite.sourceUrl && <p className="text-[0.75rem] text-ink-faint">Chưa có liên kết nguồn</p>}
+      {!cite.deepLink && !cite.sourceUrl && <p className="text-sm text-ink-faint">Chưa có liên kết nguồn</p>}
     </div>
   </div>;
   return (
     <div className="rounded-lg border border-quiet/25 bg-quiet-soft/30 p-3 min-w-0">
-      <p className="flex items-start gap-2 text-[0.8125rem] font-semibold text-ink leading-snug">
+      <p className="flex items-start gap-2 text-base font-semibold text-ink leading-snug">
         <span className="material-symbols-outlined text-quiet !text-[1rem] shrink-0 mt-px" aria-hidden="true">
           menu_book
         </span>
         <span className="min-w-0 break-words">{heading}</span>
       </p>
-      {meta && <p className="mt-0.5 pl-6 text-[0.75rem] text-ink-faint break-words">{meta}</p>}
-      {body.gist && <p className="mt-2 pl-6 text-[0.8125rem] text-ink-muted leading-relaxed">{body.gist}</p>}
+      {meta && <p className="mt-0.5 pl-6 text-sm text-ink-faint break-words">{meta}</p>}
       {body.text ? (
         <div className="mt-2 pl-6">
           <blockquote
-            className={`border-l-2 border-quiet/40 pl-2.5 text-[0.8125rem] leading-relaxed text-ink whitespace-pre-wrap break-words ${
-              long && !full ? "line-clamp-4" : ""
+            className={`border-l-2 border-quiet/40 pl-2.5 text-base leading-relaxed text-ink whitespace-pre-wrap break-words ${
+              long && !full ? "line-clamp-3" : ""
             }`}
           >
             {body.text}
           </blockquote>
-          {long && (
-            <button
-              type="button"
-              onClick={() => setFull((v) => !v)}
-              className="mt-1 text-[0.75rem] font-medium text-quiet hover:underline"
-            >
-              {full ? "Thu gọn" : body.kind === "verbatim" ? "Xem toàn bộ nguyên văn" : "Xem thêm"}
-            </button>
-          )}
         </div>
       ) : (
         <p className="mt-2 pl-6 ui-text text-ink-faint italic">Chưa lấy được nội dung điều luật.</p>
       )}
-      {(cite.deepLink || cite.sourceUrl) && (
-        <a
-          href={cite.deepLink || cite.sourceUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="mt-2.5 ml-6 inline-flex items-center gap-1 text-[0.8125rem] font-medium text-quiet hover:text-ink"
-        >
-          <span className="material-symbols-outlined !text-[0.875rem]" aria-hidden="true">open_in_new</span>
-          {cite.deepLink ? "Mở đúng vị trí điều luật" : "Mở văn bản nguồn"}
-        </a>
-      )}
+      <div className="mt-1.5 ml-6 flex flex-wrap items-center gap-x-4 gap-y-1">
+        {long && <button type="button" onClick={() => setFull(v => !v)} aria-expanded={full}
+          className="min-h-9 text-sm font-medium text-quiet hover:underline">
+          {full ? "Thu gọn" : "Xem đầy đủ"}
+        </button>}
+        {(cite.deepLink || cite.sourceUrl) && <a href={cite.deepLink || cite.sourceUrl}
+          target="_blank" rel="noopener noreferrer"
+          className="min-h-9 inline-flex items-center gap-1 text-sm font-medium text-quiet hover:underline">
+          {cite.deepLink ? "Mở nguồn tại vị trí trích dẫn" : "Mở văn bản nguồn"}
+          <span aria-hidden="true">↗</span>
+        </a>}
+      </div>
     </div>
   );
 }

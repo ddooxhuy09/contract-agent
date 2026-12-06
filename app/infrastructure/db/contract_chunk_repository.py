@@ -1,3 +1,5 @@
+from app.domain.revisions import selected_revision
+
 from app.document.chunker import join_clause_parts
 from app.domain.entities.contract import ContractChunk
 from app.infrastructure.db.connection import get_db
@@ -29,11 +31,11 @@ class PgContractChunkRepository:
             with conn.cursor() as cur:
                 cur.execute(
                     """
-                    SELECT content FROM contract_chunks
-                    WHERE contract_id = %s
+                    SELECT content FROM contract_revision_chunks
+                    WHERE contract_id = %s AND version_id = COALESCE(%s, (SELECT current_version_id FROM uploaded_contracts WHERE contract_id = %s), %s)
                     ORDER BY chunk_index
                     """,
-                    (contract_id,),
+                    (contract_id, selected_revision(contract_id), contract_id, contract_id + ":original"),
                 )
                 return [r[0] for r in cur.fetchall()]
 
@@ -42,8 +44,8 @@ class PgContractChunkRepository:
         with get_db() as conn:
             with conn.cursor() as cur:
                 cur.execute(
-                    "SELECT clause_number, content FROM contract_chunks WHERE contract_id = %s ORDER BY chunk_index",
-                    (contract_id,),
+                    "SELECT clause_number, content FROM contract_revision_chunks WHERE contract_id = %s AND version_id = COALESCE(%s, (SELECT current_version_id FROM uploaded_contracts WHERE contract_id = %s), %s) ORDER BY chunk_index",
+                    (contract_id, selected_revision(contract_id), contract_id, contract_id + ":original"),
                 )
                 rows = cur.fetchall()
         groups: list[tuple[str | None, list[str]]] = []
@@ -62,11 +64,11 @@ class PgContractChunkRepository:
             with conn.cursor() as cur:
                 cur.execute(
                     """
-                    SELECT content FROM contract_chunks
-                    WHERE contract_id = %s AND clause_number = %s
+                    SELECT content FROM contract_revision_chunks
+                    WHERE contract_id = %s AND version_id = COALESCE(%s, (SELECT current_version_id FROM uploaded_contracts WHERE contract_id = %s), %s) AND clause_number = %s
                     ORDER BY chunk_index
                     """,
-                    (contract_id, str(clause_number)),
+                    (contract_id, selected_revision(contract_id), contract_id, contract_id + ":original", str(clause_number)),
                 )
                 rows = [r[0] for r in cur.fetchall() if r[0]]
         if not rows:

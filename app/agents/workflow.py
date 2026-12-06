@@ -1,3 +1,5 @@
+from app.domain.revisions import revision_scope, selected_revision
+
 import asyncio
 import operator
 import re
@@ -32,6 +34,7 @@ _MAX_JUDGE_RETRIES = 2
 
 
 class AnalysisState(TypedDict):
+    version_id: str | None
     contract_text: str
     contract_id: str
     provider: str
@@ -531,6 +534,7 @@ def _analysis_input(contract_text: str, contract_id: str, provider: str, review_
     return {
         "contract_text": contract_text,
         "contract_id": contract_id,
+        "version_id": selected_revision(contract_id),
         "provider": provider,
         "risks": [],
         "unchecked": [],
@@ -625,20 +629,22 @@ async def resume_analysis_review(
     state = await graph.aget_state(config)
     if not state.next or state.values.get("contract_id") != contract_id:
         raise NotFoundError(f"No pending review found: {review_id}")
-    result = await graph.ainvoke(
-        Command(resume={"approved": approved, "edits": edits or []}),
-        config=config,
-    )
-    analysis, risks = _finalize(
-        _require_clauses(result.get("analysis"), contract_id),
-        result.get("unchecked") or [],
-        result["risks"],
-        result.get("contract_text") or "",
-        result.get("skip_llm_clauses"),
-        result.get("rule_rejected"),
-    )
+    with revision_scope(contract_id, state.values.get("version_id")):
+        result = await graph.ainvoke(
+            Command(resume={"approved": approved, "edits": edits or []}),
+            config=config,
+        )
+        analysis, risks = _finalize(
+            _require_clauses(result.get("analysis"), contract_id),
+            result.get("unchecked") or [],
+            result["risks"],
+            result.get("contract_text") or "",
+            result.get("skip_llm_clauses"),
+            result.get("rule_rejected"),
+        )
     if result.get("_edited_risks") is not None:
         risks = [RiskItem(**r) for r in result["_edited_risks"]]
+    analysis.version_id = state.values.get("version_id")
     approved_flag = bool(result.get("_approved"))
     logger.info(f"Analysis review resumed: contract_id={contract_id} review_id={review_id} approved={approved_flag} risks={len(risks)}")
     return {

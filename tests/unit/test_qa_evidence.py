@@ -10,7 +10,7 @@ def test_topic_index_selects_same_evidence_for_prohibition_and_compliance():
     assert evidence.topic_articles("Thời hạn trả lương") == (97, 95, 94)
     for body in ("Công ty giữ bản gốc CCCD", "Công ty không giữ bản gốc CCCD"):
         assert evidence.topic_articles(body) == (17,)
-    assert evidence.topic_articles("Điều 7. Kỷ luật\nĐi muộn trừ 200.000 đồng") == (127, 124, 102)
+    assert evidence.topic_articles("Điều 7. Kỷ luật\nĐi muộn trừ 200.000 đồng") == (127, 124, 102, 122, 129, 125)
     assert evidence.topic_articles("Điều 8. Đào tạo\nNộp chứng chỉ và hoàn phí đào tạo") == (62, 40)
     assert evidence.topic_articles("Điều 40. Tranh chấp\nGiải quyết trong 30 ngày") == (190, 187, 188)
     assert evidence.topic_articles("Điều 2. Thử việc") == (24, 25, 26)
@@ -23,6 +23,15 @@ def test_topic_index_uses_every_heading_topic_and_ignores_incidental_body_words(
     assert evidence.topic_articles("Điều 7. Ngày nghỉ\nNghỉ kết hôn 03 ngày") == (113, 111, 115)
     assert evidence.topic_articles("Điều 7. Kỳ hạn trả lương\nKhấu trừ thuế TNCN") == (97, 95, 94)
     assert evidence.topic_articles("Điều 14. Chấm dứt hợp đồng")[0] == 35
+
+
+def test_pregnancy_overtime_retrieves_special_protection_before_general_rules():
+    for text in ['Không yêu cầu người mang thai làm thêm giờ.',
+                 'Người mang thai phải làm thêm giờ nếu đã đồng ý.']:
+        articles = evidence.topic_articles('Thỏa thuận\n' + text)
+        assert 137 in articles and 107 in articles
+        assert articles.index(137) < articles.index(107)
+    assert 137 not in evidence.topic_articles('Ngày nghỉ\nNghỉ kết hôn theo quy định.')
 
 
 def test_article_merge_removes_next_article_and_duplicate_overlap():

@@ -230,3 +230,57 @@ def test_unsupported_suggestion_reuses_bounded_generate_retry(monkeypatch):
     second = asyncio.run(qa._generate_node({**state, **first}))
     assert second["_parse_ok"] is True
     assert "Bỏ các ngưỡng sau" in calls[1] and "3 lần" in calls[1]
+
+
+@pytest.mark.parametrize('payload', [
+    {'answer':'Đề xuất: kind: "replace", revised_text: "Điều 3. Mới"','proposals':[]},
+    {'answer':'Điều 3. Mới','proposals':[]},
+])
+def test_collaboration_retries_instead_of_exposing_wire_fields_or_unactionable_draft(monkeypatch,payload):
+    class Model:
+        async def ainvoke(self,messages):
+            return type('Response',(),{'content':json.dumps(payload)})()
+    monkeypatch.setattr(qa,'get_chat_model',lambda *a,**k:Model())
+    state = {**qa._qa_input('Hãy đề xuất toàn văn Điều 3 thay thế','c','groq',context={'version_id':'v1','thread_id':'t'}),'_contract_context':'Điều 3. Cũ'}
+    result=asyncio.run(qa._generate_node(state))
+    assert result['_parse_ok'] is False and 'messages' not in result
+    assert result['_collaboration_feedback']
+
+
+def test_explicit_request_to_only_reference_law_does_not_copy_numeric_thresholds(monkeypatch):
+    class Model:
+        async def ainvoke(self,messages):
+            return type('Response',(),{'content':json.dumps({'answer':'Đề xuất đã có.','proposals':[{'kind':'replace','clause_number':'3','revised_text':'Điều 3. Kéo dài thời hạn nâng lương không quá 06 tháng.'}]})})()
+    monkeypatch.setattr(qa,'get_chat_model',lambda *a,**k:Model())
+    question='Soạn toàn văn Điều 3. Chỉ dẫn chiếu pháp luật, không chép thêm ngưỡng số kể cả từ luật.'
+    state={**qa._qa_input(question,'c','groq',context={'thread_id':'t','version_id':'v'}),'_legal_context':'Điều 124: Kéo dài thời hạn nâng lương không quá 06 tháng.'}
+    result=asyncio.run(qa._generate_node(state))
+    assert result['_parse_ok'] is False and '06 tháng' in result['_collaboration_feedback']
+@pytest.mark.parametrize('question,expected',[
+    ('Bản sửa đó đã đúng luật chưa?','Điều 3. Cấm phạt tiền.'),
+    ('Điều 3 trong bản sửa đó đã đúng luật chưa?','Điều 3. Cấm phạt tiền.'),
+])
+def test_followup_resolves_structured_proposal_without_copying_it_into_display_answer(question,expected):
+    messages=[HumanMessage(content='Hãy soạn lại Điều 3.',additional_kwargs={'version_id':'v'}),
+              AIMessage(content='Đề xuất rút gọn và giữ điều cấm.',additional_kwargs={'version_id':'v','proposals':[{'clause_number':'3','revised_text':expected}]}),
+              HumanMessage(content=question,additional_kwargs={'version_id':'v'})]
+    history=qa._revision_messages({'messages':messages,'contract_id':'c','collaboration':{'version_id':'v'}})[:-1]
+    context=revision_review_context(question,history)
+    assert expected in context and 'Đề xuất rút gọn' not in context
+    assert expected in history[-1].content
+    assert messages[1].content=='Đề xuất rút gọn và giữ điều cấm.'
+    other=qa._revision_messages({'messages':messages,'contract_id':'c','collaboration':{'version_id':'new'}})
+    assert not other
+
+
+def test_structured_proposal_followup_keeps_ambiguity_and_clause_scope():
+    history=[HumanMessage(content='Soạn Điều 3 và bổ sung Điều 6.'),AIMessage(content='Hai đề xuất.',additional_kwargs={'proposals':[
+        {'clause_number':'3','revised_text':'Điều 3. Bản sửa ba.'},
+        {'clause_number':'6','revised_text':'Điều 6. Bản bổ sung sáu.'},
+    ]})]
+    assert 'Bản sửa ba' in revision_review_context('Điều 3 trong bản sửa đó đúng luật không?',history)
+    assert 'Bản bổ sung sáu' in revision_review_context('Điều 6 trong bản sửa đó đúng luật không?',history)
+    ambiguous=revision_review_context('Bản sửa đó đúng luật chưa?',history)
+    assert 'Bản sửa ba' not in ambiguous and 'Bản bổ sung sáu' not in ambiguous
+    foreign=revision_review_context('Điều 9 trong bản sửa đó đúng luật chưa?',history)
+    assert 'Bản sửa ba' not in foreign and 'Bản bổ sung sáu' not in foreign

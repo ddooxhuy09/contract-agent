@@ -9,7 +9,7 @@ const FILTERS = [
   { key: "info", label: "Góp ý" },
 ];
 
-export default function IssueList({ risks, openKey, onOpenKeyChange, clausesByNumber, filter, onFilterChange }) {
+export default function IssueList({ risks, openKey, onOpenKeyChange, clausesByNumber, filter, onFilterChange, onDiscuss }) {
   const all = useMemo(() => dedupeRisks(sortRisks(risks)), [risks]);
   const counts = useMemo(() => {
     const c = { all: all.length, critical: 0, warning: 0, info: 0 };
@@ -20,21 +20,20 @@ export default function IssueList({ risks, openKey, onOpenKeyChange, clausesByNu
 
   return (
     <section id="issues" className="mb-section-gap animate-fade-in scroll-mt-20" aria-labelledby="issues-title">
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-3">
+      <div className="flex flex-col gap-3 mb-3">
         <h2 id="issues-title" className="text-[1.125rem] font-semibold text-ink">
-          Vấn đề cần xử lý
+          Điều khoản nào cần chú ý?
         </h2>
-        <div className="flex gap-1.5 overflow-x-auto pb-0.5" role="tablist" aria-label="Lọc theo mức độ">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Lọc theo mức độ">
           {FILTERS.map((f) => {
             const active = filter === f.key;
             return (
               <button
                 key={f.key}
                 type="button"
-                role="tab"
-                aria-selected={active}
+                aria-pressed={active}
                 onClick={() => onFilterChange(f.key)}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border text-[0.8125rem] font-medium whitespace-nowrap transition-colors ${
+                className={`inline-flex min-h-11 items-center gap-1.5 px-3.5 py-1.5 rounded-full border text-[0.8125rem] font-medium whitespace-nowrap transition-colors ${
                   active
                     ? "bg-quiet border-quiet text-white shadow-sm"
                     : "bg-paper-raised border-rule text-ink-muted hover:border-quiet/40 hover:text-ink"
@@ -54,6 +53,7 @@ export default function IssueList({ risks, openKey, onOpenKeyChange, clausesByNu
         </div>
       </div>
 
+      <p className="text-sm text-ink-muted mb-4">Mở từng mục để hiểu vấn đề và cách xử lý. “Góp ý” là đề xuất cải thiện, không đồng nghĩa với vi phạm.</p>
       {filtered.length === 0 ? (
         <div className="border border-dashed border-rule-strong rounded-xl py-10 flex flex-col items-center justify-center gap-1.5 bg-paper-raised px-4">
           <span className="material-symbols-outlined text-ok !text-[2rem]">task_alt</span>
@@ -71,7 +71,8 @@ export default function IssueList({ risks, openKey, onOpenKeyChange, clausesByNu
             return (
               <IssueCard
                 key={risk.key}
-                cardId={`issue-${risk.key}`}
+                cardId={risk.item_id ? `report-item-${risk.item_id}` : `issue-${risk.key}`}
+                onDiscuss={onDiscuss}
                 risk={risk}
                 clauseFallback={clause}
                 open={openKey === risk.key}

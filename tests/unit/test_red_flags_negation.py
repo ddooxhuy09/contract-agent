@@ -72,7 +72,7 @@ def test_default_is_off():
 
 @pytest.mark.parametrize("key, text", [
     ("retain_id_papers", "Công ty không giữ bản gốc CCCD của NLĐ."),
-    ("fine_deduct_wage", "Công ty không áp dụng hình thức kỷ luật phạt tiền."),
+
 ])
 def test_off_flags_negated_matches_like_the_original_scan(negation_off, key, text):
     assert key in _keys(_contract(f"2.1. {text}"))
@@ -82,3 +82,21 @@ def test_off_keeps_real_violations_and_the_unbounded_window(negation_off):
     assert "retain_id_papers" in _keys(_contract("2.1. Công ty giữ bản gốc CCCD của NLĐ."))
     # original `_violates` window ignores sentence boundaries: a «không» 20 chars back still counts
     assert not _violates(BY_KEY["retain_id_papers"], "Công ty không thu.\nCông ty giữ bản gốc CCCD")
+
+
+def test_wage_fine_prohibition_is_not_reflagged_after_edit_even_with_legacy_scan(negation_off):
+    assert 'fine_deduct_wage' not in _keys(_contract('Không được quy định phạt tiền hoặc khấu trừ tiền lương thay cho kỷ luật.'))
+    assert 'fine_deduct_wage' in _keys(_contract('Không áp dụng hình thức kỷ luật phạt tiền. Công ty vẫn phạt tiền và khấu trừ lương nếu đi muộn.'))
+
+
+@pytest.mark.parametrize('text', [
+    'Các hình thức phạt tiền, cắt lương hoặc khấu trừ tiền lương thay cho kỷ luật là nghiêm cấm theo Điều 127 khoản 2.',
+    'Phạt tiền và khấu trừ lương là hành vi bị cấm.',
+])
+def test_wage_fine_suffix_prohibition_is_not_reported_as_a_violation(negation_off,text):
+    assert 'fine_deduct_wage' not in _keys(_contract(text))
+
+
+def test_wage_fine_prohibition_does_not_hide_a_contrary_commitment(negation_off):
+    text='Phạt tiền và khấu trừ lương bị cấm nhưng công ty vẫn áp dụng hình thức kỷ luật phạt tiền.'
+    assert 'fine_deduct_wage' in _keys(_contract(text))
