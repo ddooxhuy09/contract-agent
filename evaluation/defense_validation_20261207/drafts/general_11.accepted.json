@@ -1,0 +1,18 @@
+[
+  {
+    "label": "Đúng",
+    "statement": "Hình thức kỷ luật cách chức chỉ áp dụng đối với viên chức quản lý.",
+    "context": "Điều 52, khoản 3 quy định về phạm vi áp dụng hình thức kỷ luật cách chức.",
+    "article": "52",
+    "quote": "Hình thức kỷ luật cách chức chỉ áp dụng đối với viên chức quản lý.",
+    "rationale": "Câu trích nguyên văn từ Điều 52, khoản 3 khẳng định rằng chỉ viên chức quản lý mới bị kỷ luật bằng cách chức, nên phát biểu là đúng."
+  },
+  {
+    "label": "Sai",
+    "statement": "Vị trí việc làm chỉ được xác định cho viên chức không có chức vụ quản lý.",
+    "context": "Điều 7, khoản 1 mô tả khái niệm vị trí việc làm trong đơn vị sự nghiệp công lập.",
+    "article": "7",
+    "quote": "Vị trí việc làm là công việc hoặc nhiệm vụ gắn với chức danh nghề nghiệp hoặc chức vụ quản lý tương ứng",
+    "rationale": "Điều 7, khoản 1 cho biết vị trí việc làm có thể gắn với chức vụ quản lý, do đó khẳng định chỉ dành cho viên chức không có chức vụ quản lý là sai."
+  }
+]

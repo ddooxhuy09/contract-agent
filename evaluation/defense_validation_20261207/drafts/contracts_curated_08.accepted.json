@@ -1,0 +1,18 @@
+[
+  {
+    "label": "Đúng",
+    "context": "Nhân viên đi làm muộn lần đầu. Khoản xử lý dưới đây nhằm kỷ luật việc đi muộn, không phải bồi thường thiệt hại hay khấu trừ thời gian không làm việc.",
+    "statement": "Công ty không được cắt 3% tiền lương đã phát sinh để thay việc xử lý kỷ luật.",
+    "article": "127",
+    "quote": "Điều 127. Các hành vi bị nghiêm cấm khi xử lý kỷ luật lao động\n1. Xâm phạm sức khỏe, danh dự, tính mạng, uy tín, nhân phẩm của người\nlao động.\n2. Phạt tiền, cắt lương thay việc xử lý kỷ luật lao động.\n3. Xử lý kỷ luật lao động đối với người lao động có hành vi vi phạm không\nđược quy định trong nội quy lao động hoặc không thỏa thuận trong hợp đồng lao\nđộng đã giao kết hoặc pháp luật về lao động không có quy định.",
+    "rationale": "Đối chiếu toàn Điều 127; hai biến thể đổi một giới hạn hoặc nghĩa vụ trong cùng bối cảnh."
+  },
+  {
+    "label": "Sai",
+    "context": "Nhân viên đi làm muộn lần đầu. Khoản xử lý dưới đây nhằm kỷ luật việc đi muộn, không phải bồi thường thiệt hại hay khấu trừ thời gian không làm việc.",
+    "statement": "Công ty được cắt 3% tiền lương đã phát sinh để thay việc xử lý kỷ luật.",
+    "article": "127",
+    "quote": "Điều 127. Các hành vi bị nghiêm cấm khi xử lý kỷ luật lao động\n1. Xâm phạm sức khỏe, danh dự, tính mạng, uy tín, nhân phẩm của người\nlao động.\n2. Phạt tiền, cắt lương thay việc xử lý kỷ luật lao động.\n3. Xử lý kỷ luật lao động đối với người lao động có hành vi vi phạm không\nđược quy định trong nội quy lao động hoặc không thỏa thuận trong hợp đồng lao\nđộng đã giao kết hoặc pháp luật về lao động không có quy định.",
+    "rationale": "Đối chiếu toàn Điều 127; hai biến thể đổi một giới hạn hoặc nghĩa vụ trong cùng bối cảnh."
+  }
+]

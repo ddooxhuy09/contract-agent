@@ -1,5 +1,17 @@
 # Đánh giá ALQAC và hợp đồng nhị phân — 06/12/2026
 
+## Vòng v6 theo yêu cầu tiết kiệm
+
+[Báo cáo v6](../../outputs/defense_eval_20261207_v6/index.html) giữ đề/gold; C026 và sáu câu luật chung mục tiêu đạt. ALQAC **87/100**, QA hợp đồng **45/48**, phân tích **47/48**; tập bổ sung lần lượt **22/24**, **24/24**, **23/24**. QA là một lượt đầy đủ. Phân tích bị dừng do tích hợp validator rộng chưa đầy đủ; sau khi sửa chỉ chạy lại ca chưa kiểm và phần chưa chạy, giữ ca đã đạt. Do đó điểm phân tích là tổng hợp qua nhiều phiên bản, không gọi là một lượt đầy đủ cùng bản mã. `STAGE_SOURCES.json` và `raw_source_file` truy vết từng ca; mọi raw/failure/unknown cũ được giữ. Chỉ chín câu tự luận ALQAC chấm ngữ nghĩa; không có điểm chất lượng căn cứ mới cho mọi câu. Tập bổ sung trở thành dev từ v6; nhãn AI chưa được chuyên gia duyệt.
+
+Tạo lại bảng/biểu đồ không gọi model: `python -m evaluation.defense_budget_report report`. Nguồn luật điện ảnh mới là toàn văn PDF chính thức, manifest/hash riêng; không dùng gold làm corpus. Corpus và mã cùng đổi nên không gán mức tăng riêng cho prompt. Không chạy lại các lỗi khác chưa sửa để chọn đáp án tốt hơn.
+
+## Vòng cải thiện 07/12/2026
+
+[Báo cáo đầy đủ](../../outputs/defense_eval_20261207_v5/index.html): lượt đầu ALQAC **88/100**, QA hợp đồng **46/48**, phân tích **47/48**; giữ nguyên đề/gold/model/corpus so với v4. Ba lượt trên 48 câu cho trung bình QA **95,14%**, phân tích **97,22%**; không coi lượt lặp là mẫu độc lập. Tập bổ sung khóa trước sửa đạt luật chung **18/24**, QA hợp đồng **24/24**, phân tích **23/24**; nhãn AI, chưa có chuyên gia duyệt và không cộng vào ALQAC. C026 còn sai. Bootstrap theo 24 cặp chạm/chứa 0 nên không tuyên bố cải thiện có ý nghĩa thống kê.
+
+Tạo lại báo cáo từ đầu ra đã lưu, không gọi model: `python -m evaluation.defense_round_report`. Runner `evaluation.defense_round` tái dùng cách sinh/chấm cũ, có guard mã/model/dữ liệu, resume ID chưa có và không chọn lượt tốt nhất. Snapshot có kiểm soát ở `outputs/defense_eval_20261207_v5/runtime/app`; các thay đổi workspace khác không nằm trong điểm đo. `VALIDATION.json` ghi cả kiểm thử đạt và các lần chẩn đoán lỗi trước đó; `DEFENSE_BRIEF.txt` là dàn ý và trả lời phản biện. Không triển khai sản phẩm.
+
 ## Lượt sửa và so sánh trước–sau
 
 [Báo cáo so sánh](../../outputs/defense_eval_20261206_v2/comparison.html) giữ nguyên 100 đề/gold ALQAC và 48 đề/gold hợp đồng. Không sinh lại câu trả lời baseline. Bộ trích nhãn nay chấp nhận Markdown/Unicode và kết luận mở đầu rõ, áp dụng lại cho cả cũ và mới: baseline ALQAC 52/100 (báo cáo cũ 46), QA hợp đồng 36/48 (cũ 33), phân tích 41/48. Lượt mới lần lượt **74/100, 37/48, 39/48**. Báo cáo liệt kê từng ca cải thiện/hồi quy và vẫn giữ các ca chưa kết luận trong mẫu số.

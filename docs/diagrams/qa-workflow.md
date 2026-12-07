@@ -2,6 +2,14 @@
 
 Đồ thị hỏi đáp trong `app/agents/qa_agent.py`.
 
+Vòng v8 giữ nguyên đồ thị: ngày tháng đơn lẻ không tự đưa thủ tục hành chính vào phạm vi BLDS. Ánh xạ 145/147/148 chỉ bổ sung khi câu nêu quan hệ dân sự; dữ kiện lịch ghi riêng khoảng cách hai ngày. Bộ kiểm câu trả lời yêu cầu sửa phép đếm bao gồm mâu thuẫn và không suy từ nguồn không nhắc ngày nghỉ thành hạn chót chắc chắn. DS48 giữ gold, cờ mơ hồ và kết quả không kết luận thay vì chọn lượt khớp nhãn nhưng sai lý do. Không đổi schema hay số lượt thử.
+
+Vòng hồi quy v7 giữ nguyên đồ thị: tìm luật độc lập để tên do planner chọn sai không loại luật điều chỉnh; nạp một bước dẫn chiếu cùng văn bản; ngày trong đề nhận thêm Điều 145/147/148 và dữ kiện thứ trong tuần từ thư viện chuẩn. Việc áp dụng quy tắc ngày nghỉ vẫn phải đối chiếu phạm vi. Topic lao động của câu độc lập dùng câu gốc, tránh rewrite tự thêm ngành; nhận diện thêm “lương … thanh toán”. Không thay model hoặc số lượt thử. Kết quả chọn lọc không phải điểm toàn bộ mới.
+
+Vòng sửa tiết kiệm v6 giữ nguyên node/cạnh và ngân sách LLM: scoped retrieval giữ cả câu hỏi gốc; tra Điều người dùng nêu trong văn bản kho xác minh; tên luật bỏ khác biệt dấu phẩy/khoảng trắng. Khi tên gợi ý không tồn tại hoặc không có nội dung tìm được, phục hồi nguồn theo đúng loại văn bản; kiểu “Luật” xét doc_type thay vì nhận thông tư có chữ Luật trong tiêu đề. Planner không được quyết định danh tính nguồn hay số Điều gold. Prompt tách chủ thể ban hành khỏi chủ thể xây dựng/trình/tổ chức thực hiện.
+
+Sửa 07/12/2026 trong node retrieve hiện có: tách Điều bối cảnh khỏi Điều mục tiêu; tên luật tra theo đầu tên và đúng loại văn bản, tránh thông tư hướng dẫn chiếm chỗ luật gốc. Kết quả scoped retrieval ghép đủ các khoản của Điều thực sự được tìm thấy, không nhận số Điều do model tự đoán. Topic anchor ưu tiên thời giờ làm bình thường/lương thử việc/cắt lương. Không thêm node, cạnh, retry hoặc thay API.
+
 ```mermaid
 flowchart TD
     S([START]) --> RT["retrieve: nhận diện bản sửa; tìm luật theo đề xuất hoặc Điều HĐ; memory"]
@@ -60,3 +68,5 @@ Bước `generate` còn kiểm tra diễn đạt nghĩa vụ/thời hạn qua `_
 Các nguồn đã chọn giữ nguyên toàn văn thay vì cắt ở 6.000 ký tự. `generate` chuẩn hóa mã nguồn ghép/có khoảng trắng, đối chiếu với cụm Điều gần mã và chỉ sửa mã sai khi có một nguồn cùng văn bản khớp duy nhất. Trường hợp không xác định được đi qua retry hiện có trước khi ghi lịch sử. Bản soạn lẫn mã nguồn chat, lặp toàn văn trong phần giải thích hoặc liệt kê ngoài yêu cầu chỉ dẫn chiếu cũng dùng cùng retry; các lỗi được gộp để sửa một lần.
 
 Đề xuất giữ trong metadata được đưa vào bản sao history gửi LLM đúng phiên bản; không thêm vào câu trả lời hiển thị. Khi hỏi “bản sửa đó”, truy hồi lấy câu chữ của thẻ đúng Điều, không lấy nhận định cũ làm kết luận. Nhánh soạn chỉ dẫn chiếu dùng prompt ngắn và vẫn đi qua các bộ kiểm tra/retry ở node `generate` hiện có.
+
+Nhánh rà toàn hợp đồng nhận các câu hỏi tổng quát tự nhiên như “hợp đồng của tôi sai cái gì sửa như nào?”. Hệ thống lấy đủ các Điều của phiên bản, thay vì để AI trả lời toàn hợp đồng từ một số chunk gần nghĩa; câu hỏi chỉ rõ Điều hoặc chủ đề riêng vẫn dùng nhánh truy hồi hẹp. Log trích dẫn bị loại có kèm danh sách Điều đã truy hồi và phạm vi, không kèm nội dung hợp đồng.

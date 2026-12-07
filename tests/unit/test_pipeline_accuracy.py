@@ -258,7 +258,9 @@ def test_fetch_provision_asks_for_the_exact_khoan_and_trims_the_chunk(monkeypatc
     monkeypatch.setattr(ctx, "get_legal_chunks", lambda: chunks)
     got = resolver.fetch_provision("139264", 137, 3)
     assert chunks.calls[-1] == ("139264", r"\.D137\.K3(\.|$)", 12)
-    assert got == {"quote": "Điều 137. Bảo vệ thai sản\n3. Không được sa thải vì mang thai.", "path": "139264.C10.D137.K3"}
+    assert got["quote"] == "Điều 137. Bảo vệ thai sản\n3. Không được sa thải vì mang thai."
+    assert got["path"] == "139264.C10.D137.K3"
+    assert "Điều 138" not in got.get("source_quote", "")
     resolver.fetch_provision("139264", 21, 1, "dd")
     assert chunks.calls[-1][1] == r"\.D21\.K1\.dd$"
     assert resolver.fetch_provision(None, 21, 1) is None

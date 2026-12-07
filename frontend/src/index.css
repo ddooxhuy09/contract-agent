@@ -4,20 +4,8 @@
 
 @layer base {
   html {
-    font-size: 15px;
+    font-size: 16px;
     -webkit-text-size-adjust: 100%;
-  }
-
-  @media (min-width: 768px) {
-    html {
-      font-size: 16px;
-    }
-  }
-
-  @media (min-width: 1536px) {
-    html {
-      font-size: 17px;
-    }
   }
 
   body {
@@ -173,8 +161,34 @@
   animation: progress-sweep 1.4s ease-in-out infinite;
 }
 
-.discussion-workspace .chat-answer { font-size: 1rem; line-height: 1.75; }
-.discussion-workspace .chat-answer h4 { font-size: 1rem; }
+.discussion-workspace .chat-answer { font-size: 0.75rem; line-height: 1.65; }
+.discussion-workspace .chat-answer h4 { font-size: 0.75rem; }
 .discussion-workspace .chat-source-title,
 .discussion-workspace .chat-source-excerpt,
-.discussion-workspace .chat-source-excerpt blockquote { font-size: 0.9375rem; }
+.discussion-workspace .chat-source-excerpt blockquote { font-size: 0.75rem; }
+
+.report-info > .report-info-content { display: none; }
+.report-info[open] > .report-info-content { display: block; }
+@media (hover: hover) {
+  .report-info:hover > .report-info-content { display: block; }
+}
+
+/* Shared dropdowns use the top layer to avoid clipping inside panels/dialogs. */
+.select-field { display: inline-block; min-width: 0; max-width: 100%; vertical-align: middle; }
+.select-trigger { min-width: 0; max-width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; width: 100%; min-height: 2.5rem; padding: 0.55rem 0.75rem; border: 1px solid #d5dbe5; border-radius: 0.5rem; background: #fff; color: #303b50; text-align: left; font-size: 0.8125rem; font-weight: 500; line-height: 1.45; cursor: pointer; }
+.select-trigger:hover { border-color: #9aaac3; background: #f9fbfe; }
+.select-trigger[aria-expanded="true"] { border-color: #2f5597; box-shadow: 0 0 0 3px #2f559712; }
+.select-trigger:disabled, fieldset:disabled .select-trigger { opacity: 0.5; cursor: not-allowed; }
+.select-chevron { flex-shrink: 0; color: #687287; }
+.select-value { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; min-width: 0; }
+.select-menu { position: fixed; inset: auto; margin: 0; padding: 0.3rem; border: 1px solid #d5dbe5; border-radius: 0.65rem; background: #fff; color: #161b26; box-shadow: 0 8px 30px #162b4c26; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.select-option { display: flex; align-items: center; gap: 0.75rem; padding: 0.65rem 0.7rem; min-height: 2.5rem; border-radius: 0.35rem; font-size: 0.8125rem; line-height: 1.5; cursor: pointer; }
+.select-option + .select-option { margin-top: 0.15rem; }
+.select-option.is-active { background: #f0f4fa; }
+.select-option[aria-selected="true"] { color: #2f5597; background: #e8f0fb; }
+.select-option-copy { min-width: 0; flex: 1; overflow-wrap: anywhere; white-space: normal; }
+.select-check { width: 1rem; flex-shrink: 0; font-weight: 600; }
+
+/* Consistent hit area for icon actions. */
+button:has(> .button-icon) { display: inline-flex; align-items: center; justify-content: center; min-width: 2.75rem; min-height: 2.75rem; text-decoration: none; }
+.button-icon { font-size: 1.25rem; line-height: 1; }

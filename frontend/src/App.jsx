@@ -20,6 +20,13 @@ export default function App() {
   const [result, setResult] = useState(null);
   const [view, setView] = useState("list");
   const [analysisTab, setAnalysisTab] = useState("report");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [desktopOutline, setDesktopOutline] = useState(null);
+  const [mobileOutline, setMobileOutline] = useState(null);
+  const [desktopVersion, setDesktopVersion] = useState(null);
+  const [mobileVersion, setMobileVersion] = useState(null);
+  const [desktopHistory, setDesktopHistory] = useState(null);
+  const [mobileHistory, setMobileHistory] = useState(null);
   // Switch to the report tab whenever a different analysis result is shown
   // (state adjusted during render instead of in an effect).
   const [seenContractId, setSeenContractId] = useState(undefined);
@@ -183,6 +190,14 @@ export default function App() {
   return (
     <div className="min-h-screen bg-paper text-ink flex">
       <Sidebar
+        mobileOpen={mobileMenuOpen}
+        onMobileOpenChange={setMobileMenuOpen}
+        onDesktopOutline={setDesktopOutline}
+        onMobileOutline={setMobileOutline}
+        onDesktopVersion={setDesktopVersion}
+        onDesktopHistory={setDesktopHistory}
+        onMobileHistory={setMobileHistory}
+        onMobileVersion={setMobileVersion}
         activeNav={activeNav}
         analysisTab={analysisTab}
         hasAnalysis={Boolean(result)}
@@ -201,6 +216,10 @@ export default function App() {
 
       {result ? (
         <AnalysisResult
+          onOutlineNavigate={() => setMobileMenuOpen(false)}
+          outlineTargets={[desktopOutline, mobileOutline].filter(Boolean)}
+          versionTargets={[desktopVersion, mobileVersion].filter(Boolean)}
+          historyTargets={[desktopHistory, mobileHistory].filter(Boolean)}
           key={result.contractId}
           onResultChange={(updated) => setResult((prev) => ({ ...prev, analysis: updated.analysis, risks: updated.risks }))}
           contractId={result.contractId}

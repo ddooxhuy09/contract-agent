@@ -1,0 +1,18 @@
+[
+  {
+    "label": "Đúng",
+    "context": "Doanh nghiệp áp dụng và đã thông báo chế độ thời giờ làm việc theo tuần. Nhân viên trưởng thành làm công việc thông thường; thời gian dưới đây là giờ làm việc bình thường, không phải làm thêm.",
+    "statement": "Nhân viên làm việc bình thường 9 giờ mỗi ngày, 5 ngày mỗi tuần.",
+    "article": "105",
+    "quote": "Điều 105. Thời giờ làm việc bình thường\n1. Thời giờ làm việc bình thường không quá 08 giờ trong 01 ngày và không\nquá 48 giờ trong 01 tuần.\n2. Người sử dụng lao động có quyền quy định thời giờ làm việc theo ngày\nhoặc tuần nhưng phải thông báo cho người lao động biết; trường hợp theo tuần thì\nthời giờ làm việc bình thường không quá 10 giờ trong 01 ngày và không quá 48\ngiờ trong 01 tuần.\nNhà nước khuyến khích người sử dụng lao động thực hiện tuần làm việc 40\ngiờ đối với người lao động.\n3. Người sử dụng lao động có trách nhiệm bảo đảm giới hạn thời gian làm\nviệc tiếp xúc với yếu tố nguy hiểm, yếu tố có hại đúng theo quy chuẩn kỹ thuật\nquốc gia và pháp luật có liên quan.",
+    "rationale": "Đối chiếu toàn Điều 105; hai biến thể đổi một giới hạn hoặc nghĩa vụ trong cùng bối cảnh."
+  },
+  {
+    "label": "Sai",
+    "context": "Doanh nghiệp áp dụng và đã thông báo chế độ thời giờ làm việc theo tuần. Nhân viên trưởng thành làm công việc thông thường; thời gian dưới đây là giờ làm việc bình thường, không phải làm thêm.",
+    "statement": "Nhân viên làm việc bình thường 11 giờ mỗi ngày, 5 ngày mỗi tuần.",
+    "article": "105",
+    "quote": "Điều 105. Thời giờ làm việc bình thường\n1. Thời giờ làm việc bình thường không quá 08 giờ trong 01 ngày và không\nquá 48 giờ trong 01 tuần.\n2. Người sử dụng lao động có quyền quy định thời giờ làm việc theo ngày\nhoặc tuần nhưng phải thông báo cho người lao động biết; trường hợp theo tuần thì\nthời giờ làm việc bình thường không quá 10 giờ trong 01 ngày và không quá 48\ngiờ trong 01 tuần.\nNhà nước khuyến khích người sử dụng lao động thực hiện tuần làm việc 40\ngiờ đối với người lao động.\n3. Người sử dụng lao động có trách nhiệm bảo đảm giới hạn thời gian làm\nviệc tiếp xúc với yếu tố nguy hiểm, yếu tố có hại đúng theo quy chuẩn kỹ thuật\nquốc gia và pháp luật có liên quan.",
+    "rationale": "Đối chiếu toàn Điều 105; hai biến thể đổi một giới hạn hoặc nghĩa vụ trong cùng bối cảnh."
+  }
+]

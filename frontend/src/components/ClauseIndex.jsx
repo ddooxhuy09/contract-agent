@@ -1,94 +1,27 @@
-import { useMemo, useState } from "react";
-import { formatDisplayText } from "../lib/presentation";
+import { useState } from "react";
 import { severityLabel } from "../lib/riskDisplay";
 
-export default function ClauseIndex({ clauses, risksByClause, onOpenIssueKey, defaultOpen = false }) {
-  const [open, setOpen] = useState(defaultOpen);
-  const [expanded, setExpanded] = useState(null);
-
-  const rows = useMemo(() => {
-    return (clauses || []).map((c) => {
-      const num = String(c.clause_number);
-      const linked = risksByClause.get(num) || [];
-      const top = linked.find((x) => x.severity === "critical") || linked[0];
-      return { clause: c, linked, top };
-    });
-  }, [clauses, risksByClause]);
-
-  return (
-    <section className="mb-section-gap card overflow-hidden">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 text-left hover:bg-quiet-soft/40 transition-colors"
-        aria-expanded={open}
-      >
-        <span className="section-title flex items-center gap-2.5">
-          <span className="material-symbols-outlined text-quiet">list_alt</span>
-          Mục lục điều khoản
-          <span className="text-[0.8125rem] font-normal text-ink-faint">({rows.length})</span>
-        </span>
-        <span className="material-symbols-outlined text-ink-faint">
-          {open ? "expand_less" : "expand_more"}
-        </span>
-      </button>
-
-      {open && (
-        <div className="border-t border-rule divide-y divide-rule max-h-[min(28rem,50vh)] overflow-y-auto">
-          {rows.length === 0 ? (
-            <p className="px-3.5 py-3 ui-text text-ink-muted">Không trích xuất được điều khoản nào.</p>
-          ) : (
-            rows.map(({ clause, linked, top }) => {
-              const num = String(clause.clause_number);
-              const isOpen = expanded === num;
-              return (
-                <div key={num} className="px-4 sm:px-5 py-3">
-                  <div className="flex items-start gap-2">
-                    <button
-                      type="button"
-                      className="flex-1 text-left min-w-0"
-                      onClick={() => setExpanded(isOpen ? null : num)}
-                    >
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-[0.875rem] font-medium text-ink-faint tabular-nums w-7 shrink-0">
-                          {clause.clause_number}
-                        </span>
-                        <span className="text-[0.875rem] font-medium text-ink">
-                          {clause.title || `Điều ${clause.clause_number}`}
-                        </span>
-                        {top && (
-                          <span
-                            className={`text-[0.6875rem] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded-full ${
-                              top.severity === "critical"
-                                ? "bg-stamp-soft text-stamp"
-                                : "bg-caution-soft text-caution"
-                            }`}
-                          >
-                            {severityLabel(top.severity)}
-                            {linked.length > 1 ? ` · ${linked.length}` : ""}
-                          </span>
-                        )}
-                      </div>
-                      {isOpen && (
-                        <p className="mt-1.5 ui-text text-ink-muted pl-7">{formatDisplayText(clause.summary)}</p>
-                      )}
-                    </button>
-                    {top && (
-                      <button
-                        type="button"
-                        onClick={() => onOpenIssueKey?.(top.key)}
-                        className="text-[0.8125rem] font-medium text-quiet shrink-0 hover:underline pt-0.5"
-                      >
-                        Xem lỗi
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })
-          )}
-        </div>
-      )}
-    </section>
+export default function ClauseIndex({ risks, onOpenIssueKey, onNavigate }) {
+  const [query, setQuery] = useState("");
+  const search = query.trim().toLocaleLowerCase("vi").replace(/^điều\s*/, "");
+  const rows = risks.filter(risk =>
+    !search || `${severityLabel(risk.severity)} ${risk.number} ${risk.clause_ref || ""} ${risk.title || ""}`.toLocaleLowerCase("vi").includes(search),
   );
+
+  return <nav aria-label="Mục lục lỗi" className="min-w-0 pt-1">
+      <div className="px-2 pt-1 pb-2">
+        <input aria-label="Tìm lỗi theo số, mức độ hoặc điều khoản" type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Tìm lỗi…" className="min-h-10 w-full rounded-md border border-rule bg-paper/50 px-3 text-xs" />
+      </div>
+      <ul className="max-h-[45vh] space-y-1 overflow-y-auto overscroll-contain pb-1">
+        {rows.map(risk => {
+          return <li key={risk.key} className="rounded-lg hover:bg-quiet-soft focus-within:bg-quiet-soft">
+            <button type="button" onClick={() => { onOpenIssueKey(risk.key); onNavigate?.(); }} className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left">
+              <span aria-hidden="true" className={risk.severity === "critical" ? "text-stamp" : "text-caution"}>●</span>
+              <span className="min-w-0 text-xs font-semibold text-quiet">{severityLabel(risk.severity)} · {risk.number}{risk.clause_ref ? ` · ${risk.clause_ref}` : ""}</span>
+            </button>
+          </li>;
+        })}
+      </ul>
+      {rows.length === 0 && <p role="status" className="px-4 pb-3 text-sm text-ink-muted">{search ? "Không tìm thấy lỗi phù hợp." : "Không có lỗi cần xử lý."}</p>}
+  </nav>;
 }

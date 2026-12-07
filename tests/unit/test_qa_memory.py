@@ -128,7 +128,7 @@ def test_verified_source_link_survives_answer_and_memory(monkeypatch):
     })])
     monkeypatch.setattr(qa, "get_chat_model", lambda provider="gemini", **kwargs: fake)
     result = asyncio.run(qa.answer_question("bồi thường thế nào?", "c-source"))
-    assert "[Đối chiếu nguồn 1](https://example.org/law?tabs=toan-van#article5)" in result.answer
+    assert "[Đối chiếu nguồn 1](https://example.org/law?tabs=toan-van#article5:~:text=" in result.answer
     assert result.answer in asyncio.run(mem.load_qa_memory("c-source"))
 
 
@@ -140,6 +140,16 @@ def test_structured_citations_include_actual_source_excerpt_without_inline_marke
     assert "https://example.org/law#127" in answer
     assert "Nguồn 99" not in answer
     assert qa._linked_legal_citations("Không có nguồn.", evidence, "L1") == "Không có nguồn."
+
+
+def test_source_labels_preserve_exact_coordinates_but_aggregated_articles_do_not_claim_one_point():
+    source = {"doc_number": "45/2019/QH14", "article": 98, "path": "law.D98.K1.a", "quote": "Ngày thường, ít nhất 150%."}
+    answer = qa._linked_legal_citations("Đối chiếu [L1].", [source])
+    assert "Điểm a · Khoản 1 · Điều 98 · 45/2019/QH14" in answer
+    grouped = {**source, "evidence_paths": ["law.D98.K1.a", "law.D98.K1.b"]}
+    answer = qa._linked_legal_citations("Đối chiếu [L1].", [grouped])
+    assert "**Nguồn 1 — Điều 98 · 45/2019/QH14**" in answer
+    assert "Khoản 1" not in answer
 
 
 def test_mismatched_article_does_not_get_a_misleading_link():

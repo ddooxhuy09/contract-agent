@@ -1,3 +1,4 @@
+import SelectField from "./SelectField";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { formatDate } from "../lib/presentation";
 import { fetchProvisionGraph } from "../api";
@@ -252,8 +253,8 @@ export default function ProvisionGraph({ paths }) {
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2 border-b border-rule text-[0.8125rem] text-ink-muted">
         <label className="flex items-center gap-2">
           Văn bản
-          <select
-            className="rounded border border-rule bg-paper-raised px-2 py-1 text-ink"
+          <SelectField aria-label="Văn bản"
+            className="w-56"
             value={docFilter}
             onChange={(e) => { setDocFilter(e.target.value); setSelected(null); setView(DEFAULT_VIEW); }}
           >
@@ -263,7 +264,7 @@ export default function ProvisionGraph({ paths }) {
                 {docLabel(d)}
               </option>
             ))}
-          </select>
+          </SelectField>
         </label>
         {[
           ["hier", "Thuộc (cấp trên)"],
@@ -283,7 +284,7 @@ export default function ProvisionGraph({ paths }) {
         >
           Đặt lại góc nhìn
         </button>
-        {selected && <button type="button" className="underline" onClick={() => setSelected(null)}>Bỏ chọn</button>}
+        {selected && <button type="button" className="underline" onClick={() => setSelected(null)}><span className="material-symbols-outlined button-icon" aria-hidden="true" title="Bỏ chọn">deselect</span><span className="sr-only">Bỏ chọn</span></button>}
       </div>
 
       <svg

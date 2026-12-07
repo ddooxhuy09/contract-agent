@@ -12,6 +12,69 @@ from app.agents.preamble_citations import (
 )
 from app.schemas.contract import RiskItem
 
+
+def _replacement_case(monkeypatch, *, relation="thay_the", status=1, effective="2025-01-01", multiple=False,
+                      old_title="Luật thử nghiệm", new_title="Luật thử nghiệm"):
+    import app.agents.preamble_citations as pre
+    import app.infrastructure.retrieval.context as ctx
+
+    old = dict(doc_id="old", doc_num="1/2020/QH14", title=old_title,
+               status_flag=2, eff_from="2020-07-01", eff_to="2025-01-01", issue_date="2020-01-01")
+    new = dict(doc_id="new", doc_num="2/2024/QH15", title=new_title,
+               status_flag=status, eff_from=effective, issue_date="2024-06-01", source_url="https://example.org/new")
+
+    class Docs:
+        def find_related_effective_after(self, ids, after):
+            assert ids == ["old"] and after == date(2020, 7, 1)
+            rows = [{**new, "base_doc_id": "old", "relation_type": relation}]
+            if multiple:
+                rows.append({**new, "doc_id": "other", "doc_num": "3/2024/QH15", "relation_type": relation})
+            return rows
+
+    monkeypatch.setattr(ctx, "get_legal_docs", lambda: Docs())
+    monkeypatch.setattr(pre, "_lookup_doc", lambda number, **kw: old if number == old["doc_num"] else
+                        {**new, "doc_id": "other", "doc_num": number} if number.startswith("3/") else new)
+    return pre.check_preamble_citations(
+        "Căn cứ Luật thử nghiệm số 1/2020/QH14;\nCăn cứ Quyết định số 11/2026/QĐ-KT/ABC của Giám đốc Công ty;",
+        as_of_date="2026-11-16",
+    )[0]
+
+
+def test_preamble_supplies_verified_replacement_and_copyable_draft(monkeypatch):
+    risk = _replacement_case(monkeypatch)
+    assert "2/2024/QH15 ngày 01/06/2024" in risk.revised_clause
+    assert "1/2020/QH14" not in risk.revised_clause
+    assert "11/2026/QĐ-KT/ABC" in risk.revised_clause
+    assert any(c.doc_number == "2/2024/QH15" and c.source_url for c in risk.legal_citations)
+    assert any("Thay căn cứ" in a for a in risk.actions)
+
+
+@pytest.mark.parametrize("kwargs", [
+    {"relation": "AMENDS"}, {"relation": "REPEALS"}, {"status": 2},
+    {"status": 0}, {"effective": "2027-01-01"}, {"effective": "2019-01-01"}, {"multiple": True},
+])
+def test_preamble_does_not_guess_unverified_or_ambiguous_replacement(monkeypatch, kwargs):
+    risk = _replacement_case(monkeypatch, **kwargs)
+    assert risk.revised_clause is None
+    assert any("Chưa xác minh được văn bản thay thế" in a for a in risk.actions)
+
+
+def test_employment_law_cannot_replace_social_insurance_law_even_with_supersedes_edge(monkeypatch):
+    risk = _replacement_case(monkeypatch, old_title="Luật Bảo hiểm xã hội số 41/2024/QH15",
+                             new_title="Luật Việc làm số 74/2025/QH15")
+    assert risk.severity == "warning"
+    assert risk.revised_clause is None
+    assert not any("Thay căn cứ" in action for action in risk.actions)
+    assert not any(c.doc_number == "2/2024/QH15" for c in risk.legal_citations)
+    assert any("dữ liệu hiệu lực mâu thuẫn" in c.status for c in risk.legal_citations)
+    assert any("chưa đủ căn cứ xác nhận hết hiệu lực toàn bộ" in reason for reason in risk.reasons)
+
+
+def test_replacement_subject_does_not_include_secondary_amending_instrument():
+    from app.agents.preamble_citations import _instrument_subject
+    assert _instrument_subject("Luật Việc làm số 38/2013/QH13 đã được sửa đổi bởi Luật số 41/2024/QH15") == "luật việc làm"
+    assert _instrument_subject("Luật Bảo hiểm xã hội năm 2024") == "luật bảo hiểm xã hội"
+
 SAMPLE = Path(__file__).resolve().parents[2] / "data" / "demo_contracts" / "CÔNG TY CỔ PHẦN CÔNG NGHỆ TƯƠNG LAI_SAI.md"
 
 
@@ -93,6 +156,7 @@ def test_preamble_flags_date_mismatch():
         risks = check_preamble_citations(text, as_of_date="2026-07-15")
     assert risks
     assert any("không khớp ngày ban hành" in r for r in (risks[0].reasons or []))
+    assert "ngày 20/11/2019" in risks[0].revised_clause
 
 
 def test_preamble_ok_when_docs_valid():

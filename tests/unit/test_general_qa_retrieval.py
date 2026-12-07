@@ -46,6 +46,9 @@ def test_general_search_uses_only_names_resolved_from_database(monkeypatch):
             return [('verified-id',)] if name == 'Luật Thương mại' else []
     class Search:
         def search(self, query, **kwargs):
+            if not kwargs.get('doc_ids'):
+                assert kwargs['doc_type_hint']=='Luật'
+                return []
             assert kwargs['doc_ids'] == ['verified-id']
             assert kwargs['as_of_date'] == '2026-01-15'
             return [RetrievedChunk(content='Điều luật', metadata={'doc_id': 'verified-id'})]

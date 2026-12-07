@@ -213,3 +213,46 @@ def test_scanned_pdf_renders_into_local_ocr(tmp_path, monkeypatch):
     assert lang == "vie"
     assert width >= 600 and height >= 900
     assert width / height == pytest.approx(2 / 3, abs=0.002)
+
+
+def test_ocr_layout_reflows_wrapped_lines_and_preserves_items_and_values():
+    from app.document.parser import _ocr_text
+
+    words = ["se", "Ca 1: 06h00 - 14h00", "e", "Ca 2: 14h00 - 22h00",
+             "Không quá 12", "giờ.", "Lương: 5,300,000 đồng, 70%", "Điều 3: Quyền lợi",
+             "Hợp Đồng Lao Động - Công ty X 1/6"]
+    data = {
+        "text": words,
+        "page_num": [1] * 9, "block_num": [1] * 9, "par_num": [1] * 7 + [2, 3],
+        "line_num": [1, 1, 2, 2, 3, 4, 5, 1, 1],
+        "left": [100, 140, 100, 140, 140, 140, 140, 100, 100],
+        "top": [100, 100, 140, 140, 180, 210, 250, 300, 960],
+        "width": [8, 300, 8, 300, 750, 40, 400, 300, 800],
+        "height": [8, 20, 8, 20, 20, 20, 20, 20, 12],
+    }
+    assert _ocr_text(data, 1000, 1000).splitlines() == [
+        "• Ca 1: 06h00 - 14h00", "• Ca 2: 14h00 - 22h00", "Không quá 12 giờ.",
+        "Lương: 5,300,000 đồng, 70%", "Điều 3: Quyền lợi",
+    ]
+    # Body text resembling a footer and ordinary short words are retained.
+    data["top"][-1] = 600
+    data["height"][0] = 20
+    assert "Hợp Đồng Lao Động - Công ty X 1/6" in _ocr_text(data, 1000, 1000)
+    assert _ocr_text(data, 1000, 1000).startswith("se Ca 1:")
+
+
+@pytest.mark.parametrize("footer", [
+    "Phụ lục hợp đông — Công ty X 1⁄2", "Hợp Đồng Lao Động - Công ty X 41/6",
+    "————————————————————",
+])
+def test_ocr_removes_only_bottom_footer_and_collapses_duplicate_bullets(footer):
+    from app.document.parser import _ocr_text
+
+    data = {
+        "text": ["- _ Thời gian: 48 giờ/tuần.", footer],
+        **{field: [1, 2] for field in ("page_num", "block_num", "par_num", "line_num")},
+        "left": [100, 100], "top": [100, 960], "width": [800, 800], "height": [20, 12],
+    }
+    assert _ocr_text(data, 1000, 1000) == "- Thời gian: 48 giờ/tuần."
+    data["top"][1] = 500
+    assert footer in _ocr_text(data, 1000, 1000)

@@ -1,0 +1,18 @@
+[
+  {
+    "label": "Đúng",
+    "statement": "Người sử dụng lao động không được sử dụng người lao động làm việc ban đêm trong thời gian mang thai từ tháng thứ 07.",
+    "context": "Trong Điều 137 của Bộ luật Lao động năm 2019, quy định bảo vệ thai sản cho người lao động nữ.",
+    "article": "137",
+    "quote": "Người sử dụng lao động không được sử dụng người lao động làm việc ban đêm, làm thêm giờ và đi công tác xa trong trường hợp sau đây:",
+    "rationale": "Câu khẳng định đúng vì Điều 137 quy định rõ ràng rằng người sử dụng lao động không được cho người lao động làm việc ban đêm khi mang thai từ tháng thứ 07 (hoặc tháng thứ 06 trong điều kiện đặc biệt)."
+  },
+  {
+    "label": "Sai",
+    "statement": "Người sử dụng lao động được sử dụng người lao động làm việc ban đêm trong thời gian mang thai từ tháng thứ 07.",
+    "context": "Trong Điều 137 của Bộ luật Lao động năm 2019, quy định bảo vệ thai sản cho người lao động nữ.",
+    "article": "137",
+    "quote": "Người sử dụng lao động không được sử dụng người lao động làm việc ban đêm, làm thêm giờ và đi công tác xa trong trường hợp sau đây:",
+    "rationale": "Câu sai vì Điều 137 cấm chứ không cho phép việc sử dụng người lao động làm việc ban đêm trong thời gian mang thai; từ “được” là ngược lại với quy định pháp luật."
+  }
+]

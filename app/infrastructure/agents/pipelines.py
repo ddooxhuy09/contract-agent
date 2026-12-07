@@ -46,6 +46,11 @@ def _retry_on_dropped_connection(fn: Callable[..., Awaitable[T]]) -> Callable[..
 
 
 class LangGraphAnalyzePipeline:
+    def enrich_required_content(self, analysis: dict[str, Any]) -> dict[str, Any]:
+        from app.agents.labor_completeness import enrich_required_content
+
+        return enrich_required_content(analysis)
+
     async def run(
         self, full_text: str, contract_id: str, provider: str = DEFAULT_PROVIDER
     ) -> tuple[Any, list[Any]]:

@@ -2,7 +2,9 @@
 
 Stack: FastAPI · Postgres/pgvector (ltree) · Groq (gpt-oss-120b) / Gemini · BAAI/bge-m3 · React (Vite)
 
-Chat hiển thị kết luận nổi bật, đề mục, danh sách, trích dẫn hợp đồng và nhấn đậm nội dung quan trọng; hỗ trợ cả câu trả lời cũ và câu trả lời qua SSE. Markdown chỉ hỗ trợ các định dạng này cùng code và liên kết HTTP(S), không render HTML. Prompt phân biệt dẫn chứng hợp đồng, căn cứ pháp luật và khuyến nghị; mã nguồn [L1]… được backend đổi thành link đối chiếu bằng cùng hàm deep link của báo cáo phân tích (DOM anchor hoặc text fragment). Nguồn thiếu URL không tạo link. Kiểm tra trình bày: `cd frontend` rồi `npm test`.
+Chat hiển thị kết luận nổi bật, đề mục, danh sách, trích dẫn hợp đồng và nhấn đậm nội dung quan trọng; hỗ trợ cả câu trả lời cũ và câu trả lời qua SSE. Markdown chỉ hỗ trợ các định dạng này cùng code và liên kết HTTP(S), không render HTML. Prompt phân biệt dẫn chứng hợp đồng, căn cứ pháp luật và khuyến nghị; mã nguồn [L1]… được backend đổi thành link đối chiếu bằng cùng hàm deep link của báo cáo phân tích (kết hợp DOM anchor và text fragment để tô phạm vi trích dẫn trên trình duyệt hỗ trợ). Nguồn thiếu URL không tạo link. Kiểm tra trình bày: `cd frontend` rồi `npm test`.
+
+Báo cáo đặt **Nội dung hợp đồng** ngay dưới **Hồ sơ hợp đồng**, có số lượng và số thứ tự cho các nhóm Nghiêm trọng, Cần chú ý, Thông tin đối chiếu và Góp ý. Nhận xét mở sẵn, đóng độc lập; mục **Nội dung bổ sung** tách bắt buộc và góp ý bổ sung không bắt buộc, đặt nội dung cạnh nguồn đối chiếu. Các mục đã có và không áp dụng được trình bày riêng, có nguồn luật theo từng mục; khi mở báo cáo cũ, hệ thống bổ sung nguồn từ corpus theo ngày đối chiếu đã lưu, không chạy lại AI hay ghi đè snapshot. Nhãn nguồn đọc từ điểm → khoản → Điều → số văn bản. Nút trao đổi mở hộp chọn phiên, mặc định tạo phiên mới; câu hỏi mang đúng mục báo cáo và phiên bản đã chọn, đính kèm chỉ gắn với phiên đích.
 
 Phạm vi: hợp đồng lao động. Đây không phải tư vấn pháp lý; xem [`docs/PHAM_VI.md`](docs/PHAM_VI.md).
 
@@ -10,7 +12,7 @@ Bản tích hợp ngày 28/11/2026: xem [ghi chú bàn giao cho team](docs/MAIN_
 
 ## Giới hạn
 
-Nếu localhost:5173 bị ứng dụng khác chiếm hoặc WSL IPv6 timeout, dùng `docker compose -p contractlens -f docker-compose.yml -f docker-compose.local-access.yml up -d --no-deps api frontend` rồi mở `http://127.0.0.1:5174/`. Override chỉ đổi cổng frontend và địa chỉ API/CORS của ContractLens.
+ContractLens dùng cổng 5173, dành cổng 5174 cho Healthcare. Khi cần truy cập API qua loopback, dùng `docker compose -p contractlens -f docker-compose.yml -f docker-compose.local-access.yml up -d --no-deps api frontend` rồi mở `http://127.0.0.1:5173/`.
 
 Cảnh báo hiệu lực hiển thị một dòng trong báo cáo: tên nguồn luật/Điều trích dẫn, ngày thay đổi hiệu lực, số ngày còn lại và link nguồn nếu có. Kiểm tra khi phân tích, không có chuông, polling hay tác vụ nền. Chỉ hiện khi có thay đổi đã xác minh trong vòng một năm và trong thời hạn hợp đồng. Test SQL phần trích dẫn: `RUN_LEGAL_ALERT_DB_TESTS=1 python -m pytest tests/integration/test_legal_alert_monitor.py -q` (bảng tạm, rollback).
 
@@ -33,6 +35,7 @@ Chat tự highlight tham chiếu Điều/khoản trong nội dung và tách danh
 ## Chạy bằng Docker
 
 WIP local có màn hình **Đồ thị pháp luật** sau đăng nhập: tìm văn bản, xem quan hệ và toàn văn; thẻ trích dẫn trong báo cáo mở văn bản tương ứng trên đồ thị. Bốn API chỉ đọc dưới `/api/v1/legal-graph` đi qua `BrowseLegalGraph` và port `LegalGraphRepository`, nối tại `AppContainer`; không đổi schema DB. Xem [luồng API](docs/diagrams/api-request-lifecycle.md).
+
 
 PDF scan: mỗi trang không có lớp chữ được render ở 300 DPI và OCR; PDF trộn trang chữ/scan giữ nguyên thứ tự. Trang không đọc được sẽ từ chối cả tệp để tránh phân tích thiếu nội dung.
 
@@ -123,6 +126,12 @@ cd frontend && npm install && npm run dev      # lint: npm run lint, build: npm 
 
 Judge gọi client với `json_mode=True` (dùng cấu hình JSON có sẵn của provider), kể cả khi sửa câu trả lời hoặc đổi key. Chỉ chuẩn hóa hoa/thường và khoảng trắng của nhãn enum; nhãn lạ vẫn bị loại. Log verdict bị loại ghi nguyên nhân định dạng/nhãn, không thêm nội dung hợp đồng. Test: `tests/unit/test_llm_retry.py`, `tests/unit/test_risk_flagger.py`.
 
+Phân tích từng Điều ưu tiên các Điều BLLĐ được dẫn rõ, giữ nguồn truy hồi của các văn bản khác khi bổ sung nguồn theo chủ đề và tra riêng Luật Bảo vệ dữ liệu cá nhân, Luật Sở hữu trí tuệ cùng luật sửa đổi trong corpus bằng tên văn bản đầy đủ. Với điều khoản hỗn hợp, truy vấn sở hữu trí tuệ lấy riêng đoạn thỏa thuận liên quan; nguồn ghép toàn Điều giữ path từng khoản để trích đúng vị trí. Ngữ cảnh giữ toàn văn điều khoản và các nguồn đã chọn, không cắt giữa đoạn luật. Nhận xét phải có câu hợp đồng trích nguyên văn; nội dung bị cho là thiếu được đối chiếu lại với điều khoản, điều dẫn chiếu và bối cảnh đã cung cấp trong số lượt thử hiện có. Không buộc liệt kê lại căn cứ chấm dứt khi điều khoản đã giới hạn theo trường hợp/trình tự pháp luật quy định. Không xác minh được nguồn luật thì chỉ trả giới hạn kiểm chứng, bỏ kết luận/khuyến nghị/bản sửa chưa có căn cứ; không coi thiếu trích dẫn luật là lỗi hợp đồng. Đây là chốt kiểm chứng trích dẫn và câu chữ, không bảo đảm mọi suy luận pháp lý đều đúng. Báo cáo cũ cần phân tích lại để nhận kết quả mới.
+
+Đề xuất thay văn bản ở phần căn cứ phải khớp tên văn bản chính, ngoài điều kiện quan hệ thay thế/ngày hiệu lực. Nếu corpus ghi hết hiệu lực nhưng quan hệ thay thế trỏ sang văn bản khác đối tượng (ví dụ Luật BHXH → Luật Việc làm), báo mâu thuẫn dữ liệu cần xác minh, không tự thay hoặc khẳng định hết hiệu lực toàn bộ. Không sửa trạng thái/quan hệ corpus trong thao tác rà soát hợp đồng.
+
+Nhận xét thiếu nội dung còn phải có `contract_requirement_quote` trích nguyên văn nguồn yêu cầu ghi nội dung trong hợp đồng; backend so lại với luật đã truy hồi, không nhận một nghĩa vụ khi thực hiện làm bằng chứng phải chép vào hợp đồng. Chốt này áp dụng qua các nhãn phân loại. Quyền tác giả bổ sung nguồn trực tiếp Điều 19/20/39 của Luật Sở hữu trí tuệ 50/2005/QH11, cùng nguồn sửa đổi theo ngày đối chiếu; không áp chỉ số Điều này cho luật khác.
+
 Bộ lọc phạm vi còn phân biệt quan hệ viên chức/công chức với HĐLĐ thông thường theo đối tượng và chế độ hợp đồng, không dựa vào số hiệu riêng. Tên cơ quan công lập hoặc từ khóa trong mô tả công việc không tự mở phạm vi này. Nguồn bị loại không được đưa lại qua recovery; đường truy hồi dự phòng và grounding dùng cùng bộ lọc. Mô hình viện dẫn số hiệu ngoài tập nguồn đã đối chiếu sẽ chỉ nhận thông báo chưa đủ căn cứ, không giữ kết luận cụ thể dựa vào nguồn đó. Chủ đề loại/thời hạn HĐLĐ lấy thêm Điều 20 BLLĐ làm căn cứ trực tiếp.
 
 Verdict kiểm chứng quy tắc được kiểm tra tính nhất quán ngay trong vòng đọc kết quả LLM: nếu thiếu/mâu thuẫn nhãn, lần thử thứ hai yêu cầu sửa nhãn và kết luận chung cho nhiều vấn đề. Vẫn tối đa hai lần gọi; nếu cả hai không hợp lệ thì giữ cảnh báo gốc, không tự diễn giải thành bác bỏ. Log `Rule verdict accepted` ghi nhãn và số lần thử, không ghi nội dung hợp đồng.
@@ -141,6 +150,14 @@ python -m pytest tests/integration -q                  # cần stack đang chạ
 Test unit không cần Postgres/Gemini (hiện 227 passed, 1 skipped khi có thư mục `data/` và `evaluation_results/`; clone mới không có hai thư mục này sẽ fail 17 test đọc dữ liệu, xem `docs/test_baseline.txt`).
 
 ## Đánh giá
+
+Vòng chọn lọc v8 ngày 07/12/2026: [C028 và thẩm định DS48](outputs/defense_eval_20261207_v8/index.html). C028 đạt rubric **3/3 lượt cùng phiên bản**, Điều 2 giữ góp ý `info/gop_y` sau kiểm nguyên văn, không chứng nhận toàn hợp đồng. DS48 giữ gold Đúng và cờ mơ hồ về hạn ngày nghỉ; lượt cuối chưa kết luận, không tính đạt. Lưu cả mô hình thô và kết quả sau bộ kiểm, toàn bộ lượt thất bại; chỉ hai ID, không chạy toàn bộ hay sửa đề/nhãn.
+
+Vòng hồi quy chọn lọc v7 ngày 07/12/2026: [đối chiếu 7 ca và giới hạn còn lại](outputs/defense_eval_20261207_v7/index.html). Khôi phục TN10, TN29, C020, VG091, VG101; C028 chặn được suy diễn loại trừ nhưng còn chưa kết luận. DS48 tính được ngày nghỉ cuối kỳ nên khác gold gốc, giữ nguyên nhãn và đánh dấu cần thẩm định. Không chạy toàn bộ, không suy ra điểm toàn tập mới. Mọi lần thử và snapshot được lưu; đề/nhãn giữ nguyên SHA-256.
+
+Vòng sửa tiết kiệm v6 ngày 07/12/2026: [kết quả và nguồn từng ca](outputs/defense_eval_20261207_v6/index.html). C026 và sáu câu luật chung mục tiêu đều đạt. QA chạy một lượt: ALQAC **87/100**, QA hợp đồng **45/48**; tập bổ sung luật chung **22/24**, QA hợp đồng **24/24**. Phân tích sau tiếp tục là **47/48** và **23/24**, **tổng hợp qua nhiều phiên bản**, không phải lượt đầy đủ mới cùng snapshot: giữ ca đã đạt, chỉ sửa ca chưa kiểm và chạy phần còn thiếu để tiết kiệm. Tập bổ sung từ v6 là tập phát triển. Không chấm lại căn cứ hàng loạt; chín câu tự luận giữ bộ chấm ngữ nghĩa cũ. Mọi hồi quy và lỗi chưa đạt được giữ, không đổi gold.
+
+Lượt cải thiện ngày 07/12/2026: [báo cáo đối chứng, ba lượt và kiểm định bổ sung](outputs/defense_eval_20261207_v5/index.html). Lượt đầu trên cùng đề/gold đạt **ALQAC 88/100**, **QA hợp đồng 46/48**, **phân tích 47/48**, so với v4 lần lượt 75/100, 39/48, 44/48. C026 vẫn là lỗi phân tích; mọi hồi quy/lỗi còn lại được giữ trong báo cáo. Ba lượt hợp đồng dùng để đo dao động trên cùng 48 câu, không tính thành 144 mẫu độc lập. Tập mới 24 nhận định luật chung và 24 điều khoản khóa trước sửa, nhãn AI đối chiếu nguồn, chưa có chuyên gia duyệt; báo riêng, không cộng vào ALQAC. Điểm lấy snapshot v4 cộng sửa có kiểm soát, không trộn WIP khác hoặc đổi model.
 
 Lượt sửa hồi quy phân tích ngày 06/12/2026: [so sánh ba lượt và biểu đồ](outputs/defense_eval_20261206_v4/comparison.html). So với v2, ALQAC **74 → 75/100**, QA hợp đồng **37 → 39/48**, phân tích **39 → 44/48**. Cả bốn ca C010, C021, C041, C048 đã đúng lại; một hồi quy mới C026 và mọi lỗi còn lại được giữ công khai. Đề, nhãn, corpus và cách chấm giữ nguyên từ v2; kết quả lấy snapshot kiểm soát bốn tệp, không gồm WIP QA khác.
 

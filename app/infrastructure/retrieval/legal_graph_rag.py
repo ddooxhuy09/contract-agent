@@ -348,7 +348,7 @@ class LegalGraphRag:
                     f"\nQuan hệ {relation['ref_type']}: {relation['source_path']} → {relation['target_path']}"
                     " (đối chiếu nội dung và ngày hiệu lực; không tự suy ra trạng thái)."
                 )
-            if c.metadata.get("role") == "topic_anchor":
+            if c.metadata.get("evidence_paths"):
                 paths = c.metadata.get("evidence_paths") or []
                 if len(paths) > 1:
                     header += "\nCác path nguồn của từng khoản trong Điều này: " + ", ".join(paths)

@@ -205,7 +205,10 @@ class PgLegalVectorSearch:
         if doc_nums:
             clauses.append("d.doc_num = ANY(%s)")
             params.append(doc_nums)
-        if doc_type_hint:
+        if doc_type_hint and doc_type_hint.casefold() in ("luật", "bộ luật", "hiến pháp", "nghị định", "thông tư"):
+            clauses.append("d.doc_type ILIKE ANY(%s)")
+            params.append(["Luật%", "Bộ luật%"] if doc_type_hint.casefold()=="luật" else [doc_type_hint + "%"])
+        elif doc_type_hint:
             clauses.append("(d.doc_type ILIKE %s OR d.title ILIKE %s OR d.doc_num ILIKE %s)")
             hint = f"%{doc_type_hint}%"
             params.extend([hint, hint, hint])

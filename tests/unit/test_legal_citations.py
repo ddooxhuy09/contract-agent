@@ -24,6 +24,35 @@ def test_public_service_citation_is_not_grounded_for_private_employment():
                             contract_text="HĐLĐ nhân viên công ty cổ phần") == []
 
 
+def test_strict_grounding_does_not_match_another_article_or_restore_unverified_citations():
+    from langchain_core.documents import Document
+    docs = [Document(page_content="Điều 35. Báo trước.", metadata={
+        "path": "law.D35", "doc_number": "45/2019/QH14", "title": "Bộ luật Lao động", "status_flag": 1,
+    })]
+    wrong = [{"title": "Điều 33 Bộ luật Lao động", "doc_number": "45/2019/QH14"}]
+    assert ground_citations(wrong, [], docs, strict=True) == []
+    assert ground_citations(wrong, ["invented.D33"], [], strict=True) == []
+    assert ground_citations(wrong, ["law.D35"], docs, strict=True) == []
+    assert ground_citations([{"title": "Điều 35 Luật 99/2099/QH99"}], ["law.D35"], docs, strict=True) == []
+    right = [{"title": "Điều 35 Bộ luật Lao động"}]
+    assert ground_citations(right, [], docs, strict=True)[0].evidence_path == "law.D35"
+    docs[0].metadata["status_flag"] = 2
+    assert ground_citations(right, ["law.D35"], docs, strict=True) == []
+
+
+def test_hydrated_general_law_keeps_the_actual_requested_clause():
+    from langchain_core.documents import Document
+    parts = [("Điều 39. Chủ sở hữu\n1. Tổ chức giao nhiệm vụ.", "ip.D39.K1"),
+             ("Điều 39. Chủ sở hữu\n2. Tổ chức giao kết hợp đồng.", "ip.D39.K2")]
+    doc = Document(page_content="\n".join(p[0] for p in parts), metadata={
+        "path": "ip.D39.K1", "doc_number": "50/2005/QH11", "title": "Luật Sở hữu trí tuệ",
+        "status_flag": 4, "evidence_chunks": parts, "evidence_paths": [p[1] for p in parts],
+    })
+    cites = ground_citations([], ["ip.D39.K2"], [doc], strict=True)
+    assert len(cites) == 1 and cites[0].clause == "Khoản 2"
+    assert "2. Tổ chức giao kết hợp đồng." in cites[0].quote
+
+
 def test_public_service_citation_is_preserved_for_a_real_public_service_contract():
     from langchain_core.documents import Document
 
@@ -135,7 +164,9 @@ def test_ground_citations_uses_retrieved_quote_and_path():
     assert citations[0].quote.startswith("Điều 35.")
     assert citations[0].location == "Chương 3 > Điều 35 > Khoản 1"
     assert citations[0].source_url.startswith("https://vbpl.vn/")
-    assert citations[0].deep_link.endswith("#article-35-id")
+    assert "#article-35-id:~:text=" in citations[0].deep_link
+    from urllib.parse import unquote
+    assert "1. Người sử dụng lao động phải báo trước." in unquote(citations[0].deep_link)
     assert citations[0].source_element_id == "article-35-id"
 
 
@@ -206,18 +237,61 @@ def test_text_fragment_url_rejects_invalid_source():
     assert build_text_fragment_url("not-a-url", "Điều 1") is None
 
 
-def test_source_deep_link_prefers_native_element_id():
+def test_source_deep_link_keeps_native_element_id_with_text_highlight():
     assert (
         build_source_deep_link("https://vbpl.vn/doc?tabs=toan-van", "abc-123", "Điều 1")
-        == "https://vbpl.vn/doc?tabs=toan-van#abc-123"
+        == "https://vbpl.vn/doc?tabs=toan-van#abc-123:~:text=%C4%90i%E1%BB%81u%201"
     )
 
 
 def test_source_deep_link_forces_full_text_tab():
     assert (
         build_source_deep_link("https://vbpl.vn/doc", "abc-123", "Điều 1")
-        == "https://vbpl.vn/doc?tabs=toan-van#abc-123"
+        == "https://vbpl.vn/doc?tabs=toan-van#abc-123:~:text=%C4%90i%E1%BB%81u%201"
     )
+
+
+def test_source_deep_link_scopes_clause_and_point_without_neighboring_provisions():
+    from urllib.parse import unquote
+
+    text = "Điều 98. Tiền lương\n1. Làm thêm giờ:\na) Ngày thường được trả 150%.\nb) Ngày nghỉ được trả 200%.\n2. Làm ban đêm."
+    link = build_source_deep_link("https://vbpl.vn/doc?ItemID=45", "article98", text, evidence_path="law.D98.K1.a")
+    decoded = unquote(link)
+    assert decoded.endswith("#article98:~:text=a) Ngày thường được trả 150%.")
+    assert "200%" not in decoded and "Làm ban đêm" not in decoded
+    clause_link = unquote(build_source_deep_link("https://vbpl.vn/doc", None, text, evidence_path="law.D98.K1"))
+    assert "text=1. Làm thêm giờ:,b) Ngày nghỉ được trả 200%." in clause_link
+
+
+def test_source_deep_link_highlights_a_long_range_instead_of_a_truncated_prefix():
+    from urllib.parse import unquote
+
+    text = "1. Người lao động " + "được trả tiền lương " * 40 + "vào ngày đã thỏa thuận."
+    link = build_source_deep_link("https://vbpl.vn/doc", None, text)
+    selector = unquote(link.split(":~:text=")[1])
+    start, end = selector.split(",", 1)
+    assert text.startswith(start) and text.endswith(end)
+    assert len(link) < 1800
+    assert build_source_deep_link("https://vbpl.vn/doc", "article98", None).endswith("#article98")
+    assert build_source_deep_link("javascript:alert(1)", "x", text) is None
+
+
+def test_source_deep_link_encodes_fragment_delimiters_and_ignores_sibling_only_text():
+    link = build_source_deep_link("https://vbpl.vn/doc", None, "Mức 1-2, mức 3")
+    assert "1%2D2%2C" in link
+    assert build_source_deep_link("https://vbpl.vn/doc", None, "2. Khoản khác", evidence_path="law.D98.K1") is None
+
+
+def test_full_provision_link_keeps_the_end_even_when_display_quote_is_truncated():
+    from urllib.parse import unquote
+    from app.agents.legal_citations import build_provision
+
+    text = "Điều 98. Tiền lương\n1. " + "Người lao động được trả lương. " * 70 + "Đây là câu kết thúc khoản này."
+    provision = build_provision([(text, "law.D98.K1")], 1)
+    assert provision["quote"].endswith("…")
+    assert provision["source_quote"].endswith("Đây là câu kết thúc khoản này.")
+    link = build_source_deep_link("https://vbpl.vn/doc", None, provision["source_quote"], evidence_path=provision["path"])
+    assert unquote(link).endswith("Đây là câu kết thúc khoản này.")
 
 
 def test_scope_header_lists_docs_once_and_keeps_scope_excerpt():

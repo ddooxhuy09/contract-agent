@@ -1,0 +1,12 @@
+{
+  "created_at": "2026-12-06T18:39:11.863586+00:00",
+  "files": {
+    "general/inputs.jsonl": "4b1c4c02d2deb306d9476f27e91af293d63c4a7b0565cd42f93a831e643f720e",
+    "general/gold.jsonl": "5055948d4e11e8bd2b01189c59f8b3c6f3a4e31cde66d6d7e0902b90a4a9a99f",
+    "contracts/inputs.jsonl": "5ff150257e3e0999dbd9b88594efd7058c3502bd7220beebc6142688a2b5640b",
+    "contracts/gold.jsonl": "d170019c78992b646e5435ee84bf043baed4cf2ea5206677b54282a258633725",
+    "SOURCE_REVIEW.json": "ad110bed9bb22dd1318bdcebe5a402545a18790fbcbf64927841a4212956285d"
+  },
+  "before_application_changes": true,
+  "purpose": "Supplementary synthetic validation, never use outputs to tune this round; not a new ALQAC benchmark."
+}

@@ -1,0 +1,18 @@
+[
+  {
+    "label": "Đúng",
+    "context": "Nhân viên là công dân Việt Nam 29 tuổi, làm việc theo hợp đồng lao động ba năm và thuộc đối tượng tham gia BHXH bắt buộc. Không thuộc trường hợp được miễn hay tạm dừng đóng.",
+    "statement": "Công ty thực hiện nghĩa vụ đóng BHXH bắt buộc cho nhân viên theo pháp luật.",
+    "article": "168",
+    "quote": "Điều 168. Tham gia bảo hiểm xã hội, bảo hiểm y tế, bảo hiểm thất nghiệp\n1. Người sử dụng lao động, người lao động phải tham gia bảo hiểm xã hội\nbắt buộc, bảo hiểm y tế, bảo hiểm thất nghiệp; người lao động được hưởng các\nchế độ theo quy định của pháp luật về bảo hiểm xã hội, bảo hiểm y tế và bảo hiểm\nthất nghiệp.\nKhuyến khích người sử dụng lao động, người lao động tham gia các hình\nthức bảo hiểm khác đối với người lao động.\n2. Trong thời gian người lao động nghỉ việc hưởng chế độ bảo hiểm xã hội\nthì người sử dụng lao động không phải trả lương cho người lao động, trừ trường\nhợp hai bên có thỏa thuận khác.\n3. Đối với người lao động không thuộc đối tượng tham gia bảo hiểm xã hội\nbắt buộc, bảo hiểm y tế, bảo hiểm thất nghiệp thì người sử dụng lao động có trách\nnhiệm chi trả thêm cùng lúc với kỳ trả lương một khoản tiền cho người lao động\ntương đương với mức người sử dụng lao động đóng bảo hiểm xã hội bắt buộc,\nbảo hiểm y tế, bảo hiểm thất nghiệp cho người lao động theo quy định của pháp\nluật về bảo hiểm xã hội, bảo hiểm y tế, bảo hiểm thất nghiệp.",
+    "rationale": "Đối chiếu toàn Điều 168; hai biến thể đổi một giới hạn hoặc nghĩa vụ trong cùng bối cảnh."
+  },
+  {
+    "label": "Sai",
+    "context": "Nhân viên là công dân Việt Nam 29 tuổi, làm việc theo hợp đồng lao động ba năm và thuộc đối tượng tham gia BHXH bắt buộc. Không thuộc trường hợp được miễn hay tạm dừng đóng.",
+    "statement": "Công ty thay nghĩa vụ đóng BHXH bắt buộc bằng khoản tiền trả trực tiếp cho nhân viên.",
+    "article": "168",
+    "quote": "Điều 168. Tham gia bảo hiểm xã hội, bảo hiểm y tế, bảo hiểm thất nghiệp\n1. Người sử dụng lao động, người lao động phải tham gia bảo hiểm xã hội\nbắt buộc, bảo hiểm y tế, bảo hiểm thất nghiệp; người lao động được hưởng các\nchế độ theo quy định của pháp luật về bảo hiểm xã hội, bảo hiểm y tế và bảo hiểm\nthất nghiệp.\nKhuyến khích người sử dụng lao động, người lao động tham gia các hình\nthức bảo hiểm khác đối với người lao động.\n2. Trong thời gian người lao động nghỉ việc hưởng chế độ bảo hiểm xã hội\nthì người sử dụng lao động không phải trả lương cho người lao động, trừ trường\nhợp hai bên có thỏa thuận khác.\n3. Đối với người lao động không thuộc đối tượng tham gia bảo hiểm xã hội\nbắt buộc, bảo hiểm y tế, bảo hiểm thất nghiệp thì người sử dụng lao động có trách\nnhiệm chi trả thêm cùng lúc với kỳ trả lương một khoản tiền cho người lao động\ntương đương với mức người sử dụng lao động đóng bảo hiểm xã hội bắt buộc,\nbảo hiểm y tế, bảo hiểm thất nghiệp cho người lao động theo quy định của pháp\nluật về bảo hiểm xã hội, bảo hiểm y tế, bảo hiểm thất nghiệp.",
+    "rationale": "Đối chiếu toàn Điều 168; hai biến thể đổi một giới hạn hoặc nghĩa vụ trong cùng bối cảnh."
+  }
+]

@@ -83,7 +83,7 @@ export default function LoginScreen() {
             disabled={busy}
             className="mt-1 px-4 py-2.5 bg-quiet text-white text-[0.9375rem] font-semibold rounded-lg shadow-sm hover:bg-quiet/90 transition-colors disabled:opacity-50"
           >
-            {busy ? "Đang xử lý..." : mode === "signin" ? "Đăng nhập" : "Đăng ký"}
+            <span className="material-symbols-outlined button-icon" aria-hidden="true" title={mode === "signin" ? "Đăng nhập" : "Đăng ký"}>{busy ? "hourglass_empty" : mode === "signin" ? "login" : "person_add"}</span><span className="sr-only">{busy ? "Đang xử lý..." : mode === "signin" ? "Đăng nhập" : "Đăng ký"}</span>
           </button>
         </form>
 
@@ -98,7 +98,7 @@ export default function LoginScreen() {
               setInfo(null);
             }}
           >
-            {mode === "signin" ? "Đăng ký ngay" : "Đăng nhập"}
+            <span className="material-symbols-outlined button-icon" aria-hidden="true" title={mode === "signin" ? "Đăng ký ngay" : "Đăng nhập"}>{mode === "signin" ? "person_add" : "login"}</span><span className="sr-only">{mode === "signin" ? "Đăng ký ngay" : "Đăng nhập"}</span>
           </button>
         </p>
       </div>

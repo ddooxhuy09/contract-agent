@@ -212,6 +212,57 @@ def _dates_match(cited: date | None, issue: date | None) -> bool:
     return cited == issue
 
 
+def _instrument_subject(title: str) -> str:
+    """The primary instrument name, excluding its number and later amendment descriptions."""
+    name = re.split(r"\bsố\b|\bđã\s*được\b", _nfc(title).casefold(), maxsplit=1)[0]
+    return " ".join(re.sub(r"\b(?:năm\s*)?\d{4}\b", "", name).split()).strip(" .;,")
+
+
+def _replacement_doc(row: dict[str, Any], as_of: date) -> tuple[dict[str, Any] | None, bool]:
+    """Return a verified replacement and whether corpus replacement identities conflict."""
+    start = _as_date(row.get("eff_from")) or _as_date(row.get("issue_date"))
+    if not start or not row.get("doc_id"):
+        return None, False
+    try:
+        from app.infrastructure.retrieval.context import get_legal_docs
+
+        related = get_legal_docs().find_related_effective_after([row["doc_id"]], start)
+        candidates = {}
+        conflict = False
+        for other in related:
+            when = _as_date(other.get("eff_from"))
+            if (other.get("relation_type") not in {"thay_the", "SUPERSEDES"}
+                    or not when or not start < when <= as_of or not other.get("doc_num")
+                    or other.get("doc_id") == row["doc_id"]):
+                continue
+            cite = PreambleCite(str(other.get("title") or ""), other["doc_num"],
+                                str(other.get("title") or "") or None, None)
+            candidate = _lookup_doc(other["doc_num"], cite=cite)
+            if (candidate and str(candidate.get("doc_id")) == str(other.get("doc_id"))
+                    and _effective_on(candidate, as_of).ok_to_cite
+                    and candidate.get("status_flag") in {1, 3, 4}
+                    and candidate.get("title") and _as_date(candidate.get("issue_date"))):
+                # A repeal clause may mention another law only as an amending instrument.
+                # A graph edge alone cannot replace that secondary instrument in the preamble.
+                if _instrument_subject(candidate["title"]) != _instrument_subject(str(row.get("title") or "")):
+                    conflict = True
+                    continue
+                candidates[str(candidate["doc_id"])] = candidate
+        return (next(iter(candidates.values())) if len(candidates) == 1 and not conflict else None), conflict
+    except Exception:
+        logger.warning("preamble replacement lookup unavailable")
+        return None, False
+
+
+def _basis_line(row: dict[str, Any]) -> str:
+    title = str(row["title"]).strip().rstrip(".;")
+    number = str(row.get("doc_num") or "")
+    if number and number.casefold() not in title.casefold():
+        title += f" số {number}"
+    issued = _as_date(row.get("issue_date"))
+    return f"Căn cứ {title}" + (f" ngày {issued:%d/%m/%Y}" if issued else "") + ";"
+
+
 def check_preamble_citations(
     text: str,
     *,
@@ -241,9 +292,13 @@ def review_preamble(
     basis: list[str] = []
     severity = "warning"
     soft_notes: list[str] = []
+    draft: list[str] = []
+    unresolved = False
+    actions: list[str] = []
 
     for cite in cites:
         if _is_internal(cite):
+            draft.append(f"Căn cứ {cite.raw};")
             continue
         if cite.doc_num:
             row = _lookup_doc(cite.doc_num, cite=cite)
@@ -257,16 +312,44 @@ def review_preamble(
                 "trong kho pháp điển"
             )
         else:
+            unresolved = True
             problems.append(
                 f"Câu căn cứ «{cite.raw[:80]}» thiếu cả số hiệu lẫn ngày ban hành "
                 "để đối chiếu trong kho."
             )
             continue
         if not row:
+            unresolved = True
             problems.append(f"{miss} (căn cứ: «{cite.raw[:100]}»).")
             continue
 
         eff = _effective_on(row, as_of)
+        draft_row = row
+        replacement_conflict = False
+        if not eff.ok_to_cite:
+            replacement, replacement_conflict = _replacement_doc(row, as_of)
+            if replacement_conflict:
+                eff = Effectivity(
+                    ok_to_cite=False, verified=False, status_flag=0,
+                    status_label="Chưa xác minh — dữ liệu hiệu lực mâu thuẫn",
+                    detail=f"{ref}: kho ghi hết hiệu lực nhưng quan hệ thay thế trỏ sang văn bản khác đối tượng; "
+                           "chưa đủ căn cứ xác nhận hết hiệu lực toàn bộ hoặc thay căn cứ này.",
+                )
+            if replacement:
+                draft_row = replacement
+                replacement_eff = _effective_on(replacement, as_of)
+                actions.append(f"Thay căn cứ {ref} bằng {_basis_line(replacement).removeprefix('Căn cứ ').rstrip(';')}.")
+                citations.append(LegalCitation(
+                    title=str(replacement["title"]), doc_number=str(replacement["doc_num"]),
+                    summary=f"Văn bản thay thế {ref}. {replacement_eff.detail}",
+                    source_url=replacement.get("source_url"), status=replacement_eff.status_label,
+                ))
+            else:
+                unresolved = True
+                actions.append(f"Chưa xác minh được văn bản thay thế {ref} còn hiệu lực tại {as_of.isoformat()} trong kho; cần kiểm tra nguồn chính thức trước khi sửa.")
+        if eff.ok_to_cite and eff.status_flag not in {1, 2, 3, 4}:
+            unresolved = True
+        draft.append(_basis_line(draft_row))
         if eff.ok_to_cite and row.get("doc_num"):
             basis.append(str(row["doc_num"]))
         citations.append(
@@ -280,11 +363,14 @@ def review_preamble(
         )
 
         if not eff.ok_to_cite:
-            problems.append(
-                f"{ref} — {row.get('title') or ''}: {eff.detail} "
-                f"Không nên nêu làm căn cứ còn hiệu lực khi soạn / ký hợp đồng tại {as_of.isoformat()}."
-            )
-            if eff.status_flag == 2 or "hết hiệu lực" in eff.detail.lower():
+            if replacement_conflict:
+                problems.append(eff.detail)
+            else:
+                problems.append(
+                    f"{ref} — {row.get('title') or ''}: {eff.detail} "
+                    f"Không nên nêu làm căn cứ còn hiệu lực khi soạn / ký hợp đồng tại {as_of.isoformat()}."
+                )
+            if not replacement_conflict and (eff.status_flag == 2 or "hết hiệu lực" in eff.detail.lower()):
                 severity = "critical"
         elif eff.status_flag == 4:
             soft_notes.append(eff.detail)
@@ -334,7 +420,8 @@ def review_preamble(
                 "Căn cứ sai hoặc hết hiệu lực làm suy giảm giá trị đối chiếu khi tranh chấp / thanh tra.",
                 "Nên thay bằng văn bản còn hiệu lực (hoặc bản sửa đổi, bổ sung đang áp dụng).",
             ],
-            actions=[
+            revised_clause="\n".join(draft) if not unresolved else None,
+            actions=actions + [
                 "Tra cứu lại từng số hiệu trong mục Căn cứ và cập nhật bản còn hiệu lực.",
                 "Sửa ngày ban hành / tên văn bản cho khớp văn bản chính thức.",
                 "Với văn bản hết hiệu lực một phần: chỉ nêu điều còn áp dụng hoặc dẫn bản sửa đổi.",

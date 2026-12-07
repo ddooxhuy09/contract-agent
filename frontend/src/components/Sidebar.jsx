@@ -34,8 +34,17 @@ export default function Sidebar({
   hasAnalysis,
   collapsed,
   onCollapsedChange,
+  onDesktopOutline,
+  onMobileOutline,
+  onDesktopVersion,
+  onMobileVersion,
+  onDesktopHistory,
+  onMobileHistory,
+  mobileOpen,
+  onMobileOpenChange,
 }) {
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const setMobileOpen = onMobileOpenChange;
+  const [expanded, setExpanded] = useState({ report: true, chat: true });
 
   // Close the mobile menu when the navigation target changes
   // (state adjusted during render instead of in an effect).
@@ -128,7 +137,7 @@ export default function Sidebar({
     </button>
   );
 
-  const navBody = (compact) => (
+  const navBody = (compact, mobile = false) => (
     <>
       <div className={`mb-3 ${compact ? "px-0" : "px-0.5"}`}>
         <button
@@ -156,7 +165,26 @@ export default function Sidebar({
               <p className="px-3 pt-4 pb-1.5 meta-text uppercase text-ink-faint">Phân tích</p>
             )}
             {compact && <div className="my-1.5 border-t border-rule mx-1.5" />}
-            {analysisNav.map((item) => navBtn(item, isAnalysisActive(item.key), compact))}
+            {analysisNav.map((item) => !compact ? <div key={item.key}>
+              <div className={`flex items-center rounded-lg ${isAnalysisActive(item.key) ? "bg-quiet-soft text-quiet" : "hover:bg-paper"}`}>
+                <div className="min-w-0 flex-1">{navBtn(item, isAnalysisActive(item.key), false)}</div>
+                <button type="button" aria-label={`${expanded[item.key] ? "Thu gọn" : "Mở rộng"} ${item.label}`} aria-expanded={expanded[item.key]} aria-controls={`${mobile ? "mobile" : "desktop"}-${item.key}`} onClick={() => setExpanded(current => ({ ...current, [item.key]: !current[item.key] }))} className="flex min-h-11 w-9 shrink-0 items-center justify-center rounded-lg text-ink-muted">
+                  <span className="material-symbols-outlined" aria-hidden="true">{expanded[item.key] ? "expand_less" : "expand_more"}</span>
+                </button>
+              </div>
+              <div id={`${mobile ? "mobile" : "desktop"}-${item.key}`} hidden={!expanded[item.key] || !isAnalysisActive(item.key)}>
+              {item.key === "report" ? <>
+              <div className="mx-3 mt-3 mb-2">
+                <p className="mb-1.5 text-xs font-medium text-ink-faint">Phiên bản báo cáo</p>
+                <div className="min-w-0" ref={mobile ? onMobileVersion : onDesktopVersion} />
+              </div>
+              {isAnalysisActive("report") && <div
+                ref={mobile ? onMobileOutline : onDesktopOutline}
+                className="mx-1 mb-3"
+              />}
+              </> : <div ref={mobile ? onMobileHistory : onDesktopHistory} className="mx-3 my-3" />}
+              </div>
+            </div> : navBtn(item, isAnalysisActive(item.key), compact))}
           </>
         )}
       </nav>
@@ -170,7 +198,7 @@ export default function Sidebar({
         onClick={onSignOut}
       >
         <span className="material-symbols-outlined !text-[1.25rem]">logout</span>
-        {!compact && "Đăng xuất"}
+        <span className="sr-only">Đăng xuất</span>
       </button>
     </>
   );
@@ -200,7 +228,7 @@ export default function Sidebar({
         />
       )}
       <aside
-        className={`md:hidden fixed top-0 left-0 z-[70] h-full w-[min(16.5rem,86vw)] bg-paper-raised border-r border-rule flex flex-col py-3 px-2.5 transition-transform duration-200 ease-out ${
+        className={`md:hidden fixed top-0 left-0 z-[70] h-full w-[min(20rem,90vw)] bg-paper-raised border-r border-rule flex flex-col py-3 px-2.5 transition-transform duration-200 ease-out ${
           mobileOpen ? "translate-x-0" : "-translate-x-full"
         }`}
         aria-hidden={!mobileOpen}
@@ -216,13 +244,13 @@ export default function Sidebar({
             <span className="material-symbols-outlined !text-[1.125rem]">close</span>
           </button>
         </div>
-        {navBody(false)}
+        {navBody(false, true)}
       </aside>
 
       {/* Desktop sidebar */}
       <aside
         className={`hidden md:flex fixed left-0 top-0 h-full bg-paper-raised border-r border-rule flex-col py-4 z-50 transition-[width] duration-200 ease-out ${
-          collapsed ? "w-16 px-2" : "w-60 px-3"
+          collapsed ? "w-16 px-2" : "w-[17rem] px-3"
         }`}
       >
         <div className={`flex items-center mb-5 ${collapsed ? "flex-col gap-3" : "justify-between px-0.5"}`}>

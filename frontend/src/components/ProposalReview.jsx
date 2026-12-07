@@ -22,32 +22,36 @@ export default function ProposalReview({ proposals, contractId, conversationId, 
       setEdits({}); setReview(null); onApplied(result);
     } catch (err) { setError(err.message); } finally { setBusy(false); setStatus(""); }
   };
-  const button = "rounded-lg border border-rule bg-paper-raised px-3 py-2 text-sm disabled:opacity-50";
+  const button = "rounded-lg border border-rule bg-paper-raised px-3 py-2 text-xs disabled:opacity-50";
   if (!proposals.length) return null;
-  return <section className="space-y-3 border-t border-rule pt-4" aria-label="Các đề xuất sửa hợp đồng">
+  return <section className="space-y-3 border-t border-rule pt-4 text-xs" aria-label="Các đề xuất sửa hợp đồng">
     <h4 className="font-semibold">Câu chữ đang cân nhắc</h4>
     <p className="text-xs text-ink-muted">Chọn tối đa 8 đề xuất cho một lần áp dụng.</p>
+    {!review && <div className="flex flex-wrap items-center gap-2">
+      <button type="button" className={button} disabled={busy || !Object.keys(edits).length} onClick={checked}><span className="material-symbols-outlined button-icon" aria-hidden="true" title="Xem và kiểm tra đề xuất">fact_check</span><span className="sr-only">Xem và kiểm tra đề xuất</span><span className="sr-only">{Object.keys(edits).length} đề xuất</span></button>
+      <span className="text-ink-muted">Chọn ô ở đầu Điều để chỉnh sửa, kiểm tra rồi xác nhận áp dụng.</span>
+    </div>}
     {proposals.map((p) => <div key={p.proposal_id} className="border border-rule rounded-lg overflow-hidden">
-      <label className="flex gap-2 items-center p-3 bg-quiet-soft text-sm font-medium">
+      <label className="flex gap-2 items-center px-3 py-2 bg-quiet-soft text-xs font-medium">
         <input type="checkbox" disabled={busy || Boolean(p.applied_version_id) || (!(p.proposal_id in edits) && Object.keys(edits).length >= 8)} checked={p.proposal_id in edits} onChange={(e) => {
           setReview(null); setEdits((current) => { const next = { ...current }; if (e.target.checked) next[p.proposal_id] = p.revised_text; else delete next[p.proposal_id]; return next; });
         }} />{p.kind === "insert" ? "Bổ sung" : "Sửa"} Điều {p.clause_number}{p.applied_version_id && " · Đã áp dụng"}
       </label>
       <div className="grid sm:grid-cols-2 gap-px bg-rule">
-        <div className="p-3 bg-paper text-sm"><p className="text-xs text-ink-muted mb-2">Hiện tại{p.kind === "insert" ? ` · thêm sau Điều ${p.after_clause}` : ""}</p><p className="whitespace-pre-wrap">{p.original_text || "Chưa có Điều này"}</p></div>
-        <div className="p-3 bg-paper-raised"><label htmlFor={`edit-${p.proposal_id}`} className="block text-xs text-quiet mb-2">Đề xuất · chọn để chỉnh câu chữ</label><textarea id={`edit-${p.proposal_id}`} rows={6} className="w-full border border-rule rounded bg-transparent p-2 text-sm" disabled={busy || !(p.proposal_id in edits)} value={edits[p.proposal_id] ?? p.revised_text} onChange={(e) => { setEdits((v) => ({ ...v, [p.proposal_id]: e.target.value })); setReview(null); }} /></div>
+        <div className="p-3 bg-paper text-xs"><p className="text-xs text-ink-muted mb-2">Hiện tại{p.kind === "insert" ? ` · thêm sau Điều ${p.after_clause}` : ""}</p><p className="whitespace-pre-wrap">{p.original_text || "Chưa có Điều này"}</p></div>
+        <div className="p-3 bg-paper-raised"><label htmlFor={`edit-${p.proposal_id}`} className="block text-xs text-quiet mb-2">Đề xuất · chọn để chỉnh câu chữ</label><textarea id={`edit-${p.proposal_id}`} rows={6} className="w-full border border-rule rounded bg-transparent p-2 text-xs" disabled={busy || !(p.proposal_id in edits)} value={edits[p.proposal_id] ?? p.revised_text} onChange={(e) => { setEdits((v) => ({ ...v, [p.proposal_id]: e.target.value })); setReview(null); }} /></div>
       </div>
-      {p.rationale && <p className="p-3 text-sm text-ink-muted">{p.rationale}</p>}
+      {p.rationale && <p className="p-3 text-xs text-ink-muted">{p.rationale}</p>}
     </div>)}
-    {review && <div className="border-2 border-quiet rounded-xl p-4 space-y-3 bg-paper-raised">
+    {review && <div className="border-2 border-quiet rounded-lg p-3 space-y-3 bg-paper-raised">
       <h4 className="font-semibold">Xác nhận câu chữ đã kiểm tra</h4>
-      {review.proposals.map((p) => <div key={p.proposal_id} className="border-t border-rule pt-3 space-y-2"><strong>Điều {p.clause_number}</strong><div className="grid sm:grid-cols-2 gap-3 text-sm"><div><p className="text-xs text-ink-muted mb-2">Bản hiện hành đã đối chiếu</p><p className="whitespace-pre-wrap">{p.original_text || `Bổ sung sau Điều ${p.after_clause}`}</p></div><div><p className="text-xs text-quiet mb-2">Câu chữ sẽ áp dụng</p><p className="whitespace-pre-wrap">{p.revised_text}</p></div></div><details open><summary className="text-sm cursor-pointer text-quiet">Kết quả kiểm tra và rủi ro còn lại</summary><ChatAnswer text={p.review_answer} /></details></div>)}
-      <p className="text-sm text-ink-muted">Tạo bản hợp đồng và báo cáo mới từ các thay đổi trên. Bản gốc và các báo cáo cũ được giữ lại.</p>
-      <button type="button" className={`${button} !bg-quiet text-white`} disabled={busy} onClick={apply}>Xác nhận áp dụng và tạo phiên bản</button>
-      <button type="button" className={`${button} ml-2`} disabled={busy} onClick={() => setReview(null)}>Quay lại chỉnh sửa</button>
+      {review.proposals.map((p) => <div key={p.proposal_id} className="border-t border-rule pt-3 space-y-2"><strong>Điều {p.clause_number}</strong><div className="grid sm:grid-cols-2 gap-3 text-xs"><div><p className="text-xs text-ink-muted mb-2">Bản hiện hành đã đối chiếu</p><p className="whitespace-pre-wrap">{p.original_text || `Bổ sung sau Điều ${p.after_clause}`}</p></div><div><p className="text-xs text-quiet mb-2">Câu chữ sẽ áp dụng</p><p className="whitespace-pre-wrap">{p.revised_text}</p></div></div><details open><summary className="text-xs cursor-pointer text-quiet">Kết quả kiểm tra và rủi ro còn lại</summary><ChatAnswer text={p.review_answer} /></details></div>)}
+      <p className="text-xs text-ink-muted">Tạo bản hợp đồng và báo cáo mới từ các thay đổi trên. Bản gốc và các báo cáo cũ được giữ lại.</p>
+      <button type="button" className={`${button} !bg-quiet text-white`} disabled={busy} onClick={apply}><span className="material-symbols-outlined button-icon" aria-hidden="true" title="Xác nhận áp dụng và tạo phiên bản">check</span><span className="sr-only">Xác nhận áp dụng và tạo phiên bản</span></button>
+      <button type="button" className={`${button} ml-2`} disabled={busy} onClick={() => setReview(null)}><span className="material-symbols-outlined button-icon" aria-hidden="true" title="Quay lại chỉnh sửa">edit</span><span className="sr-only">Quay lại chỉnh sửa</span></button>
     </div>}
-    {!review && Object.keys(edits).length > 0 && <button type="button" className={button} disabled={busy} onClick={checked}>Xem và kiểm tra {Object.keys(edits).length} đề xuất</button>}
-    {status && <p role="status" className="text-sm text-quiet">{status}</p>}
-    {error && <p role="alert" className="text-sm text-stamp">{error}</p>}
+    {!review && Object.keys(edits).length > 0 && <button type="button" className={button} disabled={busy} onClick={checked}><span className="material-symbols-outlined button-icon" aria-hidden="true" title="Xem và kiểm tra đề xuất">fact_check</span><span className="sr-only">Xem và kiểm tra đề xuất</span><span className="sr-only">{Object.keys(edits).length} đề xuất</span></button>}
+    {status && <p role="status" className="text-xs text-quiet">{status}</p>}
+    {error && <p role="alert" className="text-xs text-stamp">{error}</p>}
   </section>;
 }

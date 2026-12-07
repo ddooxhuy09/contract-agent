@@ -52,6 +52,8 @@ class LegalVectorSearch(Protocol):
 
 
 class AnalyzePipeline(Protocol):
+    def enrich_required_content(self, analysis: dict[str, Any]) -> dict[str, Any]: ...
+
     async def run(
         self, full_text: str, contract_id: str, provider: str = "gemini"
     ) -> tuple[Any, list[Any]]: ...

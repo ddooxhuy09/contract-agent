@@ -1,0 +1,18 @@
+[
+  {
+    "label": "Đúng",
+    "statement": "Thời gian thử việc tối đa là 180 ngày đối với công việc của người quản lý doanh nghiệp theo quy định của Bộ luật Lao động.",
+    "context": "Áp dụng cho người sử dụng lao động và người lao động ký hợp đồng thử việc, tính đến ngày 15/01/2026.",
+    "article": "25",
+    "quote": "1. Không quá 180 ngày đối với công việc của người quản lý doanh nghiệp theo quy định của Luật Doanh nghiệp, Luật Quản lý, sử dụng vốn nhà nước đầu tư vào sản xuất, kinh doanh tại doanh nghiệp;",
+    "rationale": "Điều 25 khoản 1 quy định thời gian thử việc không quá 180 ngày cho công việc quản lý doanh nghiệp, do đó câu khẳng định là đúng."
+  },
+  {
+    "label": "Sai",
+    "statement": "Thử việc có thể áp dụng cho hợp đồng lao động có thời hạn dưới 01 tháng nếu hai bên thỏa thuận.",
+    "context": "Áp dụng cho người sử dụng lao động và người lao động ký hợp đồng thử việc, tính đến ngày 15/01/2026.",
+    "article": "24",
+    "quote": "3. Không áp dụng thử việc đối với người lao động giao kết hợp đồng lao động có thời hạn dưới 01 tháng.",
+    "rationale": "Điều 24 khoản 3 cấm áp dụng thử việc cho hợp đồng dưới 01 tháng, vì vậy câu khẳng định cho phép là sai."
+  }
+]

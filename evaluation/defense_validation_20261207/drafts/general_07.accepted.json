@@ -1,0 +1,18 @@
+[
+  {
+    "label": "Đúng",
+    "statement": "Việc kiểm soát hoạt động liên quan đến thuốc gây nghiện, thuốc hướng thần, thuốc tiền chất và nguyên liệu làm thuốc được thực hiện theo quy định của pháp luật về dược, ngoại trừ các hoạt động quy định tại điểm b khoản 1 và khoản 2 Điều 17 của Luật này.",
+    "context": "Quy định về kiểm soát chất gây nghiện trong Luật Phòng, chống ma túy.",
+    "article": "15",
+    "quote": "Điều 15. Kiểm soát hoạt động liên quan đến thuốc gây nghiện, thuốc\nhướng thần, thuốc tiền chất, nguyên liệu làm thuốc là dược chất gây nghiện,\ndược chất hướng thần, tiền chất dùng làm thuốc\nViệc kiểm soát hoạt động liên quan đến thuốc gây nghiện, thuốc hướng thần,\nthuốc tiền chất, nguyên liệu làm thuốc là dược chất gây nghiện, dược chất hướng\nthần, tiền chất dùng làm thuốc thực hiện theo quy định của pháp luật về dược, trừ\nhoạt động quy định tại điểm b khoản 1 và khoản 2 Điều 17 của Luật này.",
+    "rationale": "Quote xác nhận thời gian và phạm vi kiểm soát, khớp với nội dung statement, do đó nhãn Đúng."
+  },
+  {
+    "label": "Sai",
+    "statement": "Thời hạn quản lý người sử dụng trái phép chất ma túy là hai năm kể từ ngày Chủ tịch Ủy ban nhân dân cấp xã ra quyết định quản lý.",
+    "context": "Quy định thời hạn quản lý người sử dụng trái phép trong Luật Phòng, chống ma túy.",
+    "article": "23",
+    "quote": "2. Thời hạn quản lý người sử dụng trái phép chất ma túy là 01 năm kể từ\nngày Chủ tịch Ủy ban nhân dân cấp xã ra quyết định quản lý.",
+    "rationale": "Quote cho thấy thời hạn là 01 năm, không phải hai năm; do đó statement sai, nhãn Sai."
+  }
+]

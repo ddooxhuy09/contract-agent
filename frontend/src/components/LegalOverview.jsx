@@ -161,12 +161,12 @@ export default function LegalOverview({ hidden, onOpen }) {
         </div>
       )}
       <div className="lkg-zoom">
-        <button type="button" onClick={() => cyRef.current?.fit(undefined, 40)}>Vừa khung</button>
+        <button type="button" onClick={() => cyRef.current?.fit(undefined, 40)}><span className="material-symbols-outlined button-icon" aria-hidden="true" title="Vừa khung">fit_screen</span><span className="sr-only">Vừa khung</span></button>
         <button type="button" aria-label="Phóng to" onClick={() => zoomBy(cyRef.current, 1.25)}>
-          +
+          <span className="material-symbols-outlined" aria-hidden="true">add</span>
         </button>
         <button type="button" aria-label="Thu nhỏ" onClick={() => zoomBy(cyRef.current, 0.8)}>
-          −
+          <span className="material-symbols-outlined" aria-hidden="true">remove</span>
         </button>
       </div>
     </section>

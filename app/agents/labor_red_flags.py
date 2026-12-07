@@ -29,7 +29,6 @@ from app.agents.labor_completeness import is_labor_contract
 from app.agents.legal_citations import (
     build_source_deep_link,
     evidence_confidence,
-    extract_article_title,
     format_path_location,
 )
 from app.core.settings import get_settings
@@ -136,6 +135,20 @@ _FLAGS: tuple[RedFlag, ...] = (
         ),
         replacement="Chế độ Bảo hiểm: Công ty thực hiện đóng BHXH, BHYT, BHTN bắt buộc theo quy định pháp luật.",
         drop=(_rx(r"Thay\s*vào\s*đó[^.]{0,60}hỗ\s*trợ"),),
+    ),
+    RedFlag(
+        key="employment_deposit",
+        clause_hint="Điều 2",
+        title="Đặt cọc bảo đảm thực hiện hợp đồng lao động",
+        severity="critical",
+        topics=("Đặt cọc", "Bảo đảm thực hiện hợp đồng"),
+        pattern=_rx(r"(?:nộp|đóng|đặt)[^.;\n]{0,45}(?:đặt\s*cọc|tiền\s*cọc)|đặt\s*cọc[^.;\n]{0,55}(?:thực\s*hiện|bảo\s*đảm|làm\s*việc)|bảo\s*đảm[^.;\n]{0,35}(?:tiền|tài\s*sản)"),
+        reason="Yêu cầu người lao động dùng tiền hoặc tài sản để bảo đảm thực hiện hợp đồng lao động.",
+        impact="Vi phạm điều cấm về bảo đảm thực hiện hợp đồng lao động.",
+        action="Bỏ nghĩa vụ đặt cọc bảo đảm thực hiện hợp đồng lao động.",
+        refs=(Ref(17, 2, r"bảo\s*đảm.*(?:tiền|tài\s*sản)|tiền.*tài\s*sản"),),
+        law_blurb="Điều 17 khoản 2 BLLĐ cấm yêu cầu người lao động thực hiện biện pháp bảo đảm bằng tiền hoặc tài sản khác cho việc thực hiện hợp đồng lao động.",
+        replacement="Người lao động không phải đặt cọc tiền hoặc tài sản để bảo đảm thực hiện hợp đồng lao động.",
     ),
     RedFlag(
         key="retain_id_papers",
@@ -345,7 +358,7 @@ def _hits(flag: RedFlag, text: str) -> bool:
     """Wage fines always check sentence negation; other flags retain the configured scan mode."""
     # Edited clauses commonly prohibit wage fines explicitly. Never report that prohibition
     # as a new wage-fine violation, even with the legacy keyword-only scan configured.
-    if flag.key == "fine_deduct_wage":
+    if flag.key in ("fine_deduct_wage", "terminate_pregnancy", "employment_deposit"):
         return any(_violates(flag, segment) for segment, _ in split_segments(text))
     return _violates(flag, text) if _negation_check() else bool(flag.pattern.search(text))
 
@@ -498,7 +511,7 @@ def _hydrate_citation(
             evidence_path=prov["path"],
             status=status,
             source_url=source_url,
-            deep_link=build_source_deep_link(source_url, None, extract_article_title(prov["quote"]) or prov["quote"]),
+            deep_link=build_source_deep_link(source_url, None, prov.get("source_quote") or prov["quote"], evidence_path=prov["path"]),
         ),
         problems,
     )

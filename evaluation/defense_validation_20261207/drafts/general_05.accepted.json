@@ -1,0 +1,18 @@
+[
+  {
+    "label": "Đúng",
+    "statement": "Giáo dục hòa nhập là phương thức giáo dục nhằm đáp ứng nhu cầu và khả năng khác nhau của người học, bảo đảm quyền học tập bình đẳng và không phân biệt đối xử.",
+    "context": "Điều 15",
+    "article": "15",
+    "quote": "Giáo dục hòa nhập là phương thức giáo dục nhằm đáp ứng nhu cầu và khả năng khác nhau của người học; bảo đảm quyền học tập bình đẳng, chất lượng giáo dục, phù hợp với nhu cầu, đặc điểm và khả năng của người học; tôn trọng sự đa dạng, khác biệt của người học và không phân biệt đối xử.",
+    "rationale": "Câu khẳng định phản ánh đầy đủ nội dung của đoạn trích trong Điều 15, do đó được gán nhãn Đúng."
+  },
+  {
+    "label": "Sai",
+    "statement": "Cha mẹ không có trách nhiệm giáo dục con cái trong việc tham gia các hoạt động của nhà trường.",
+    "context": "Điều 90",
+    "article": "90",
+    "quote": "Cha mẹ hoặc người giám hộ có trách nhiệm nuôi dưỡng, giáo dục và chăm sóc, tạo điều kiện cho con hoặc người được giám hộ được học tập, thực hiện phổ cập giáo dục, hoàn thành giáo dục bắt buộc, rèn luyện, tham gia các hoạt động của nhà trường; tôn trọng nhà giáo, không được xúc phạm nhân phẩm, danh dự, xâm phạm thân thể nhà giáo.",
+    "rationale": "Điều 90 quy định rõ ràng rằng cha mẹ có trách nhiệm giáo dục và tạo điều kiện cho con tham gia hoạt động nhà trường; câu phát biểu mâu thuẫn với quy định này nên được gán nhãn Sai."
+  }
+]

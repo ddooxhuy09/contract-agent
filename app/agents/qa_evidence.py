@@ -9,6 +9,7 @@ from langchain_core.documents import Document
 from app.agents.effectivity import evaluate_document_effectivity
 from app.agents.labor_code_resolver import resolve_labor_code_document
 from app.agents.legal_citations import trim_to_provision
+from app.core.dates import parse_as_of
 from app.infrastructure.retrieval.context import get_legal_chunks, get_legal_docs
 
 # BLLĐ 2019 topic index, checked against the official consolidated 125/VBHN-VPQH.
@@ -25,9 +26,11 @@ _TOPICS = (
     (r"thai\s*sản|mang\s*thai|lao\s*động\s*nữ|kết\s*hôn|sinh\s*con", (137, 138, 34)),
     (r"tranh\s*chấp|khởi\s*kiện|khiếu\s*nại|tòa\s*án", (190, 187, 188)),
     (r"chấm\s*dứt|thôi\s*việc|nghỉ\s*việc|tịch\s*thu|giữ.{0,30}lương|lương.{0,30}(?:tháng\s*cuối|kỳ\s*cuối)", (35, 48, 40, 94)),
-    (r"trả\s*lương|tiền\s*lương|kỳ\s*hạn.{0,20}lương", (97, 95, 94)),
+    (r"trả\s*lương|tiền\s*lương|kỳ\s*hạn.{0,20}lương|lương[^.\n]{0,45}thanh\s*toán|thanh\s*toán[^.\n]{0,45}lương", (97, 95, 94)),
     (r"nội\s*dung\s*(?:chủ\s*yếu|bắt\s*buộc)|thông\s*tin\s*các\s*bên", (21,)),
     (r"thử\s*việc", (24, 25, 26)),
+    (r"bảo\s*mật|bí\s*mật\s*(?:kinh\s*doanh|công\s*nghệ)", (21,)),
+    (r"sửa\s*đổi|bổ\s*sung\s*hợp\s*đồng|phụ\s*lục", (33, 22)),
     (r"nghỉ\s*phép|nghỉ\s*hằng\s*năm|nghỉ\s*không\s*hưởng\s*lương|ngày\s*nghỉ|nghỉ\s*hằng\s*tuần|nghỉ\s*ngơi", (113, 111, 115)),
 )
 
@@ -41,6 +44,12 @@ def topic_articles(text: str) -> tuple[int, ...]:
     if not hits:
         hits = [next((articles for pattern, articles in _TOPICS if re.search(pattern, text, re.I)), ())]
     intent = []
+    if re.search(r"thử\s*việc", text, re.I):
+        intent.extend((24, 25, 26))
+    if re.search(r"thời\s*(?:giờ|gian)\s*làm\s*việc(?:\s*bình\s*thường)?|\d+\s*giờ\s*/\s*ngày", text, re.I):
+        intent.append(105)
+    if re.search(r"(?:cắt|trừ)[^.\n]{0,35}(?:lương|khiển\s*trách)|(?:lương)[^.\n]{0,35}(?:kỷ\s*luật|khiển\s*trách)", text, re.I):
+        intent.extend((127, 102, 124))
     if any(a in (98, 107) for group in hits for a in group) and re.search(r"mang\s*thai|thai\s*sản", text, re.I):
         # A protected worker's overtime needs the special protection before the general overtime rule.
         intent.extend((137, 138))
@@ -86,8 +95,39 @@ def _exact_documents(repo, law, articles):
     return result
 
 
+def augment_ip_evidence(docs: list[Document], as_of_date: str | None) -> list[Document]:
+    """Keep the copyright ownership provisions ahead of broad IP keyword matches."""
+    rows = get_legal_docs().find_rows_by_title("Luật Sở hữu trí tuệ", parse_as_of(as_of_date))
+    for row in rows:
+        # The article index is for this statute only; do not apply it to a successor law.
+        if row[1] != "50/2005/QH11":
+            continue
+        law = dict(zip(("doc_id", "doc_num", "title", "doc_type", "status_flag", "eff_flag",
+                        "eff_from", "eff_to", "issue_date", "source_url"), row))
+        if evaluate_document_effectivity(law, as_of_date).ok_to_cite:
+            return _exact_documents(get_legal_chunks(), law, (19, 20, 39)) + docs
+    return docs
+
+
+def augment_contract_interpretation_evidence(docs: list[Document], as_of_date: str | None) -> list[Document]:
+    """Supply interpretation rules as a supplement, never a compliance verdict."""
+    documents, chunks = get_legal_docs(), get_legal_chunks()
+    row = next((r for r in documents.find_rows_by_title("Bộ luật Dân sự", parse_as_of(as_of_date))
+                if r[1] == "91/2015/QH13"), None) if documents else None
+    if not row or chunks is None:
+        return docs
+    law = dict(zip(("doc_id", "doc_num", "title", "doc_type", "status_flag", "eff_flag",
+                    "eff_from", "eff_to", "issue_date", "source_url"), row))
+    if not evaluate_document_effectivity(law, as_of_date).ok_to_cite:
+        return docs
+    existing = {(d.metadata.get("doc_number"), d.metadata.get("article")) for d in docs}
+    return docs + [d for d in _exact_documents(chunks, law, (404,))
+                   if (d.metadata["doc_number"], d.metadata["article"]) not in existing]
+
+
 def augment_legal_evidence(docs: list[Document], focus: str, as_of_date: str | None, *, contract_context: str = "",
-                           articles: tuple[int, ...] | None = None, limit: int | None = 5) -> list[Document]:
+                           articles: tuple[int, ...] | None = None, limit: int | None = 5,
+                           preserve_retrieved: bool = False) -> list[Document]:
     """``articles`` overrides the topic lookup of ``focus`` (a whole-contract review passes every Điều's topics)."""
     if not re.search(r"lao\s*động|\bNLĐ\b|\bNSDLĐ\b|\bHĐLĐ\b|BHXH|BHYT", f"{focus}\n{contract_context}", re.I):
         return docs
@@ -114,5 +154,12 @@ def augment_legal_evidence(docs: list[Document], focus: str, as_of_date: str | N
                 exact = exact + civil_docs if 21 in articles else civil_docs + exact
     elif 62 in articles or 113 in articles:
         exact += _exact_documents(repo, law, (4, 15))
-    # Once direct provisions exist, unrelated vector passages only add scope noise.
+    if preserve_retrieved:
+        # Clause review can cover several legal instruments; BLLĐ anchors cannot replace them.
+        keys = {(d.metadata.get("doc_number"), d.metadata.get("article")) for d in exact}
+        return exact + [d for d in docs if (
+            d.metadata.get("doc_number"),
+            int(m[1]) if (m := re.search(r"\.D(\d+)(?:\.|$)", d.metadata.get("path") or "")) else None,
+        ) not in keys]
+    # QA keeps its focused evidence budget unless the caller requests a full clause review.
     return exact[:limit]

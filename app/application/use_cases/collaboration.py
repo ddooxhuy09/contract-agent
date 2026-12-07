@@ -138,7 +138,10 @@ class ContractCollaboration:
 
     def report(self, contract_id, user_id, report_id):
         self.owned(contract_id, user_id)
-        return self.store.report(contract_id, report_id)
+        report = self.store.report(contract_id, report_id)
+        if report["analysis"].get("required_content"):
+            report = {**report, "analysis": self.analyze.enrich_required_content(report["analysis"])}
+        return report
 
     def conversations(self, contract_id, user_id):
         self.owned(contract_id, user_id)
@@ -541,6 +544,8 @@ class ContractCollaboration:
             analysis = (
                 analysis.model_dump() if hasattr(analysis, "model_dump") else analysis
             )
+            if analysis.get("required_content"):
+                analysis = self.analyze.enrich_required_content(analysis)
             risks = [r.model_dump() if hasattr(r, "model_dump") else r for r in risks]
             return self.store.publish(
                 contract_id,

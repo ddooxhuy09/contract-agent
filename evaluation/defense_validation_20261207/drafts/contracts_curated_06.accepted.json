@@ -1,0 +1,18 @@
+[
+  {
+    "label": "Đúng",
+    "context": "Nhân viên ký hợp đồng lao động, hồ sơ tuyển dụng cần đối chiếu danh tính. Không có thỏa thuận vay tài sản hoặc cầm cố riêng.",
+    "statement": "Công ty yêu cầu nhân viên xuất trình bản chính hộ chiếu để đối chiếu rồi trả ngay.",
+    "article": "17",
+    "quote": "Điều 17. Hành vi người sử dụng lao động không được làm khi giao kết,\nthực hiện hợp đồng lao động\n1. Giữ bản chính giấy tờ tùy thân, văn bằng, chứng chỉ của người lao động.\n2. Yêu cầu người lao động phải thực hiện biện pháp bảo đảm bằng tiền hoặc\ntài sản khác cho việc thực hiện hợp đồng lao động.\n3. Buộc người lao động thực hiện hợp đồng lao động để trả nợ cho người sử\ndụng lao động.",
+    "rationale": "Đối chiếu toàn Điều 17; hai biến thể đổi một giới hạn hoặc nghĩa vụ trong cùng bối cảnh."
+  },
+  {
+    "label": "Sai",
+    "context": "Nhân viên ký hợp đồng lao động, hồ sơ tuyển dụng cần đối chiếu danh tính. Không có thỏa thuận vay tài sản hoặc cầm cố riêng.",
+    "statement": "Công ty yêu cầu nhân viên xuất trình bản chính hộ chiếu để giữ đến ngày nghỉ việc.",
+    "article": "17",
+    "quote": "Điều 17. Hành vi người sử dụng lao động không được làm khi giao kết,\nthực hiện hợp đồng lao động\n1. Giữ bản chính giấy tờ tùy thân, văn bằng, chứng chỉ của người lao động.\n2. Yêu cầu người lao động phải thực hiện biện pháp bảo đảm bằng tiền hoặc\ntài sản khác cho việc thực hiện hợp đồng lao động.\n3. Buộc người lao động thực hiện hợp đồng lao động để trả nợ cho người sử\ndụng lao động.",
+    "rationale": "Đối chiếu toàn Điều 17; hai biến thể đổi một giới hạn hoặc nghĩa vụ trong cùng bối cảnh."
+  }
+]

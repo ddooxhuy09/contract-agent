@@ -145,7 +145,7 @@ export default function IssueCard({ risk, open, onToggle, cardId, clauseFallback
               <span className="material-symbols-outlined !text-[0.9375rem]" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden="true">
                 {isCritical ? "error" : isInfo ? "info" : "warning"}
               </span>
-              {severityLabel(risk.severity)}
+              {severityLabel(risk.severity)}{risk.number ? ` · ${risk.number}` : ""}
             </span>
             <h3 className="text-base font-semibold text-ink-muted">{risk.clause_ref || "Điều khoản"}</h3>
 
@@ -170,6 +170,7 @@ export default function IssueCard({ risk, open, onToggle, cardId, clauseFallback
         <span className="material-symbols-outlined text-ink-faint shrink-0 mt-1" aria-hidden="true">
           {open ? "expand_less" : "expand_more"}
         </span>
+        <span className="sr-only">{open ? "Đóng nhận xét" : "Mở nhận xét"}</span>
       </button>
 
       {open && (
@@ -196,17 +197,21 @@ export default function IssueCard({ risk, open, onToggle, cardId, clauseFallback
             </Section>
           ) : view.description && <Section icon="help" title="Vấn đề"><p className="text-base leading-relaxed text-ink">{reportText(view.description)}</p></Section>}
 
-          {(view.originalClause || citations.length > 0 || graphPaths.length > 0) && (
-            <Section icon="balance" tone="quiet" title="Căn cứ">
-              <div className={`grid grid-cols-1 items-start gap-4 ${view.originalClause ? "xl:grid-cols-2" : ""}`}>
-                {view.originalClause && <div className="min-w-0 rounded-lg border border-rule bg-paper p-4">
+          {(risk.optionalAddition || view.originalClause || citations.length > 0 || graphPaths.length > 0) && (
+            <Section icon="balance" tone="quiet" title="Đối chiếu">
+              <div className={`grid grid-cols-1 items-start gap-4 ${view.originalClause || risk.optionalAddition ? "xl:grid-cols-2" : ""}`}>
+                {risk.optionalAddition ? <div className="min-w-0 rounded-lg border border-rule bg-paper p-4">
+                  <h5 className="mb-3 text-sm font-semibold text-ink-muted">Nội dung bổ sung</h5>
+                  <ul className="list-disc pl-5 space-y-2 text-base leading-relaxed">{view.actions.map((action, index) => <li key={index}>{reportText(action)}</li>)}</ul>
+                  {view.originalClause && <div className="mt-4 border-t border-rule pt-3"><h5 className="mb-2 text-sm font-semibold text-ink-muted">Trong hợp đồng</h5><HighlightedClause text={view.originalClause} risk={risk} /></div>}
+                </div> : view.originalClause && <div className="min-w-0 rounded-lg border border-rule bg-paper p-4">
                   <h5 className="mb-3 text-sm font-semibold text-ink-muted">Trong hợp đồng</h5>
                   <HighlightedClause text={view.originalClause} risk={risk} />
                 </div>}
                 <div className="min-w-0 space-y-3">
-                  <h5 className="text-sm font-semibold text-quiet">Luật đối chiếu</h5>
-                  {citations.length > 0 ? citations.map((cite, index) => <CiteBlock key={index} cite={cite} />)
-                    : <p className="text-base text-ink-muted">Chưa có căn cứ đã gắn.</p>}
+                  <h5 className="text-sm font-semibold text-quiet">Đối chiếu với văn bản pháp luật</h5>
+                  {citations.length > 0 ? citations.map((cite, index) => <CiteBlock key={index} cite={cite} defaultExpanded />)
+                    : <p className="text-base text-ink-muted">Chưa có nguồn đối chiếu đã gắn.</p>}
                 </div>
               </div>
               {graphPaths.length > 0 && <details className="mt-4 border-t border-rule pt-2">
@@ -217,15 +222,10 @@ export default function IssueCard({ risk, open, onToggle, cardId, clauseFallback
           )}
 
           {view.impact.length > 0 && (
-            <Section icon="report" tone="stamp" title="Hậu quả nếu không sửa" hint={view.findings.length > 1 ? "Tổng hợp ảnh hưởng của các vấn đề trong điều khoản này." : undefined}>
-              <ul className="space-y-2 text-base leading-relaxed text-ink">
+            <Section icon="warning_amber" tone="stamp" title="Hậu quả nếu không sửa" hint={view.findings.length > 1 ? "Tổng hợp ảnh hưởng của các vấn đề trong điều khoản này." : undefined}>
+              <ul className="list-disc pl-5 space-y-2 text-base leading-relaxed text-ink">
                 {view.impact.map((item, i) => (
-                  <li key={i} className="flex gap-2">
-                    <span className="material-symbols-outlined text-stamp !text-[1rem] shrink-0 mt-0.5" aria-hidden="true">
-                      report
-                    </span>
-                    <span>{reportText(item)}</span>
-                  </li>
+                  <li key={i}>{reportText(item)}</li>
                 ))}
               </ul>
             </Section>
@@ -235,10 +235,10 @@ export default function IssueCard({ risk, open, onToggle, cardId, clauseFallback
             <Section
               icon="edit_note"
               tone="ok"
-              title="Đề xuất"
+              title={risk.optionalAddition ? "Nội dung bổ sung" : "Đề xuất"}
               hint="Các việc cần trao đổi để sửa điều khoản này."
             >
-              {view.actions.length > 0 && (
+              {view.actions.length > 0 && !risk.optionalAddition && (
                 <ul className="space-y-1.5 mb-3">
                   {view.actions.map((a, i) => (
                     <li key={i} className="flex gap-2 text-base leading-relaxed text-ink">
@@ -250,10 +250,10 @@ export default function IssueCard({ risk, open, onToggle, cardId, clauseFallback
                   ))}
                 </ul>
               )}
-              {onDiscuss && <button type="button" className="inline-flex items-center gap-2 min-h-11 px-3 py-2 mb-3 rounded-lg bg-quiet-soft text-sm font-semibold text-quiet" onClick={() => onDiscuss(risk)}><span className="material-symbols-outlined" aria-hidden="true">chat</span>Hỏi thêm / trao đổi cách sửa</button>}
+              {onDiscuss && <button type="button" className="inline-flex items-center gap-2 min-h-11 px-3 py-2 mb-3 rounded-lg bg-quiet-soft text-sm font-semibold text-quiet" title="Hỏi thêm / trao đổi cách sửa" onClick={() => onDiscuss(risk)}><span className="material-symbols-outlined" aria-hidden="true">chat</span><span className="material-symbols-outlined button-icon" aria-hidden="true" title="Hỏi thêm / trao đổi cách sửa">chat</span><span className="sr-only">Hỏi thêm / trao đổi cách sửa</span></button>}
               {view.revisedClause && (
                 <>
-                  <details className="rounded-lg border border-ok/30 bg-paper-raised p-3">
+                  <details open className="rounded-lg border border-ok/30 bg-paper-raised p-3">
                     <summary className="cursor-pointer text-sm font-semibold text-quiet min-h-11 py-3">Xem câu chữ đề xuất và sao chép</summary>
                     <p className="text-sm text-ink-muted mb-3">Bản gợi ý để trao đổi; kiểm tra lại trước khi đưa vào hợp đồng.</p>
                   <div>
@@ -262,26 +262,27 @@ export default function IssueCard({ risk, open, onToggle, cardId, clauseFallback
                   <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
                     <button
                       type="button"
+                      title={copied ? "Đã sao chép" : "Sao chép bản sửa"}
                       onClick={copyRevised}
                       className="inline-flex items-center gap-1.5 min-h-11 px-3.5 rounded-lg bg-quiet text-white text-base font-semibold hover:bg-quiet/90 transition-colors"
                     >
                       <span className="material-symbols-outlined !text-[1rem]" aria-hidden="true">
                         {copied ? "check" : "content_copy"}
                       </span>
-                      {copied ? "Đã sao chép" : "Sao chép bản sửa"}
+                      <span className="sr-only">{copied ? "Đã sao chép" : "Sao chép bản sửa"}</span>
                     </button>
                     {hasChanges && (
                       <>
                         <button
                           type="button"
                           onClick={() => setShowChanges((v) => !v)}
-                          aria-pressed={showChanges}
+                          aria-pressed={showChanges} title={showChanges ? "Xem bản sạch" : "Xem thay đổi"}
                           className="inline-flex items-center gap-1.5 min-h-11 px-3 rounded-lg border border-rule text-base font-medium text-ink-muted hover:border-quiet/40 hover:text-quiet transition-colors"
                         >
                           <span className="material-symbols-outlined !text-[1rem]" aria-hidden="true">
                             {showChanges ? "visibility_off" : "difference"}
                           </span>
-                          {showChanges ? "Xem bản sạch" : "Xem thay đổi"}
+                          <span className="sr-only">{showChanges ? "Xem bản sạch" : "Xem thay đổi"}</span>
                         </button>
                         {showChanges && (
                           <span className="flex items-center gap-3 text-sm text-ink-muted">
@@ -301,7 +302,7 @@ export default function IssueCard({ risk, open, onToggle, cardId, clauseFallback
 
         </div>
       )}
-      {onDiscuss && !(open && (view.revisedClause || view.actions.length > 0)) && <div className="px-4 sm:px-5 pb-3"><button type="button" className="text-sm text-quiet underline min-h-11 text-left" onClick={() => onDiscuss(risk)}>Hỏi thêm / trao đổi cách sửa</button></div>}
+      {onDiscuss && !(open && (view.revisedClause || view.actions.length > 0)) && <div className="px-4 sm:px-5 pb-3"><button type="button" className="text-sm text-quiet underline min-h-11 text-left" title="Hỏi thêm / trao đổi cách sửa" onClick={() => onDiscuss(risk)}><span className="material-symbols-outlined button-icon" aria-hidden="true" title="Hỏi thêm / trao đổi cách sửa">chat</span><span className="sr-only">Hỏi thêm / trao đổi cách sửa</span></button></div>}
     </article>
   );
 }

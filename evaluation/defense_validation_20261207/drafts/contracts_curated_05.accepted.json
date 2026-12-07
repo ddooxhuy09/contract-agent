@@ -1,0 +1,18 @@
+[
+  {
+    "label": "Đúng",
+    "context": "Nhân viên thử việc hợp lệ cho vị trí có mức lương công việc 18 triệu đồng mỗi tháng. Khoản dưới đây là tiền lương thử việc, không gồm các khoản hỗ trợ khác.",
+    "statement": "Tiền lương trong thời gian thử việc bằng 90% mức lương của công việc.",
+    "article": "26",
+    "quote": "Điều 26. Tiền lương thử việc\nTiền lương của người lao động trong thời gian thử việc do hai bên thỏa thuận\nnhưng ít nhất phải bằng 85% mức lương của công việc đó.",
+    "rationale": "Đối chiếu toàn Điều 26; hai biến thể đổi một giới hạn hoặc nghĩa vụ trong cùng bối cảnh."
+  },
+  {
+    "label": "Sai",
+    "context": "Nhân viên thử việc hợp lệ cho vị trí có mức lương công việc 18 triệu đồng mỗi tháng. Khoản dưới đây là tiền lương thử việc, không gồm các khoản hỗ trợ khác.",
+    "statement": "Tiền lương trong thời gian thử việc bằng 80% mức lương của công việc.",
+    "article": "26",
+    "quote": "Điều 26. Tiền lương thử việc\nTiền lương của người lao động trong thời gian thử việc do hai bên thỏa thuận\nnhưng ít nhất phải bằng 85% mức lương của công việc đó.",
+    "rationale": "Đối chiếu toàn Điều 26; hai biến thể đổi một giới hạn hoặc nghĩa vụ trong cùng bối cảnh."
+  }
+]

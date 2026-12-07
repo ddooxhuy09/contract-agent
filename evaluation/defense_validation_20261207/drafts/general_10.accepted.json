@@ -1,0 +1,18 @@
+[
+  {
+    "label": "Đúng",
+    "statement": "Nguyên đơn vắng mặt không có lý do chính đáng trong phiên giải quyết tranh chấp sẽ bị coi là đã rút đơn khởi kiện.",
+    "context": "Điều 56 Luật Trọng tài thương mại quy định về việc vắng mặt của các bên.",
+    "article": "56",
+    "quote": "Nguyên đơn đã được triệu tập hợp lệ tham dự phiên họp giải quyết tranh chấp mà vắng mặt không có lý do chính đáng hoặc rời phiên họp giải quyết tranh chấp mà không được Hội đồng trọng tài chấp thuận thì bị coi là đã rút đơn khởi kiện.",
+    "rationale": "Câu này phản ánh đúng nội dung đoạn trích, do đó nhãn là Đúng."
+  },
+  {
+    "label": "Sai",
+    "statement": "Quyết định công nhận hòa giải của Hội đồng trọng tài không có giá trị như phán quyết trọng tài.",
+    "context": "Điều 58 Luật Trọng tài thương mại quy định về hòa giải và công nhận hòa giải.",
+    "article": "58",
+    "quote": "Quyết định này là chung thẩm và có giá trị như phán quyết trọng tài.",
+    "rationale": "Nguồn quy định rằng quyết định công nhận hòa giải có giá trị như phán quyết trọng tài, vì vậy khẳng định ngược lại là sai."
+  }
+]

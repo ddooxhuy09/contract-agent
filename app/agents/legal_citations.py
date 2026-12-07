@@ -218,11 +218,21 @@ def build_text_fragment_url(source_url: str | None, quote_text: str | None) -> s
     if parsed.scheme not in {"http", "https"} or not parsed.netloc:
         return None
     query = _toan_van_query(parsed.query)
-    fragment_quote = _fragment_quote(quote_text)
-    if not fragment_quote:
+    lines = [_clean_quote(re.sub(r"^\s*#+\s*", "", line)) for line in quote_text.splitlines()]
+    lines = [line for line in lines if line]
+    if not lines:
         return None
+    encode = lambda text: quote(text, safe="").replace("-", "%2D")
+    if len(lines) == 1 and len(lines[0]) <= 180:
+        selector = encode(lines[0])
+    else:
+        start = _fragment_quote(lines[0], 80)
+        end = lines[-1]
+        if len(end) > 80:
+            end = end[-80:].split(" ", 1)[-1]
+        selector = f"{encode(start)},{encode(end)}"
     return urlunsplit(
-        (parsed.scheme, parsed.netloc, parsed.path, query, f":~:text={quote(fragment_quote, safe='')}" )
+        (parsed.scheme, parsed.netloc, parsed.path, query, f":~:text={selector}")
     )
 
 
@@ -237,8 +247,12 @@ def build_source_deep_link(
     source_url: str | None,
     source_element_id: str | None,
     quote_text: str | None,
+    *,
+    evidence_path: str | None = None,
 ) -> str | None:
-    """Prefer VBPL's real DOM anchor; text fragments are the fallback."""
+    """Keep the DOM anchor as fallback and highlight the cited provision's full range."""
+    text = _source_provision_text(quote_text, evidence_path) if quote_text else None
+    link = build_text_fragment_url(source_url, text)
     if source_url and source_element_id:
         parsed = urlsplit(source_url.strip())
         if parsed.scheme in {"http", "https"} and parsed.netloc:
@@ -248,10 +262,35 @@ def build_source_deep_link(
                     parsed.netloc,
                     parsed.path,
                     _toan_van_query(parsed.query),
-                    quote(str(source_element_id).strip(), safe="-._~"),
+                    quote(str(source_element_id).strip(), safe="-._~") + (urlsplit(link).fragment if link else ""),
                 )
             )
-    return build_text_fragment_url(source_url, quote_text)
+    return link
+
+
+def _source_provision_text(text: str, path: str | None) -> str:
+    """Scope link text only; do not alter the evidence shown to the judge."""
+    cleaned = re.sub(r"<!--.*?-->", "", text, flags=re.DOTALL)
+    lines = [re.sub(r"^\s*#+\s*", "", line).replace("**", "").strip() for line in cleaned.splitlines() if line.strip()]
+    location = format_path_location(path)
+    for field, pattern in (("article", r"^Điều\s+(\d+[a-zđ]?)\s*[.:)]"),
+                           ("clause", r"^(\d+[a-zđ]?)\.\s"),
+                           ("point", r"^([a-zđ]|dd)[.)]\s")):
+        coordinate = location[field]
+        if not coordinate:
+            continue
+        expected = coordinate.split()[-1].lower().replace("dd", "đ")
+        markers = [(i, match[1].lower().replace("dd", "đ")) for i, line in enumerate(lines)
+                   if (match := re.match(pattern, line, re.I))]
+        start = next((i for i, value in markers if value == expected), None)
+        if start is not None:
+            end = next((i for i, value in markers if i > start and value != expected), len(lines))
+            lines = lines[start:end]
+        elif markers:
+            return ""
+        if field == "clause":
+            lines = [line for line in lines if not re.match(r"^Điều\s+\d+", line, re.I)]
+    return "\n".join(lines)
 
 
 def _doc_meta(doc: Any) -> tuple[dict, str]:
@@ -308,6 +347,7 @@ def ground_citations(
     contract_text: str | None = None,
     as_of_date: str | None = None,
     max_citations: int = 4,
+    strict: bool = False,
 ) -> list[LegalCitation]:
     """Attach citations only to retrieved documents, preserving legacy fallback.
 
@@ -329,7 +369,7 @@ def ground_citations(
         path = str(meta.get("path") or "").strip()
         if path:
             by_path[path] = (meta, content)
-        if meta.get("role") == "topic_anchor":
+        if meta.get("evidence_chunks"):
             # A topic anchor merges an entire article. Preserve its real per-khoản
             # chunks so requesting K2 does not silently resolve to the first chunk K1.
             for source_text, source_path in meta.get("evidence_chunks") or []:
@@ -347,14 +387,38 @@ def ground_citations(
     if not selected and parsed:
         for citation in parsed:
             needle = (citation.doc_number or citation.title).lower()
+            article = re.search(r"điều\s+(\d+)\b", citation.title, re.I)
+            clause = re.search(r"khoản\s+(\d+)\b", citation.title, re.I)
+            instrument = re.sub(r"^điều\s+\d+\s*", "", needle).strip()
             for meta, content in by_path.values():
                 doc_number = str(meta.get("doc_number") or "").lower()
                 title = str(meta.get("title") or "").lower()
-                if (doc_number and doc_number in needle) or (needle and needle in title):
+                location = format_path_location(meta.get("path"))
+                if article and location["article"] != f"Điều {article[1]}":
+                    continue
+                if clause and location["clause"] != f"Khoản {clause[1]}":
+                    continue
+                if (doc_number and doc_number in needle) or (instrument and instrument in title):
                     selected.append((meta, content, citation))
                     break
 
+    if strict:
+        for citation in parsed:
+            article = re.search(r"điều\s+(\d+)\b", citation.title, re.I)
+            clause = re.search(r"khoản\s+(\d+)\b", citation.title, re.I)
+            number_match = re.search(_DOC_NUM, citation.title, re.I)
+            number = citation.doc_number or (number_match[0] if number_match else "")
+            if (article or clause or number) and not any(
+                (not article or format_path_location(meta.get("path"))["article"] == f"Điều {article[1]}")
+                and (not clause or format_path_location(meta.get("path"))["clause"] == f"Khoản {clause[1]}")
+                and (not number or str(meta.get("doc_number") or "").casefold() == number.casefold())
+                for meta, _content, _matched in selected
+            ):
+                return []
+
     if not selected:
+        if strict:
+            return []
         # Still filter parsed LLM cites that name sector-mismatched instruments.
         if contract_text and parsed:
             filtered = []
@@ -401,7 +465,8 @@ def ground_citations(
                 deep_link=build_source_deep_link(
                     source_url,
                     str(meta.get("source_element_id") or "").strip() or None,
-                    extract_article_title(content) or location["article"] or quote_text,
+                    trim_to_provision(content, khoan_of_path(path), max_chars=10**6),
+                    evidence_path=path,
                 ),
                 source_element_id=str(meta.get("source_element_id") or "").strip() or None,
                 evidence_path=path or None,
@@ -410,7 +475,7 @@ def ground_citations(
         )
         if len(grounded) >= max_citations:
             break
-    return grounded or parsed
+    return grounded if strict else grounded or parsed
 
 
 # ---------------------------------------------------------------------------
@@ -453,7 +518,7 @@ def trim_to_provision(text: str | None, khoan: int | None = None, *, max_chars: 
 
 
 def build_provision(rows: list[tuple], khoan: int | None = None, point: str | None = None) -> dict[str, str] | None:
-    """Merge the chunks of one khoản/điểm into ``{"quote", "path"}`` (path = the cited level)."""
+    """Merge a provision, retaining uncut source text for its highlight link."""
     lines: list[str] = []
     for text, _path in rows:
         for line in trim_to_provision(text, khoan, max_chars=10**6).splitlines():
@@ -464,7 +529,9 @@ def build_provision(rows: list[tuple], khoan: int | None = None, point: str | No
     path = str(rows[0][1])
     if khoan and not point:
         path = re.sub(rf"(\.K{khoan})\..*$", r"\1", path)  # cite the khoản, not its first điểm
-    return {"quote": trim_to_provision("\n".join(lines), khoan), "path": path}
+    text = "\n".join(lines)
+    return {"quote": trim_to_provision(text, khoan), "path": path,
+            "source_quote": trim_to_provision(text, khoan, max_chars=10**6)}
 
 
 def citation_issues(c: LegalCitation) -> list[str]:

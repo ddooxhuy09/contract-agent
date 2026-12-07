@@ -99,7 +99,7 @@ export default function LegalGraph({ mainClassName, initialQuery }) {
               <p>
                 <span>{results.length} kết quả</span>
                 <button type="button" aria-label="Đóng kết quả" onClick={() => setResults(null)}>
-                  ×
+                  <span className="material-symbols-outlined" aria-hidden="true">close</span>
                 </button>
               </p>
               {results.map((doc) => (
@@ -160,7 +160,7 @@ export default function LegalGraph({ mainClassName, initialQuery }) {
         <div className="lkg-error" role="alert">
           {error}
           <button type="button" aria-label="Đóng thông báo" onClick={() => setError("")}>
-            ×
+            <span className="material-symbols-outlined" aria-hidden="true">close</span>
           </button>
         </div>
       )}

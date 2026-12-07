@@ -34,7 +34,7 @@ from app.core.prompts import (
 from app.core.settings import get_settings
 from app.domain.errors import NotFoundError
 from app.agents.labor_red_flags import matching_law_blurbs
-from app.agents.legal_citations import build_source_deep_link, scope_header
+from app.agents.legal_citations import build_source_deep_link, format_path_location, scope_header
 from app.document.chunker import SECTION_LABELS
 from app.agents.qa_evidence import augment_legal_evidence, topic_articles
 from app.infrastructure.retrieval.context import get_contract_chunks
@@ -211,7 +211,14 @@ def _linked_legal_citations(answer: str, evidence: list[dict], cited_sources=Non
         if verified is not None:
             verified.append(dict(source))
         label = source.get("doc_number") or "Văn bản pháp luật"
-        if source.get("article"):
+        path = source.get("path") or ""
+        if len(source.get("evidence_paths") or []) > 1:
+            path = re.sub(r"(\.D\d+).*$", r"\1", path)
+        location = format_path_location(path)
+        coordinates = [location[field] for field in ("point", "clause", "article") if location[field]]
+        if coordinates:
+            label = " · ".join([*coordinates, label])
+        elif source.get("article"):
             label = f"Điều {source['article']} · {label}"
         link = replace(re.match(r"\[L(\d+)\]", f"[L{number}]"))
         sources.append(f"**Nguồn {number} — {label}** {link}\n\n> {source['quote']}")
@@ -255,7 +262,10 @@ def _retrieve_contract_docs(question: str, contract_id: str) -> list[Document]:
 # every Điều, so top-k similarity to the question (which rarely surfaces the offending Điều) is not enough.
 _WHOLE_CONTRACT = re.compile(
     r"(?:điều\s*khoản|điều|nội\s*dung|chỗ)\s*nào.{0,60}(?:trái|vi\s*phạm|rủi\s*ro|bất\s*lợi|không\s*hợp\s*pháp|sai\s*luật)"
-    r"|rà\s*soát\s*(?:toàn\s*bộ\s*|cả\s*)?hợp\s*đồng",
+    r"|rà\s*soát\s*(?:toàn\s*bộ\s*|cả\s*)?hợp\s*đồng"
+    r"|(?:^|[.!?])\s*hợp\s*đồng\s*(?:của\s*(?:tôi|mình|em|tớ)\s*|này\s*|đó\s*)?"
+    r"(?:sai|có\s*(?:lỗi|vấn\s*đề)|cần\s*(?:sửa|chỉnh)|phải\s*sửa|nên\s*sửa)"
+    r"|(?:sai|lỗi|vấn\s*đề)[^?\n]{0,25}(?:ở\s*đâu|gì|nào)[^?\n]{0,40}hợp\s*đồng",
     re.I,
 )
 _PROHIBITION_HEADING = re.compile(r"không\s*được|nghiêm\s*cấm|bị\s*cấm", re.I)
@@ -322,6 +332,10 @@ async def _retrieve_node(state: QAState) -> dict:
             "_valid_clause_numbers": [], "_long_term_memory": await load_qa_memory(_memory_id(state)),
         }
     refs = set(contract_clause_references(question))
+    background_refs = set(re.findall(
+        r"(?:bối\s*cảnh|điều\s*kiện\s*áp\s*dụng)\s*(?:tại\s*)?Điều\s*(\d+)", question, re.I,
+    ))
+    refs = refs - background_refs or refs
     legal_query = ground_qa_retrieval_query(
         state["messages"][-1].content if revision else question, history,
         [d.page_content for d in contract_docs if d.metadata.get("clause_number") in refs],
@@ -330,7 +344,13 @@ async def _retrieve_node(state: QAState) -> dict:
     plan = state.get('_general_query_plan')
     if general and plan is None:
         plan = await asyncio.to_thread(_general_legal_query, question, state.get('provider', DEFAULT_PROVIDER))
-    scoped_docs = retrieve_general_legal(plan['query'], plan['instrument_names'], state.get('as_of_date')) if general and plan else []
+    requested_articles = tuple(dict.fromkeys(int(n) for n in re.findall(
+        r"\bĐiều\s+(\d+)\b", state['messages'][-1].content, re.I,
+    ))) if general else ()
+    scoped_docs = retrieve_general_legal(
+        state['messages'][-1].content + '\n' + plan['query'], plan['instrument_names'], state.get('as_of_date'),
+        **({'requested_articles': requested_articles} if requested_articles else {}),
+    ) if general and plan else []
     legal_docs = scoped_docs or retrieve_legal(
         legal_query,
         k=5,
@@ -340,6 +360,9 @@ async def _retrieve_node(state: QAState) -> dict:
     focused = [d.page_content for d in contract_docs if d.metadata.get("clause_number") in refs]
     # A referenced clause supplies facts, but must not replace the question's legal intent.
     focus = revision or "\n".join((state["messages"][-1].content, question, *focused))
+    if general:
+        # A rewritten search may introduce labor keywords; they are not facts from the user.
+        focus = state["messages"][-1].content
     if whole:
         legal_docs = augment_legal_evidence(
             legal_docs, question, state.get("as_of_date"),
@@ -363,7 +386,7 @@ async def _retrieve_node(state: QAState) -> dict:
     # Retrieval already bounds source count; cutting text here hides conditions and later source IDs.
     # Deterministic BLLĐ blurbs when contract/Q match known illegal labor patterns
     # (pregnancy fire, keep CCCD, …) so wrong vector seeds can't blank the answer.
-    blurbs = [] if has_anchors else matching_law_blurbs(revision or f"{question}\n{legal_query}\n{contract_ctx}")
+    blurbs = [] if has_anchors else matching_law_blurbs(focus if general else revision or f"{question}\n{legal_query}\n{contract_ctx}")
     if blurbs:
         legal_ctx = ("\n\n".join(blurbs) + "\n\n" + legal_ctx).strip()
     # Scope information must not displace the selected provisions.
@@ -386,6 +409,8 @@ async def _retrieve_node(state: QAState) -> dict:
             "quote": " ".join(d.page_content.split())[:300] + ("…" if len(" ".join(d.page_content.split())) > 300 else ""),
             "deep_link": build_source_deep_link(
                 d.metadata.get("source_url"), d.metadata.get("source_element_id"), d.page_content,
+                evidence_path=re.sub(r"(\.D\d+).*$", r"\1", d.metadata.get("path") or "")
+                if len(d.metadata.get("evidence_paths") or []) > 1 else d.metadata.get("path"),
             ),
         } for d in legal_docs],
         "_valid_clause_numbers": [d.metadata.get("clause_number") for d in contract_docs],
@@ -514,8 +539,27 @@ def _focused_answer_note(question: str) -> str:
         notes.append("Lượt này chỉ hỏi báo trước có tự động đủ cho NSDLĐ không. answer đúng hai câu: 'Báo trước không tự tạo quyền chấm dứt.' và 'Chỉ không muốn thuê tiếp chưa đủ; cần căn cứ và đáp ứng điều kiện tại Điều 36 trong nguồn [Lx].' Không thêm danh sách căn cứ, ví dụ, mốc số ngày, điều kiện hình thức hay khuyến nghị thủ tục cho tình huống chưa có căn cứ. proposals=[].")
     return "\n".join(notes)
 
+def _calendar_answer_feedback(answer: str, question: str) -> str:
+    """Check calendar arithmetic and silence-based deadline claims without choosing a label."""
+    facts = _calendar_facts(question)
+    distance = re.search(r"Khoảng cách lịch[^;]+: (-?\d+) ngày", facts)
+    inclusive = re.search(r"(?:cộng|thời\s*hạn)\s+(\d+)\s+ngày[^.\n]{0,60}(?:kể|tính)\s*cả\s+ngày\s*(?:nhận|đầu)", answer, re.I)
+    if distance and inclusive and int(distance[1]) >= 0 and int(inclusive[1]) != int(distance[1]) + 1:
+        return ("Phép đếm ngày trong answer mâu thuẫn. " + facts +
+                ". Nếu đếm gồm cả hai ngày thì cộng thêm một vào khoảng cách lịch; không nói kể cả ngày nhận "
+                "rồi dùng kết quả của phép cộng khoảng cách. Quy tắc pháp lý cần nguồn đúng phạm vi, không tự chọn nhãn.")
+    if re.search(r"không\s*(?:quy\s*định|nêu|đề\s*cập)[^.\n]{0,65}ngày\s*nghỉ[^.\n]{0,100}(?:do\s*đó|vì\s*vậy|vẫn)[^.\n]{0,70}(?:ngày\s*cuối|hạn\s*chót)", answer, re.I):
+        return ("Không suy từ một điều luật không nhắc ngày nghỉ thành kết luận chắc chắn về hạn chót. "
+                "Tách mốc cộng lịch khỏi hạn sau điều chỉnh; chỉ áp dụng quy tắc ngày nghỉ khi có nguồn đúng quan hệ. "
+                "Thiếu nguồn đó thì nêu rõ giới hạn, không khẳng định ngày Chủ nhật chắc chắn vẫn là hạn cuối.")
+    return ""
+
+
 def _answer_calibration_feedback(answer: str, contract_context: str, question: str = "") -> str:
     """Reject observed labor-answer overclaims; never silently weaken or rewrite the answer."""
+    calendar_feedback = _calendar_answer_feedback(answer, question)
+    if calendar_feedback:
+        return calendar_feedback
     if not re.search(r"lao\s*động|\bHĐLĐ\b|\bNLĐ\b|\bNSDLĐ\b", contract_context, re.I):
         return ""
     text = re.sub(r"\[([^]]+)\]\([^)]*\)", r"\1", answer).replace("**", "").replace("`", "")
@@ -578,6 +622,36 @@ def _answer_calibration_feedback(answer: str, contract_context: str, question: s
             problems.append("Chỉ nêu kết quả trong phạm vi câu chữ, nguồn và dữ kiện đã đối chiếu; không bảo đảm toàn bộ hợp đồng hoàn toàn hợp pháp.")
     return "\n".join(dict.fromkeys(problems))
 
+def _calendar_facts(question: str) -> str:
+    """Supply calendar facts, never a legal deadline or a benchmark conclusion."""
+    days = ("Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ nhật")
+    facts, dates = [], []
+    for value in dict.fromkeys(re.findall(r"(?<!\d)\d{1,2}/\d{1,2}/\d{4}(?!\d)", question)):
+        try:
+            day = datetime.strptime(value, "%d/%m/%Y").date()
+        except ValueError:
+            continue
+        facts.append(f"{value}: {days[day.weekday()]}")
+        dates.append((value, day))
+        if len(facts) == 8:
+            break
+    if len(dates) == 2:
+        facts.append(f"Khoảng cách lịch {dates[0][0]} → {dates[1][0]}: {(dates[1][1] - dates[0][1]).days} ngày; chưa xác định quy tắc pháp lý tính hạn")
+    return "; ".join(facts)
+
+
+def _asks_user_for_legal_rule(text: str) -> bool:
+    """Law lookup/interpretation is the assistant's job, distinct from missing case facts."""
+    if re.search(r"(?:bản|nội\s*dung)\s+(?:quyết\s*định|giấy\s*hẹn|hợp\s*đồng|thông\s*báo)", text, re.I):
+        return False
+    return bool(re.search(
+        r"(?:cung\s*cấp|gửi|nêu|cho\s*biết)[^?\n]{0,80}(?:điều\s*luật|quy\s*định\s*pháp\s*luật|căn\s*cứ\s*pháp\s*lý)|"
+        r"có\s*áp\s*dụng[^?\n]{0,50}quy\s*tắc[^?\n]{0,50}(?:ngày\s*nghỉ|thời\s*hạn)|"
+        r"ngày\s*đầu\s*tiên\s*tính[^?\n]{0,70}ngày\s*nhận[^?\n]{0,60}hay\s*ngày\s*kế\s*tiếp",
+        text, re.I,
+    ))
+
+
 async def _generate_node(state: QAState) -> dict:
     question = state["messages"][-1].content
     attempts = state.get("generate_attempts", 0) + 1
@@ -615,6 +689,15 @@ async def _generate_node(state: QAState) -> dict:
     system_content = QA_SYSTEM_PROMPT
     if state.get('_general_question'):
         system_content += '\n' + QA_GENERAL_ANSWER_NOTE
+        calendar = _calendar_facts(question)
+        if calendar:
+            human_content += ("\n## Dữ kiện lịch tính bằng thư viện chuẩn\n" + calendar +
+                              "\nĐây chỉ là thứ trong tuần, không phải kết luận pháp luật. Nếu tính hạn chót, "
+                              "kiểm điều chỉnh ngày nghỉ theo nguồn và phạm vi áp dụng; "
+                              "không bỏ quy tắc ngày cuối kỳ hoặc đồng nhất mốc cộng lịch với hạn chót. "
+                              "Nếu nguồn chỉ xác định độ dài mà chưa xác minh quy tắc xử lý ngày nghỉ, "
+                              "nêu rõ mốc cộng lịch và giới hạn về hạn sau điều chỉnh; "
+                              "không suy từ một Điều không nhắc ngày nghỉ thành chắc chắn Chủ nhật vẫn là hạn cuối.")
     if state.get('as_of_date'):
         system_content += '\nMốc pháp luật cần đối chiếu: ' + state['as_of_date'] + '. Không áp dụng sớm văn bản chưa có hiệu lực tại mốc này.'
     if state.get("_revision_context"):
@@ -681,6 +764,14 @@ async def _generate_node(state: QAState) -> dict:
 
     if result.get("needs_clarification"):
         clarification = (result.get("clarification_question") or "").strip() or _GENERATION_FAILED_ANSWER
+        if state.get("_general_question") and _asks_user_for_legal_rule(clarification):
+            return {
+                "generate_attempts": attempts, "_parse_ok": False,
+                "_answer_feedback": "Không hỏi người dùng cung cấp hoặc giải thích quy tắc pháp luật. "
+                "Dữ kiện sự việc đã có phải được giữ nguyên. Trả needs_clarification=false, answer nêu phần "
+                "đã đối chiếu được từ nguồn và giới hạn pháp lý còn thiếu. Không tự chốt một quy tắc ngoài nguồn "
+                "và không chọn Đúng/Sai chỉ để hoàn tất câu trả lời. Phân biệt mốc cộng lịch với hạn sau điều chỉnh.",
+            }
         if state.get("_revision_context", "").startswith("Bản sửa đã gợi ý") and re.search(
             r"(?:cung\s*cấp|gửi).{0,80}(?:nội\s*dung|câu\s*chữ|bản\s*sửa)", clarification, re.I | re.S,
         ):
@@ -742,7 +833,10 @@ async def _generate_node(state: QAState) -> dict:
     verified_clauses = _verified_contract_citations(cited_clauses, valid_clause_numbers)
     dropped = [str(c) for c in cited_clauses if str(c).strip() not in verified_clauses] if isinstance(cited_clauses, list) else []
     if dropped:
-        logger.error(f"Contract {state['contract_id']}: dropped unverifiable cited clause(s) {dropped}")
+        logger.error(
+            "Contract %s: dropped unverifiable cited clause(s) %s; retrieved clauses=%s; whole_contract=%s",
+            state['contract_id'], dropped, sorted(valid_clause_numbers, key=str), bool(state.get('_whole_contract')),
+        )
 
     answer_feedback = _answer_calibration_feedback(answer, (state.get('_contract_context') or '') + '\n' + (state.get('_legal_context') or ''), question)
     if answer_feedback:

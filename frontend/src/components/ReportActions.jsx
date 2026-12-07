@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { downloadReport } from "../api";
 
-// [kind, title, hint] of the two documents behind the "Báo cáo" button.
+// [kind, title, hint] of the documents behind the "Báo cáo" button.
 const EXPORTS = [
   ["report", "Báo cáo rà soát hợp đồng", "Kết quả chính, vấn đề cần xử lý, bản sửa và căn cứ pháp luật"],
   ["working", "Hợp đồng đã chốt", "Đúng văn bản của phiên bản đang xem, chỉ gồm thay đổi đã được duyệt"],
@@ -10,6 +10,8 @@ const EXPORTS = [
 const FORMATS = [
   ["docx", "DOCX", "Tải file Word"],
   ["pdf", "PDF", "Mở hộp thoại In, chọn “Lưu dưới dạng PDF”"],
+  ["md", "MD", "Tải báo cáo Markdown"],
+  ["json", "JSON", "Tải dữ liệu đầy đủ để lưu hoặc gửi đi đánh giá"],
 ];
 
 /** Header actions of a result: download the report or the fixed contract, re-run the analysis. */
@@ -51,41 +53,43 @@ export default function ReportActions({ contractId, filename, onReanalyze, disab
         onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setMenuOpen(false)}
       >
         <button type="button" className={btn} disabled={disabled || busy} onClick={() => setMenuOpen((v) => !v)}
-          aria-label="Tải báo cáo" aria-haspopup="menu" aria-expanded={menuOpen}
-          title="Tải báo cáo lỗi hoặc hợp đồng đã sửa (DOCX/PDF)">
+          aria-label="Tải báo cáo" aria-expanded={menuOpen}
+          title="Chọn tài liệu và định dạng xuất file">
           <span className={icon}>description</span>
-          <span className="hidden sm:inline">{busy && downloading !== "report:json" ? "Đang tạo..." : "Báo cáo"}</span>
-          <span className={icon}>expand_more</span>
+          <span className="sr-only">{busy ? "Đang tạo..." : "Báo cáo"}</span>
+          <span className={icon} aria-hidden="true">{menuOpen ? "expand_less" : "expand_more"}</span>
         </button>
         {menuOpen && (
-          <div role="menu" className="absolute right-0 top-full mt-1.5 z-30 w-72 max-w-[calc(100vw-2rem)] rounded-lg border border-rule bg-paper-raised shadow-lg p-1.5">
+          <div className="absolute right-0 top-full mt-1.5 z-30 w-72 max-w-[calc(100vw-2rem)] rounded-lg border border-rule bg-paper-raised shadow-lg p-1.5">
             {EXPORTS.map(([kind, label, hint]) => (
-              <div key={kind} className="px-2.5 py-2 rounded-md">
-                <p className="text-[0.8125rem] font-medium text-ink">{label}</p>
-                <p className="text-[0.75rem] text-ink-muted mt-0.5">{hint}</p>
+              <details key={kind} className="group px-2.5 py-2 rounded-md hover:bg-quiet-soft/50"
+                onMouseEnter={(e) => { e.currentTarget.open = true; }}
+                onMouseLeave={(e) => { if (!e.currentTarget.contains(document.activeElement)) e.currentTarget.open = false; }}>
+                <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-quiet [&::-webkit-details-marker]:hidden">
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[0.8125rem] font-medium text-ink">{label}</span>
+                    <span className="block text-[0.75rem] text-ink-muted mt-0.5">{hint}</span>
+                  </span>
+                  <span className={`${icon} shrink-0 transition-transform group-open:rotate-90`} aria-hidden="true">chevron_right</span>
+                </summary>
                 <div className="flex gap-1.5 mt-2">
-                  {FORMATS.map(([format, text, tip]) => (
-                    <button key={format} type="button" role="menuitem" title={tip}
-                      className="px-2.5 py-1 rounded-md border border-rule text-[0.75rem] font-medium text-ink hover:bg-quiet-soft hover:border-quiet/30 hover:text-quiet transition-colors"
+                  {FORMATS.filter(([format]) => kind === "report" || ["docx", "pdf"].includes(format)).map(([format, text, tip]) => (
+                    <button key={format} type="button" title={tip}
+                      className="min-h-11 px-2.5 py-1 rounded-md border border-rule text-[0.75rem] font-medium text-ink hover:bg-quiet-soft hover:border-quiet/30 hover:text-quiet transition-colors"
                       onClick={() => download(format, kind)}>
                       {text}
                     </button>
                   ))}
                 </div>
-              </div>
+              </details>
             ))}
           </div>
         )}
       </div>
-      <button type="button" className={btn} disabled={disabled || busy} onClick={() => download("json")}
-        aria-label="Tải JSON" title="Dữ liệu đầy đủ (JSON) để lưu hoặc gửi đi đánh giá">
-        <span className={icon}>data_object</span>
-        <span className="hidden sm:inline">{downloading === "report:json" ? "Đang tải..." : "JSON"}</span>
-      </button>
       <button type="button" className={btn} disabled={disabled} onClick={reanalyze}
         aria-label="Phân tích lại" title="Chạy lại AI trên hợp đồng này">
         <span className={icon}>refresh</span>
-        <span className="hidden sm:inline">Phân tích lại</span>
+        <span className="sr-only">Phân tích lại</span>
       </button>
     </div>
   );

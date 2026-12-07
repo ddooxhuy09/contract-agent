@@ -16,6 +16,52 @@ def test_whole_contract_question_detection():
     assert not qa.asks_whole_contract("Thời gian thử việc tối đa là bao lâu?")
 
 
+@pytest.mark.parametrize('question',[
+    'hợp đồng của tôi sai cái gì sửa như nào?',
+    'Hợp đồng của mình có vấn đề gì, nên sửa ra sao?',
+    'Hợp đồng này cần sửa gì?',
+    'Hợp đồng sai ở đâu?',
+    'Có lỗi gì trong hợp đồng của tôi?',
+])
+def test_natural_overall_diagnosis_reads_whole_contract(question):
+    assert qa.asks_whole_contract(question)
+
+
+@pytest.mark.parametrize('question',[
+    'Điều 3 trong hợp đồng của tôi sai gì, sửa như nào?',
+    'Hợp đồng của tôi quy định báo trước bao nhiêu ngày?',
+    'Lương trong hợp đồng có vấn đề gì?',
+    'Bản sửa Điều 4 của tôi sai ở đâu?',
+])
+def test_scoped_questions_do_not_become_whole_contract_reviews(question):
+    assert not qa.asks_whole_contract(question)
+
+
+def test_logged_question_fetches_missing_articles_instead_of_top_k_chunks(monkeypatch):
+    clauses=[('Preamble','Căn cứ pháp luật'),('1','Điều 1. Thông tin các bên'),
+             ('2','Điều 2. Mức lương'),('3','Điều 3. '+('Thời giờ làm việc. '*500)),
+             ('4','Điều 4. '+('Chấm dứt hợp đồng. '*300)),('6','Điều 6. Thỏa thuận khác'),
+             ('Phụ lục','Phụ lục hợp đồng')]
+    class Repo:
+        def list_clauses(self,contract_id):
+            assert contract_id=='owned-contract'
+            return clauses
+    async def no_memory(_):
+        return ''
+    monkeypatch.setattr(qa,'get_contract_chunks',lambda:Repo())
+    monkeypatch.setattr(qa,'retrieve_contract',lambda *a,**k:pytest.fail('overall diagnosis must not use top-k'))
+    monkeypatch.setattr(qa,'retrieve_legal',lambda *a,**k:[])
+    monkeypatch.setattr(qa,'augment_legal_evidence',lambda docs,*a,**k:docs)
+    monkeypatch.setattr(qa,'load_qa_memory',no_memory)
+    result=asyncio.run(qa._retrieve_node(qa._qa_input('hợp đồng của tôi sai cái gì sửa như nào?','owned-contract','standard')))
+    assert result['_whole_contract']
+    assert {'1','2','4'}<=set(result['_valid_clause_numbers'])
+    assert '[Điều 1]' in result['_contract_context'] and '[Điều 2]' in result['_contract_context']
+    assert '[Điều 4]' in result['_contract_context']
+    assert len(result['_contract_context'])>8000
+    assert qa._verified_contract_citations(['2','4','1'],set(result['_valid_clause_numbers']))==['2','4','1']
+
+
 def test_whole_contract_mode_reads_every_clause_and_each_clause_topic_law(monkeypatch):
     clauses = [("1", "Điều 1. Thông tin các bên"), ("2", "Điều 2. Thử việc\nThử việc 90 ngày."),
                ("3", "Điều 3. Thời giờ làm việc\n10 giờ/ngày."), ("4", "Điều 4. Chấm dứt hợp đồng\nBáo trước 90 ngày.")]

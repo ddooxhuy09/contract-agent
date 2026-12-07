@@ -1,3 +1,7 @@
+import re
+import unicodedata
+
+
 _W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 
 
@@ -59,19 +63,63 @@ def parse_pdf(file_path: str) -> str:
     return "\n".join(text_parts)
 
 
+def _ocr_text(data: dict, image_height: int, image_width: int) -> str:
+    """Reflow OCR paragraphs using layout; never discard low-confidence body words."""
+    lines: dict[tuple, list[int]] = {}
+    for i, word in enumerate(data["text"]):
+        if word.strip():
+            key = tuple(data[field][i] for field in ("page_num", "block_num", "par_num", "line_num"))
+            lines.setdefault(key, []).append(i)
+    paragraphs: list[str] = []
+    previous = None
+    previous_right = 0
+    layout = all(field in data for field in ("left", "top", "width", "height"))
+    for key, indices in lines.items():
+        words = [unicodedata.normalize("NFC", data["text"][i]).strip() for i in indices]
+        text = " ".join(words)
+        if layout:
+            top = min(data["top"][i] for i in indices)
+            # Only titled contract/appendix footers with pagination at the bottom of the scan.
+            if top > image_height * 0.93:
+                footer_title = re.match(
+                    r"(?:Hợp\s+Đồng\s+Lao\s+Động|Phụ\s+lục\s+hợp\s+đ[ồô]ng)\b", text, re.I,
+                )
+                if footer_title and re.search(r"\d+\s*[/⁄]\s*\d+\s*$", text):
+                    continue
+                if len(text) >= 10 and not text.strip("-—_ "):
+                    continue
+            if len(indices) > 1:
+                first, second = indices[:2]
+                height = data["height"][second]
+                gap = data["left"][second] - data["left"][first] - data["width"][first]
+                # A small isolated mark beside a full-height word is a bullet, even if read as e/se.
+                if (len(words[0]) <= 2 and not any(c.isdigit() for c in words[0])
+                        and data["height"][first] < height * 0.65
+                        and data["width"][first] < height and gap > height * 0.4):
+                    words[0] = "•"
+                    text = " ".join(words)
+        text = re.sub(r"^([-•])(?:\s+[-_•])+\s+", r"\1 ", text)
+        starts_item = re.match(r"^(?:[-•+*]\s|(?:Điều|ĐIỀU|Mục|Khoản)\s+|\d+(?:\.\d+)*[.)]\s|[a-zđ][)]\s)", text)
+        if layout and paragraphs and previous == key[:3] and previous_right > image_width * 0.75 and not starts_item:
+            paragraphs[-1] += " " + text
+        else:
+            paragraphs.append(text)
+        previous = key[:3]
+        if layout:
+            previous_right = max(data["left"][i] + data["width"][i] for i in indices)
+    return "\n".join(paragraphs)
+
+
 def _ocr_candidate(image) -> tuple[str, float, int, int]:
-    """Keep every recognised word and its line order; confidence only ranks whole passes."""
+    """Keep body words; confidence only ranks whole passes, layout repairs paragraphs."""
     import pytesseract
 
     data = pytesseract.image_to_data(image, lang="vie", output_type=pytesseract.Output.DICT)
-    lines: dict[tuple, list[str]] = {}
     weighted_confidence = weight = word_count = weak_count = 0
     for i, word in enumerate(data["text"]):
         word = word.strip()
         if not word:
             continue
-        key = tuple(data[field][i] for field in ("page_num", "block_num", "par_num", "line_num"))
-        lines.setdefault(key, []).append(word)
         confidence = float(data["conf"][i])
         word_count += 1
         if confidence >= 0:
@@ -79,7 +127,7 @@ def _ocr_candidate(image) -> tuple[str, float, int, int]:
             weight += len(word)
         if confidence < 50:
             weak_count += 1
-    text = "\n".join(" ".join(words) for words in lines.values())
+    text = _ocr_text(data, image.height, image.width)
     return text, weighted_confidence / weight if weight else 0, word_count, weak_count
 
 

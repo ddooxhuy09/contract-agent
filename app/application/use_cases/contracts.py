@@ -141,9 +141,12 @@ class AnalyzeContract:
             raise NotFoundError(f"No documents found for contract: {contract_id}")
 
         if not force and _is_complete(contract.analysis) and not review_mode:
+            analysis_data = contract.analysis
+            if analysis_data.get("required_content"):
+                analysis_data = self._pipeline.enrich_required_content(analysis_data)
             return {
                 "contract_id": contract_id,
-                "analysis": contract.analysis,
+                "analysis": analysis_data,
                 "risks": contract.risks or [],
             }
 
@@ -170,6 +173,8 @@ class AnalyzeContract:
         with track_usage() as usage, revision_scope(contract_id, (contract.analysis or {}).get("version_id") or contract_id + ":original"):
             analysis, risks = await self._pipeline.run(full_text, contract_id, provider)
         analysis_data = analysis.model_dump() if hasattr(analysis, "model_dump") else analysis
+        if analysis_data.get("required_content"):
+            analysis_data = self._pipeline.enrich_required_content(analysis_data)
         analysis_data["version_id"] = (contract.analysis or {}).get("version_id") or contract_id + ":original"
         analysis_data["usage"] = {
             **usage.summary(),
@@ -221,6 +226,8 @@ class ResumeAnalysisReview:
                 "risks": [r.model_dump() if hasattr(r, "model_dump") else r for r in result["risks"]],
             }
         analysis_data = result["analysis"].model_dump() if hasattr(result["analysis"], "model_dump") else result["analysis"]
+        if analysis_data.get("required_content"):
+            analysis_data = self._pipeline.enrich_required_content(analysis_data)
         risk_data = [r.model_dump() if hasattr(r, "model_dump") else r for r in result["risks"]]
         self._contracts.save_analysis(contract_id, analysis_data, risk_data)
         return {

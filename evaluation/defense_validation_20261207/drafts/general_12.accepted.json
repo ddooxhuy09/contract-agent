@@ -1,0 +1,18 @@
+[
+  {
+    "label": "Đúng",
+    "statement": "Việc phổ biến phim trên không gian mạng mà không phân loại và không hiển thị kết quả phân loại phim là hành vi bị nghiêm cấm theo Luật Điện ảnh.",
+    "context": "Điều 9 quy định các hành vi bị cấm trong hoạt động điện ảnh.",
+    "article": "9",
+    "quote": "b) Phổ biến phim trên không gian mạng mà không phân loại, hiển thị kết quả phân loại phim theo quy định của Luật này;",
+    "rationale": "Quote xác nhận rằng hành vi này bị nghiêm cấm, do đó câu khẳng định là đúng."
+  },
+  {
+    "label": "Sai",
+    "statement": "Bộ Văn hóa, Thể thao và Du lịch không có thẩm quyền cấp giấy phép phân loại phim trong hoạt động điện ảnh.",
+    "context": "Điều 45 liệt kê các trách nhiệm và thẩm quyền của Bộ Văn hóa, Thể thao và Du lịch.",
+    "article": "45",
+    "quote": "g) Cấp, thu hồi giấy phép trong hoạt động điện ảnh; dừng phổ biến phim theo thẩm quyền;",
+    "rationale": "Quote cho thấy Bộ có thẩm quyền cấp và thu hồi giấy phép, nên câu khẳng định là sai."
+  }
+]

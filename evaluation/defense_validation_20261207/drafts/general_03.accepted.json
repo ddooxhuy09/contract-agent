@@ -1,0 +1,18 @@
+[
+  {
+    "label": "Đúng",
+    "statement": "Hộ gia đình, cá nhân phải giảm thiểu, phân loại chất thải rắn sinh hoạt tại nguồn và thu gom, chuyển rác thải đã phân loại đến nơi quy định.",
+    "context": "Điều 60 Luật Bảo vệ môi trường quy định trách nhiệm của hộ gia đình, cá nhân trong việc bảo vệ môi trường.",
+    "article": "60",
+    "quote": "a) Giảm thiểu, phân loại chất thải rắn sinh hoạt tại nguồn, thu gom và chuyển rác thải sinh hoạt đã được phân loại đến đúng nơi quy định;",
+    "rationale": "Khoản a) của Điều 60 nêu rõ nghĩa vụ giảm thiểu, phân loại và chuyển rác thải đúng nơi quy định, nên nhãn Đúng."
+  },
+  {
+    "label": "Sai",
+    "statement": "Bộ Nông nghiệp và Môi trường chịu trách nhiệm ban hành và chỉ đạo thực hiện Kế hoạch quốc gia về quản lý chất lượng môi trường không khí.",
+    "context": "Điều 14 Luật Bảo vệ môi trường quy định trách nhiệm thực hiện quản lý chất lượng môi trường không khí.",
+    "article": "14",
+    "quote": "1. Thủ tướng Chính phủ ban hành và chỉ đạo thực hiện Kế hoạch quốc gia về quản lý chất lượng môi trường không khí;",
+    "rationale": "Khoản 1 của Điều 14 chỉ định Thủ tướng Chính phủ là người ban hành và chỉ đạo Kế hoạch, không phải Bộ Nông nghiệp và Môi trường; do đó nhãn Sai."
+  }
+]

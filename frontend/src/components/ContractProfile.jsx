@@ -8,7 +8,7 @@ function Field({ label, value, icon }) {
       <div className="min-w-0">
         <dt className="text-[0.75rem] text-ink-faint">{label}</dt>
         <dd
-          className={`text-[0.9375rem] font-medium line-clamp-2 break-words ${value ? "text-ink" : "text-ink-faint"}`}
+          className={`text-[0.9375rem] font-medium break-words ${value ? "text-ink" : "text-ink-faint"}`}
           title={value || undefined}
         >
           {formatDisplayText(value) || "Không xác định"}
@@ -34,7 +34,7 @@ export default function ContractProfile({ analysis, defaultOpen = true }) {
         aria-expanded={open}
       >
         <span className="material-symbols-outlined text-quiet">description</span>
-        <span className="section-title">Hồ sơ hợp đồng</span>
+        <span className="section-title shrink-0">Hồ sơ hợp đồng</span>
         {!open && (
           <span className="hidden md:flex flex-1 min-w-0 items-center gap-2 text-[0.8125rem] text-ink-muted truncate">
             {[analysis.contract_type, duration].filter(Boolean).join("  ·  ")}

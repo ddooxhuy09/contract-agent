@@ -181,7 +181,7 @@ export default function TermsModal({ open, onClose, onAccept }) {
                 onClick={() => setOpenIds(allOpen ? new Set() : new Set(TERMS_SECTIONS.map((s) => s.id)))}
                 className="text-[0.8125rem] font-medium text-quiet hover:underline"
               >
-                {allOpen ? "Thu gọn tất cả" : "Mở rộng tất cả"}
+                <span className="material-symbols-outlined button-icon" aria-hidden="true" title={allOpen ? "Thu gọn tất cả" : "Mở rộng tất cả"}>{allOpen ? "unfold_less" : "unfold_more"}</span><span className="sr-only">{allOpen ? "Thu gọn tất cả" : "Mở rộng tất cả"}</span>
               </button>
             </div>
             <div className="space-y-2">
@@ -203,16 +203,12 @@ export default function TermsModal({ open, onClose, onAccept }) {
             type="button"
             onClick={onClose}
             className="px-4 py-2.5 rounded-lg border border-rule bg-paper-raised text-[0.875rem] font-medium text-ink-muted hover:text-ink hover:bg-paper transition-colors"
-          >
-            Đóng
-          </button>
+          ><span className="material-symbols-outlined button-icon" aria-hidden="true" title="Đóng">close</span><span className="sr-only">Đóng</span></button>
           <button
             type="button"
             onClick={onAccept}
             className="px-5 py-2.5 rounded-lg bg-quiet text-white text-[0.875rem] font-semibold shadow-sm hover:bg-quiet/90 transition-colors"
-          >
-            Đồng ý và tiếp tục
-          </button>
+          ><span className="material-symbols-outlined button-icon" aria-hidden="true" title="Đồng ý và tiếp tục">check</span><span className="sr-only">Đồng ý và tiếp tục</span></button>
         </footer>
       </div>
     </div>

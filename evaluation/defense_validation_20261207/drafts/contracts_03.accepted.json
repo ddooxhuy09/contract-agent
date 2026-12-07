@@ -1,0 +1,18 @@
+[
+  {
+    "label": "Đúng",
+    "statement": "Thời giờ làm việc bình thường không quá 08 giờ trong một ngày và không quá 48 giờ trong một tuần.",
+    "context": "Trong hợp đồng lao động, thời giờ làm việc bình thường không quá 08 giờ trong một ngày và không quá 48 giờ trong một tuần.",
+    "article": "105",
+    "quote": "Thời giờ làm việc bình thường không quá 08 giờ trong 01 ngày và không quá 48 giờ trong 01 tuần.",
+    "rationale": "Câu khẳng định trùng khớp với nội dung Điều 105, khoản 1 của Bộ luật Lao động, do đó nhãn là Đúng."
+  },
+  {
+    "label": "Sai",
+    "statement": "Thời giờ làm việc bình thường không quá 09 giờ trong một ngày và không quá 48 giờ trong một tuần.",
+    "context": "Trong hợp đồng lao động, thời giờ làm việc bình thường không quá 08 giờ trong một ngày và không quá 48 giờ trong một tuần.",
+    "article": "105",
+    "quote": "Thời giờ làm việc bình thường không quá 08 giờ trong 01 ngày và không quá 48 giờ trong 01 tuần.",
+    "rationale": "Câu thay đổi số giờ ngày từ 08 thành 09, không phù hợp với quy định của Điều 105, khoản 1, vì vậy nhãn là Sai."
+  }
+]

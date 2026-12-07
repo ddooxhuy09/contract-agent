@@ -379,16 +379,42 @@ export function formatCitationStatus(raw) {
 
 /** Use supplied coordinates only; a full-article quote does not identify a cited clause. */
 export function citationHeading(cite) {
-  if (!cite.article && !cite.clause && !cite.point && !cite.location) return cite.title;
   const reference = [cite.location, cite.title].filter(Boolean).join(" · ");
-  const coordinates = [["article", "Điều", /Điều\s+\d+[a-zđ]?/iu],
-    ["clause", "Khoản", /Khoản\s+\d+[a-zđ]?/iu],
-    ["point", "Điểm", /Điểm\s+[a-zđ]/iu]]
+  const coordinates = [["point", "điểm", /điểm\s+(?:dd|[a-zđ])/iu],
+    ["clause", "khoản", /khoản\s+\d+[a-zđ]?/iu],
+    ["article", "Điều", /Điều\s+\d+[a-zđ]?/iu]]
     .map(([field, label, pattern]) => {
       const value = cite[field]?.trim() || reference.match(pattern)?.[0];
-      return value ? (pattern.test(value) ? value : `${label} ${value}`) : null;
-    }).filter(Boolean).join(" · ");
-  return coordinates ? [coordinates, cite.docNumber].filter(Boolean).join(" · ") : cite.title;
+      const raw = value?.replace(new RegExp(`^${label}\\s+`, "iu"), "");
+      return raw ? `${label} ${field === "point" && raw.toLowerCase() === "dd" ? "đ" : raw}` : null;
+    }).filter(Boolean).join(" ");
+  if (!coordinates) return cite.title;
+  const number = cite.docNumber || reference.match(/\d+\/\d{4}\/[\p{L}\p{N}-]+/u)?.[0];
+  const name = !number && cite.title?.replace(/(?:Điều|Khoản)\s+\d+[a-zđ]?|Điểm\s+[a-zđ]/giu, "").replace(/^[\s·—>|,;:-]+|[\s·—>|,;:-]+$/gu, "");
+  const heading = [coordinates, number ? `văn bản số ${number}` : name].filter(Boolean).join(" ");
+  return heading.charAt(0).toLocaleUpperCase("vi") + heading.slice(1);
+}
+
+/** Upgrade saved anchor-only citations without changing links already built from full source text. */
+export function citationHref(cite) {
+  const href = cite.deepLink || cite.sourceUrl;
+  if (!href) return null;
+  let url;
+  try { url = new URL(href); } catch { return null; }
+  if (!["http:", "https:"].includes(url.protocol)) return null;
+  if (url.hash.includes(":~:text=") || !cite.quote || !cite.evidencePath) return url.href;
+  const lines = cite.quote.replace(/\s*…\s*$/u, "").split(/\r?\n/u)
+    .map(line => line.replace(/^\s*#+\s*/u, "").replace(/\*\*/gu, "").trim()).filter(Boolean);
+  if (!lines.length) return url.href;
+  const encode = text => encodeURIComponent(text).replace(/-/gu, "%2D");
+  const start = lines[0].length > 80 ? lines[0].slice(0, 80).replace(/\s+\S*$/u, "") : lines[0];
+  const last = lines.at(-1);
+  const end = last.length > 80 ? last.slice(-80).replace(/^\S*\s/u, "") : last;
+  const selector = lines.length === 1 && lines[0].length <= 180 ? encode(lines[0]) : `${encode(start)},${encode(end)}`;
+  if (!url.hash && cite.sourceElementId) url.hash = encodeURIComponent(cite.sourceElementId);
+  url.hash += `:~:text=${selector}`;
+  if (url.hostname === "vbpl.vn" || url.hostname.endsWith(".vbpl.vn")) url.searchParams.set("tabs", "toan-van");
+  return url.href;
 }
 
 /** Pick one body for a cite — never render summary and quote when they're the same. */
@@ -445,4 +471,34 @@ export function riskKey(risk, idx) {
 export function isCompletenessSummary(risk) {
   return risk.clause_ref === "Hợp đồng (toàn văn)" && risk.severity === "warning"
     && (risk.summary_topics || []).some(topic => ["Thiếu nội dung bắt buộc", "Cần xác minh nội dung bắt buộc"].includes(topic));
+}
+
+export function isOptionalAddition(risk) {
+  if (risk.severity !== "info" || (risk.finding_type && risk.finding_type !== "gop_y")) return false;
+  return normalizeRiskView(risk).actions.some(action => /^(?:bổ sung|thêm)\s+/iu.test(action)
+    && !/^(?:bổ sung|thêm)\s+(?:không\b|là không\b)/iu.test(action));
+}
+
+/** Assign numbers before filtering or moving optional additions to their section. */
+export function numberReportRisks(risks) {
+  const counts = { critical: 0, warning: 0, info: 0 };
+  return dedupeRisks(risks.filter(risk => risk.clause_ref !== "Văn bản pháp luật áp dụng" && risk.severity in counts))
+    .map((risk, index) => ({ ...risk, key: riskKey(risk, index), number: ++counts[risk.severity], optionalAddition: isOptionalAddition(risk) }));
+}
+
+/** A checklist point may use its exact source or a verified broader source, never a sibling point. */
+export function requiredCitations(item, citations) {
+  if (item.legal_citations?.length) return normalizeRiskView(item).citations;
+  const ref = item.can_cu || "";
+  const article = ref.match(/Điều\s+(\d+[a-zđ]?)/iu)?.[1];
+  const clause = ref.match(/khoản\s+(\d+[a-zđ]?)/iu)?.[1];
+  const point = ref.match(/điểm\s+(dd|[a-zđ])/iu)?.[1]?.toLowerCase().replace(/^dd$/u, "đ");
+  if (!article) return [];
+  return citations.filter(cite => {
+    const text = [cite.article, cite.clause, cite.point, cite.location, cite.title].filter(Boolean).join(" ");
+    const at = text.match(/Điều\s+(\d+[a-zđ]?)/iu)?.[1];
+    const cl = text.match(/khoản\s+(\d+[a-zđ]?)/iu)?.[1];
+    const pt = text.match(/điểm\s+(dd|[a-zđ])/iu)?.[1]?.toLowerCase().replace(/^dd$/u, "đ");
+    return at === article && (!cl || cl === clause) && (!pt || pt === point);
+  });
 }

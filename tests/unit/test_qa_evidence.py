@@ -72,10 +72,55 @@ def test_earlier_code_and_unavailable_evidence_retain_normal_retrieval(monkeypat
     assert evidence.augment_legal_evidence(original, "Giấy tờ của NLĐ", None) is original
 
 
+def test_clause_review_keeps_other_instruments_and_all_requested_articles(monkeypatch):
+    law = {"doc_id": "law", "doc_num": "45/2019/QH14", "status_flag": 1}
+    class Repo:
+        def find_article_chunks(self, doc_id, regex, limit):
+            import re
+            article = re.search(r"D(\d+)", regex)[1]
+            return [(f"Điều {article}. Quy định.", f"law.D{article}")]
+    monkeypatch.setattr(evidence, "resolve_labor_code_document", lambda date: law)
+    monkeypatch.setattr(evidence, "get_legal_chunks", lambda: Repo())
+    privacy = Document(page_content="Quy định dữ liệu", metadata={"doc_number": "91/2025/QH15", "path": "privacy.D25"})
+    result = evidence.augment_legal_evidence(
+        [privacy], "HĐLĐ", "2026-11-16", articles=(33, 22, 34, 35, 36, 48),
+        limit=None, preserve_retrieved=True,
+    )
+    assert len(result) == 7 and result[-1] is privacy
+    assert [d.metadata["article"] for d in result[:-1]] == [33, 22, 34, 35, 36, 48]
+
+
 def test_nonlabor_insurance_question_does_not_inject_labor_code(monkeypatch):
     monkeypatch.setattr(evidence, "resolve_labor_code_document", lambda date: (_ for _ in ()).throw(AssertionError("must not resolve labor code")))
     docs = [Document(page_content="Bảo hiểm ô tô", metadata={})]
     assert evidence.augment_legal_evidence(docs, "Bảo hiểm ô tô có bồi thường không?", None) is docs
+
+
+def test_ip_ownership_retrieves_exact_provisions_and_retains_amendments(monkeypatch):
+    from types import SimpleNamespace
+    row = ("ip", "50/2005/QH11", "Luật Sở hữu trí tuệ", "Luật", 4, "Hết hiệu lực một phần",
+           "2006-07-01", None, "2005-11-29", "https://example.org/ip")
+    monkeypatch.setattr(evidence, "get_legal_docs", lambda: SimpleNamespace(find_rows_by_title=lambda *a: [row]))
+    calls = []
+    def chunks(doc_id, regex, limit):
+        import re
+        number = re.search(r"D(\d+)", regex)[1]
+        calls.append(number)
+        return [(f"Điều {number}. Quyền tác giả", f"ip.D{number}")]
+    monkeypatch.setattr(evidence, "get_legal_chunks", lambda: SimpleNamespace(find_article_chunks=chunks))
+    amendment = Document(page_content="Sửa đổi Luật Sở hữu trí tuệ", metadata={"doc_number": "131/2025/QH15"})
+    result = evidence.augment_ip_evidence([amendment], "2026-11-16")
+    assert calls == ["19", "20", "39"]
+    assert result[-1] is amendment
+    assert [d.metadata["article"] for d in result[:-1]] == [19, 20, 39]
+
+
+def test_ip_article_index_never_applies_to_a_different_statute(monkeypatch):
+    from types import SimpleNamespace
+    monkeypatch.setattr(evidence, "get_legal_docs", lambda: SimpleNamespace(
+        find_rows_by_title=lambda *a: [("successor", "1/2030/QH16")]))
+    docs = [Document(page_content="Nguồn luật khác", metadata={})]
+    assert evidence.augment_ip_evidence(docs, "2031-01-01") is docs
 
 
 def test_renumbering_does_not_change_statute_search_query():

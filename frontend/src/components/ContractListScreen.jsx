@@ -63,11 +63,11 @@ export default function ContractListScreen({
           </div>
           <button
             type="button"
-            onClick={onUpload}
+            title="Tải hợp đồng mới" onClick={onUpload}
             className="shrink-0 inline-flex items-center gap-2 px-4 py-2.5 bg-quiet text-white text-[0.875rem] font-semibold rounded-lg shadow-sm hover:bg-quiet/90 transition-colors"
           >
             <span className="material-symbols-outlined">add</span>
-            <span className="hidden xs:inline">Tải hợp đồng mới</span>
+            <span className="sr-only">Tải hợp đồng mới</span>
           </button>
         </div>
 
@@ -93,9 +93,7 @@ export default function ContractListScreen({
               type="button"
               onClick={onRetry}
               className="mt-3 px-4 py-2 rounded-lg border border-rule bg-paper-raised text-[0.8125rem] font-medium text-ink hover:bg-quiet-soft transition-colors"
-            >
-              Thử lại
-            </button>
+            ><span className="material-symbols-outlined button-icon" aria-hidden="true" title="Thử lại">refresh</span><span className="sr-only">Thử lại</span></button>
           </div>
         ) : contracts.length === 0 ? (
           <div className="border border-dashed border-rule-strong rounded-xl p-10 sm:p-14 flex flex-col items-center justify-center text-center bg-paper-raised">

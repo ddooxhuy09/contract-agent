@@ -51,6 +51,7 @@ def env(monkeypatch):
     # Retrieval-path tests must not add topic anchors from the developer's real DB.
     # Evidence augmentation has dedicated tests and is overridden explicitly when needed.
     monkeypatch.setattr(rf, "augment_legal_evidence", lambda docs, *a, **k: docs)
+    monkeypatch.setattr(rf, "augment_ip_evidence", lambda docs, *a: docs)
 
     def fake_retrieve_legal(query, **kwargs):
         state.legal_calls.append((query, kwargs))
@@ -65,13 +66,16 @@ def env(monkeypatch):
         return state.llm_outputs.pop(0)
 
     monkeypatch.setattr(rf, "chat_completion", fake_chat)
-    monkeypatch.setattr(rf, "ground_citations", lambda *a, **k: [])
-    monkeypatch.setattr(rf, "resolve_legal_citations", lambda *a, **k: [])
+    monkeypatch.setattr(rf, "ground_citations", lambda *a, **k: [LegalCitation(
+        title="Bộ luật Lao động", evidence_path="law.D36.K1", article="Điều 36",
+        quote="Điều 36. Quyền đơn phương\n1. Người sử dụng lao động có quyền.",
+    )])
     return state
 
 
 def _llm(**fields):
-    return json.dumps({"severity": "warning", "issue": "Vấn đề", **fields})
+    return json.dumps({"severity": "warning", "issue": "" if fields.get("severity") == "ok" else "Vấn đề",
+                       "contract_quote": CLAUSE_BODY, "missing_content": ["thông tin khác"], **fields})
 
 
 def test_no_legal_docs_returns_insufficient_grounding_item(env, monkeypatch):
@@ -115,7 +119,7 @@ def test_model_cannot_reintroduce_unretrieved_instrument_by_number_only(env, mon
     monkeypatch.setattr(rf, "retrieve_legal", lambda *a, **k: [SimpleNamespace(
         page_content="Điều 20. Loại hợp đồng lao động.", metadata={"doc_number": "45/2019/QH14"},
     )])
-    monkeypatch.setattr(rf, "resolve_legal_citations", lambda *a, **k: [
+    monkeypatch.setattr(rf, "ground_citations", lambda *a, **k: [
         LegalCitation(title="Nghị định 77/2022/NĐ-CP", doc_number="77/2022/NĐ-CP"),
     ])
     env.llm_outputs.append(_llm(issue="Thời hạn hợp đồng phải tối thiểu theo văn bản khác."))
@@ -132,7 +136,7 @@ def test_graph_rag_path_uses_rag_context_and_arguments(env):
     title, summary, kwargs = env.rag.calls[0]
     assert (title, summary) == ("Chấm dứt", CLAUSE_BODY)
     assert kwargs == {"contract_type": "HĐLĐ", "k_seed": 4, "max_total": 10, "as_of_date": "2024-01-01"}
-    assert "RAG-CTX(2,7000)" in env.prompts[0]
+    assert "LEGAL-CTX(2)" in env.prompts[0]
     assert env.legal_calls == []  # fallback retrieval unused
 
 
@@ -223,19 +227,18 @@ def test_full_risk_item_fields(env):
         "clause_ref": "Điều 3",
         "issue": "Vấn đề",
         "severity": "critical",
-        "legal_basis": "BLLĐ Điều 36",
+        "legal_basis": "Bộ luật Lao động",
         "recommendation": "Nên sửa",
         "title": "Tiêu đề",
         "summary_topics": ["t1"],
         "reasons": None,
         "impact": ["i1"],
-        "legal_citations": None,
+        "legal_citations": [rf.ground_citations()[0].model_dump()],
         "actions": ["Làm A"],
         "revised_clause": "Điều khoản mới",
         "original_clause": CLAUSE_BODY,
-        # The model said 80 but nothing was grounded in the corpus → capped, with the reason kept.
-        "confidence": 0.45,
-        "confidence_notes": ["Không có căn cứ pháp lý đã xác minh trong kho."],
+        "confidence": 0.8,
+        "confidence_notes": None,
         "findings": None,
         "finding_type": None,
     }
@@ -260,7 +263,8 @@ def test_confidence_drops_when_citation_is_inconsistent(env, monkeypatch):
     env.llm_outputs.append(_llm(confidence=0.9))
     risk = rf.evaluate_clause(CLAUSE, contract_id="c1")
     assert risk.confidence < 0.9
-    assert any("khoản" in n.lower() for n in risk.confidence_notes)
+    assert risk.title == "Thiếu căn cứ pháp luật để đối chiếu"
+    assert not risk.legal_citations and not risk.revised_clause
 
 
 def test_llm_revised_clause_still_containing_illegal_term_is_dropped(env):
@@ -293,14 +297,15 @@ def test_recommendation_fallback_built_from_actions_and_revised(env):
 
 
 def test_issue_built_from_reasons_when_missing(env):
-    env.llm_outputs.append(json.dumps({"severity": "warning", "reasons": ["R1", "R2"], "title": "TT"}))
+    env.llm_outputs.append(_llm(issue="", reasons=["R1", "R2"], title="TT"))
     risk = rf.evaluate_clause(CLAUSE, contract_id="c1")
     assert risk.issue == "Kết luận: TT\nLý do:\n- R1\n- R2"
     assert risk.reasons is None  # reasons are not copied onto the item
 
 
 def test_grounded_citations_set_legal_basis_and_citations(env, monkeypatch):
-    cite = LegalCitation(title="Bộ luật Lao động 2019", doc_number="45/2019/QH14")
+    cite = LegalCitation(title="Bộ luật Lao động 2019", doc_number="45/2019/QH14",
+                         evidence_path="law.D36", quote="Điều 36. Quyền đơn phương")
     monkeypatch.setattr(rf, "ground_citations", lambda *a, **k: [cite])
     monkeypatch.setattr(rf, "citations_to_legal_basis_line", lambda cites: "DÒNG-CĂN-CỨ")
     env.llm_outputs.append(_llm(legal_basis="bỏ qua"))
@@ -309,7 +314,7 @@ def test_grounded_citations_set_legal_basis_and_citations(env, monkeypatch):
     assert risk.legal_basis == "DÒNG-CĂN-CỨ"
 
 
-def test_resolve_citations_fallback_when_not_grounded(env, monkeypatch):
+def test_unverified_legacy_citations_cannot_preserve_a_conclusion(env, monkeypatch):
     cite = LegalCitation(title="Từ legal_basis")
     resolved = {}
 
@@ -318,12 +323,14 @@ def test_resolve_citations_fallback_when_not_grounded(env, monkeypatch):
         return [cite]
 
     monkeypatch.setattr(rf, "resolve_legal_citations", fake_resolve)
+    monkeypatch.setattr(rf, "ground_citations", lambda *a, **k: [])
     monkeypatch.setattr(rf, "citations_to_legal_basis_line", lambda cites: None)
     env.llm_outputs.append(_llm(legal_basis="  BLLĐ  ", legal_citations=["x"]))
     risk = rf.evaluate_clause(CLAUSE, contract_id="c1")
     assert resolved["args"] == (["x"], "BLLĐ")
-    assert risk.legal_citations == [cite]
-    assert risk.legal_basis == "BLLĐ"  # falls back to the raw text
+    assert risk.legal_citations is None and risk.legal_basis is None
+    assert risk.title == "Thiếu căn cứ pháp luật để đối chiếu"
+    assert "Chưa thể kết luận" in risk.issue
 
 
 # --- JUDGE_FINDING_TYPES / RED_FLAG_LLM_VERIFY prompt and mapping -------------------------------
@@ -450,7 +457,10 @@ def test_inconsistent_rule_verdict_gets_one_corrective_attempt(env, monkeypatch,
     _flags(monkeypatch, False)
     env.llm_outputs.extend([_llm(severity="ok", loai="vi_pham"), _llm(severity=severity, loai=kind)])
     risk = rf.evaluate_clause(CLAUSE, contract_id="c1", rule_hint="Quyền lợi bắt buộc bị giảm")
-    assert risk.finding_type == kind and risk.severity == severity
+    if kind == "khong_co":
+        assert risk is None
+    else:
+        assert risk.finding_type == kind and risk.severity == severity
     assert len(env.prompts) == 2
     assert "Nhãn phân loại lần trước" in env.prompts[1]
     assert "không ghép nhiều nhãn" in env.prompts[1]
@@ -475,7 +485,7 @@ def test_topic_anchor_replaces_context_and_enables_finding_types(env, monkeypatc
     anchor = SimpleNamespace(page_content="Điều 17", metadata={"role": "topic_anchor", "path": "x.D17.K1"})
     seen = {}
 
-    def fake_augment(docs, focus, as_of_date, *, contract_context=""):
+    def fake_augment(docs, focus, as_of_date, *, contract_context="", **kwargs):
         seen["focus"] = focus
         return [anchor]
 
@@ -490,7 +500,8 @@ def test_topic_anchor_replaces_context_and_enables_finding_types(env, monkeypatc
 
 
 def _cite(num, path):
-    return LegalCitation(title=f"Điều trong {num}", summary="", doc_number=num, evidence_path=path)
+    return LegalCitation(title=f"Điều trong {num}", summary="", doc_number=num, evidence_path=path,
+                         quote="Quy định đã được truy hồi.")
 
 
 def _cite_env(env, monkeypatch, *cites):
@@ -560,7 +571,7 @@ def test_referenced_contract_clause_is_given_to_judge(env, monkeypatch):
             return bodies.get(n)
 
     monkeypatch.setattr(rf, "get_contract_chunks", lambda: Repo())
-    env.llm_outputs.append(_llm())
+    env.llm_outputs.append(_llm(contract_quote=bodies["6"]))
     rf.evaluate_clause(Clause(clause_number="6", title="Quyền Bên A", summary="Quyền Bên A"), contract_id="c1")
     assert "[Điều 9 của hợp đồng]\nĐiều 9. Kỷ luật theo Điều 122" in env.prompts[0]
 
@@ -569,4 +580,215 @@ def test_no_contract_reference_says_none(env):
     env.llm_outputs.append(_llm())
     rf.evaluate_clause(CLAUSE, contract_id="c1")
     assert "(không có)" in env.prompts[0]
+
+
+@pytest.mark.parametrize("kind", ["vi_pham", "thieu_noi_dung", "gop_y"])
+def test_no_verified_law_withholds_claims_actions_and_draft(env, monkeypatch, kind):
+    from app.agents.legal_citations import ground_citations
+    monkeypatch.setattr(rf, "ground_citations", ground_citations)
+    _flags(monkeypatch, True)
+    env.llm_outputs.append(_llm(
+        loai=kind, title="Nhận xét chưa có bằng chứng", confidence=0.99,
+        legal_citations=[{"title": "Điều 33 Bộ luật Lao động"}],
+        actions=["Bắt buộc bản sao chứng thực"], revised_clause="Bản sửa chưa được chứng minh",
+    ))
+    risk = rf.evaluate_clause(CLAUSE, contract_id="c1")
+    assert risk.title == "Thiếu căn cứ pháp luật để đối chiếu"
+    assert risk.finding_type is None and not risk.legal_citations and not risk.legal_basis
+    assert not risk.revised_clause and "chứng thực" not in str(risk.model_dump())
+    assert "Chưa thể kết luận" in risk.issue
+
+
+@pytest.mark.parametrize("missing,body", [
+    ("chữ ký số", "Thông báo phải lập thành văn bản có chữ ký (bản giấy hoặc chữ ký số)."),
+    ("Điều 48", "Thanh toán trong 14 ngày làm việc theo khoản 1 Điều 48 của Bộ luật Lao động."),
+])
+def test_existing_content_cannot_be_reported_missing(env, monkeypatch, missing, body):
+    monkeypatch.setattr(rf, "_resolve_clause_text", lambda *a: body)
+    wrong = _llm(issue=f"Điều khoản chưa nêu {missing}.", contract_quote=body, missing_content=[missing])
+    env.llm_outputs.extend([wrong, wrong])
+    with pytest.raises(rf.JudgeUnparsable):
+        rf.evaluate_clause(CLAUSE, contract_id="c1")
+    assert "đã có trong hợp đồng" in env.prompts[1]
+
+
+def test_reading_error_can_be_corrected_within_existing_attempts(env, monkeypatch):
+    body = "Thông báo có chữ ký (bản giấy hoặc chữ ký số)."
+    monkeypatch.setattr(rf, "_resolve_clause_text", lambda *a: body)
+    env.llm_outputs.extend([
+        _llm(issue="Chưa có chữ ký số.", contract_quote=body, missing_content=["chữ ký số"]),
+        _llm(severity="ok"),
+    ])
+    assert rf.evaluate_clause(CLAUSE, contract_id="c1") is None
+    assert len(env.prompts) == 2
+    assert "Nhận xét trước bị loại" in env.prompts[1]
+    assert '"issue": "Chưa có chữ ký số."' in env.prompts[1]
+
+
+def test_absence_of_legal_quotes_is_not_a_contract_defect(env):
+    wrong = _llm(issue="Điều khoản thiếu căn cứ pháp lý vì không trích dẫn luật.")
+    env.llm_outputs.extend([wrong, wrong])
+    with pytest.raises(rf.JudgeUnparsable):
+        rf.evaluate_clause(CLAUSE, contract_id="c1")
+
+
+def test_missing_claim_checks_referenced_contract_content(env, monkeypatch):
+    monkeypatch.setattr(rf, "_referenced_clauses", lambda *a: "Điều 9. Không phạt tiền, cắt lương.")
+    wrong = _llm(issue="Chưa nêu không phạt tiền.", missing_content=["không phạt tiền"])
+    env.llm_outputs.extend([wrong, wrong])
+    with pytest.raises(rf.JudgeUnparsable):
+        rf.evaluate_clause(CLAUSE, contract_id="c1")
+
+
+def test_clause_review_prioritizes_explicit_law_references_and_preserves_retrieval(env, monkeypatch):
+    seen = {}
+    def augment(docs, *a, **kwargs):
+        seen.update(kwargs)
+        return docs
+    monkeypatch.setattr(rf, "augment_legal_evidence", augment)
+    clause = Clause(clause_number="12", title="Điều khoản chung", summary=(
+        "Theo Điều 8 của Hợp đồng; Điều 33 của Bộ luật Lao động; Điều 98 và Điều 107 của Bộ luật Lao động."
+    ))
+    rf._retrieve_legal(clause, clause.summary, "HĐLĐ", "2026-11-16")
+    assert seen["articles"][:3] == (33, 98, 107)
+    assert 8 not in seen["articles"]
+    assert seen["limit"] is None and seen["preserve_retrieved"]
+
+
+def test_privacy_instruments_are_searched_even_when_other_topics_have_anchors(env, monkeypatch):
+    calls = []
+    privacy = SimpleNamespace(page_content="Quy định bảo vệ dữ liệu cá nhân", metadata={})
+    monkeypatch.setattr(rf, "retrieve_general_legal", lambda *a: calls.append(a) or [privacy])
+    clause = Clause(clause_number="10", title="Bảo vệ dữ liệu cá nhân", summary="Bên A xử lý dữ liệu.")
+    docs, _ = rf._retrieve_legal(clause, clause.summary, "HĐLĐ", "2026-11-16")
+    assert docs[0] is privacy
+    assert calls[0][1:] == (["Luật Bảo vệ dữ liệu cá nhân"], "2026-11-16")
+
+
+def test_ip_clause_retrieves_base_law_and_amendments_separately(env, monkeypatch):
+    calls = []
+    base = SimpleNamespace(page_content="Điều 39. Chủ sở hữu quyền tác giả", metadata={})
+    change = SimpleNamespace(page_content="Sửa đổi Điều 39", metadata={})
+    def retrieve(query, names, as_of):
+        calls.append((names, as_of))
+        return [base] if names == ["Luật Sở hữu trí tuệ"] else [change]
+    monkeypatch.setattr(rf, "retrieve_general_legal", retrieve)
+    clause = Clause(clause_number="8", title="Sở hữu trí tuệ", summary="Kết quả công việc thuộc Bên A.")
+    docs, _ = rf._retrieve_legal(clause, clause.summary, "HĐLĐ", "2026-11-16")
+    assert base in docs and change in docs
+    assert calls == [(["Luật Sở hữu trí tuệ"], "2026-11-16"),
+                     (["Luật sửa đổi, bổ sung một số điều của Luật Sở hữu trí tuệ"], "2026-11-16")]
+
+
+def test_law_reference_cannot_be_treated_as_unrestricted_termination(env, monkeypatch):
+    body = "Bên A chỉ được đơn phương chấm dứt trong các trường hợp và theo trình tự do pháp luật quy định."
+    monkeypatch.setattr(rf, "_resolve_clause_text", lambda *a: body)
+    env.llm_outputs.extend([
+        _llm(issue="Không liệt kê các trường hợp chấm dứt, gây rủi ro vi phạm.", contract_quote=body,
+             actions=["Bổ sung danh sách các trường hợp chấm dứt hợp đồng."]),
+        _llm(severity="ok"),
+    ])
+    assert rf.evaluate_clause(CLAUSE, contract_id="c1") is None
+    assert "Không buộc chép lại luật" in env.prompts[1]
+
+
+def test_termination_evidence_is_kept_for_generic_rights_heading(env, monkeypatch):
+    seen = {}
+    monkeypatch.setattr(rf, "augment_legal_evidence", lambda docs, *a, **kw: seen.update(kw) or docs)
+    clause = Clause(clause_number="6", title="Quyền Bên A", summary="Bên A đơn phương chấm dứt theo pháp luật.")
+    rf._retrieve_legal(clause, clause.summary, "HĐLĐ", "2026-11-16")
+    assert 35 in seen["articles"] and 36 in seen["articles"]
+
+
+def test_law_reference_does_not_generate_redundant_transfer_procedure_advice(env, monkeypatch):
+    _flags(monkeypatch, True)
+    body = "Việc tạm chuyển Bên B làm công việc khác thực hiện theo Điều 29 của Bộ luật Lao động."
+    monkeypatch.setattr(rf, "_resolve_clause_text", lambda *a: body)
+    env.llm_outputs.extend([
+        _llm(severity="info", loai="gop_y", contract_quote=body,
+             issue="Điều 2 không quy định thời hạn, thông báo, đồng ý và mức lương khi chuyển công việc.",
+             actions=["Bổ sung thời hạn 60 ngày và tiền lương 85%."]),
+        _llm(severity="ok", loai="khong_co"),
+    ])
+    assert rf.evaluate_clause(CLAUSE, contract_id="c1") is None
+    assert "Không buộc chép lại luật" in env.prompts[1]
+
+
+def test_mandatory_contract_content_is_still_reported_with_statutory_reference(env, monkeypatch):
+    _flags(monkeypatch, True)
+    body = "Hợp đồng có các nội dung theo Điều 21 của Bộ luật Lao động."
+    requirement = "Hợp đồng lao động phải có những nội dung chủ yếu sau đây: mức lương theo công việc."
+    monkeypatch.setattr(rf, "_resolve_clause_text", lambda *a: body)
+    monkeypatch.setattr(rf, "retrieve_legal", lambda *a, **kw: [SimpleNamespace(page_content=requirement, metadata={})])
+    env.llm_outputs.append(_llm(severity="info", loai="thieu_noi_dung", contract_quote=body,
+                               issue="Chưa ghi mức lương thỏa thuận.", missing_content=["mức lương"],
+                               contract_requirement_quote=requirement,
+                               actions=["Ghi mức lương thỏa thuận theo nội dung bắt buộc."]))
+    risk = rf.evaluate_clause(CLAUSE, contract_id="c1")
+    assert risk.finding_type == "thieu_noi_dung" and risk.severity == "info"
+
+
+@pytest.mark.parametrize("kind", ["gop_y", "thieu_noi_dung", "vi_pham"])
+def test_performance_duty_does_not_prove_a_contract_must_repeat_it(env, monkeypatch, kind):
+    _flags(monkeypatch, True)
+    body = "Trả lương theo thỏa thuận và quy định của pháp luật."
+    rule = "Người sử dụng lao động phải bồi thường khi trả lương chậm."
+    monkeypatch.setattr(rf, "_resolve_clause_text", lambda *a: body)
+    monkeypatch.setattr(rf, "retrieve_legal", lambda *a, **kw: [SimpleNamespace(page_content=rule, metadata={})])
+    wrong = _llm(loai=kind, contract_quote=body, issue="Hợp đồng thiếu quy định bồi thường khi trả lương chậm.",
+                 missing_content=["bồi thường"], contract_requirement_quote=rule)
+    env.llm_outputs.extend([wrong, wrong])
+    with pytest.raises(rf.JudgeUnparsable):
+        rf.evaluate_clause(CLAUSE, contract_id="c1")
+    assert "TRONG HỢP ĐỒNG" in env.prompts[1]
+
+
+def test_model_cannot_invent_requirement_to_write_a_contract_term(env, monkeypatch):
+    body = "Trả lương đúng hạn."
+    monkeypatch.setattr(rf, "_resolve_clause_text", lambda *a: body)
+    wrong = _llm(contract_quote=body, issue="Thiếu quy định trả lãi.", missing_content=["trả lãi"],
+                 contract_requirement_quote="Hợp đồng phải ghi quy định trả lãi.")
+    env.llm_outputs.extend([wrong, wrong])
+    with pytest.raises(rf.JudgeUnparsable):
+        rf.evaluate_clause(CLAUSE, contract_id="c1")
+
+
+def test_unsupported_missing_claim_is_corrected_before_its_ellipsis_quote(env, monkeypatch):
+    body = "Bên B được nghỉ và hưởng lương theo quy định pháp luật."
+    monkeypatch.setattr(rf, "_resolve_clause_text", lambda *a: body)
+    env.llm_outputs.extend([
+        _llm(issue="Hợp đồng không quy định thủ tục nghỉ.", contract_quote="Bên B ... theo quy định pháp luật."),
+        _llm(severity="ok"),
+    ])
+    assert rf.evaluate_clause(CLAUSE, contract_id="c1") is None
+    assert "TRONG HỢP ĐỒNG" in env.prompts[1]
+
+
+def test_actual_underpayment_is_not_treated_as_missing_contract_wording(env, monkeypatch):
+    body = "Bên A không trả tiền lương làm thêm giờ."
+    monkeypatch.setattr(rf, "_resolve_clause_text", lambda *a: body)
+    env.llm_outputs.append(_llm(severity="critical", loai="vi_pham", contract_quote=body,
+                                 title="Thiếu tiền lương làm thêm giờ", issue="Bên A từ chối trả lương làm thêm giờ."))
+    assert rf.evaluate_clause(CLAUSE, contract_id="c1").severity == "critical"
+
+
+def test_actual_termination_violation_is_not_dropped_by_reference_guard(env, monkeypatch):
+    body = "Bên A được đơn phương chấm dứt bất cứ lúc nào mà không cần báo trước."
+    monkeypatch.setattr(rf, "_resolve_clause_text", lambda *a: body)
+    env.llm_outputs.append(_llm(issue="Chấm dứt tùy ý không báo trước.", severity="critical", contract_quote=body,
+                                 actions=["Bổ sung các trường hợp chấm dứt hợp pháp."]))
+    assert rf.evaluate_clause(CLAUSE, contract_id="c1").severity == "critical"
+
+
+def test_judge_receives_clause_tail_and_whole_law_passages(env, monkeypatch):
+    body = "Điều khoản. " * 700 + "Thông báo có chữ ký số."
+    law = SimpleNamespace(page_content="Quy định luật. " * 700 + "Ngoại lệ ở cuối Điều.", metadata={})
+    monkeypatch.setattr(rf, "_resolve_clause_text", lambda *a: body)
+    monkeypatch.setattr(rf, "retrieve_legal", lambda *a, **k: [law])
+    from app.vectorstore.retriever import format_legal_context
+    monkeypatch.setattr(rf, "format_legal_context", format_legal_context)
+    env.llm_outputs.append(_llm(severity="ok"))
+    assert rf.evaluate_clause(CLAUSE, contract_id="c1") is None
+    assert "Thông báo có chữ ký số." in env.prompts[0]
+    assert "Ngoại lệ ở cuối Điều." in env.prompts[0]
 

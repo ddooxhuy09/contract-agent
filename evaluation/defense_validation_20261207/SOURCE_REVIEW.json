@@ -1,0 +1,719 @@
+{
+  "sources": [
+    {
+      "subset": "general",
+      "title": "Bộ luật Dân sự",
+      "document": "91/2015/QH13",
+      "url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2016/01/91_.pdf",
+      "source_file": "outputs/defense_eval_20261207_v5/sources/civil_gazette_pdf.txt",
+      "sha256": "226bef6eeb31725ea603ce0bf75705aaa7aa03b8ea178b0aee9ebc0ebcf68f1a",
+      "articles": {
+        "60": "Điều 60. Thay đổi người giám hộ\n1. Người giám hộ được thay đổi trong trường hợp sau đây:\na) Người giám hộ không còn đủ các điều kiện quy định tại Điều 49, Điều 50 của\nBộ luật này;\nb) Người giám hộ là cá nhân chết hoặc bị Tòa án tuyên bố hạn chế năng lực\nhành vi dân sự, có khó khăn trong nhận thức, làm chủ hành vi, mất năng lực hành\nvi dân sự, mất tích; pháp nhân làm giám hộ chấm dứt tồn tại;\nc) Người giám hộ vi phạm nghiêm trọng nghĩa vụ giám hộ;\nd) Người giám hộ đề nghị được thay đổi và có người khác nhận làm giám hộ.\n2. Trường hợp thay đổi người giám hộ đương nhiên thì những người được quy\nđịnh tại Điều 52 và Điều 53 của Bộ luật này là người giám hộ đương nhiên; nếu\nkhông có người giám hộ đương nhiên thì việc cử, chỉ định người giám hộ được\nthực hiện theo quy định tại Điều 54 của Bộ luật này.\n\n3. Thủ tục thay đổi người giám hộ được thực hiện theo quy định của pháp luật\nvề hộ tịch.",
+        "46": "Điều 46. Giám hộ\n1. Giám hộ là việc cá nhân, pháp nhân được luật quy định, được Ủy ban nhân\ndân cấp xã cử, được Tòa án chỉ định hoặc được quy định tại khoản 2 Điều 48 của\nBộ luật này (sau đây gọi chung là người giám hộ) để thực hiện việc chăm sóc, bảo\nvệ quyền, lợi ích hợp pháp của người chưa thành niên, người mất năng lực hành vi\ndân sự, người có khó khăn trong nhận thức, làm chủ hành vi (sau đây gọi chung là\nngười được giám hộ).\n\n2. Trường hợp giám hộ cho người có khó khăn trong nhận thức, làm chủ hành\nvi thì phải được sự đồng ý của người đó nếu họ có năng lực thể hiện ý chí của\nmình tại thời điểm yêu cầu.\n3. Việc giám hộ phải được đăng ký tại cơ quan nhà nước có thẩm quyền theo\nquy định của pháp luật về hộ tịch.\nNgười giám hộ đương nhiên mà không đăng ký việc giám hộ thì vẫn phải thực\nhiện nghĩa vụ của người giám hộ.",
+        "335": "Điều 335. Bảo lãnh\n1. Bảo lãnh là việc người thứ ba (sau đây gọi là bên bảo lãnh) cam kết với\nbên có quyền (sau đây gọi là bên nhận bảo lãnh) sẽ thực hiện nghĩa vụ thay cho\nbên có nghĩa vụ (sau đây gọi là bên được bảo lãnh), nếu khi đến thời hạn thực\nhiện nghĩa vụ mà bên được bảo lãnh không thực hiện hoặc thực hiện không\nđúng nghĩa vụ.\n2. Các bên có thể thỏa thuận về việc bên bảo lãnh chỉ phải thực hiện nghĩa vụ\nthay cho bên được bảo lãnh trong trường hợp bên được bảo lãnh không có khả\nnăng thực hiện nghĩa vụ bảo lãnh.",
+        "58": "Điều 58. Quyền của người giám hộ\n1. Người giám hộ của người chưa thành niên, người mất năng lực hành vi dân\nsự có các quyền sau đây:\na) Sử dụng tài sản của người được giám hộ để chăm sóc, chi dùng cho những\nnhu cầu thiết yếu của người được giám hộ;\n\nb) Được thanh toán các chi phí hợp lý cho việc quản lý tài sản của người được\ngiám hộ;\nc) Đại diện cho người được giám hộ trong việc xác lập, thực hiện giao dịch\ndân sự và thực hiện các quyền khác theo quy định của pháp luật nhằm bảo vệ\nquyền, lợi ích hợp pháp của người được giám hộ.\n2. Người giám hộ của người có khó khăn trong nhận thức, làm chủ hành vi\ncó quyền theo quyết định của Tòa án trong số các quyền quy định tại khoản 1\nĐiều này."
+      }
+    },
+    {
+      "subset": "general",
+      "title": "Hiến pháp",
+      "document": "Hiến pháp 2013",
+      "url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/7/52-vbhn-vpqh.pdf",
+      "source_file": "outputs/defense_eval_20261207_v5/sources/constitution_2025.txt",
+      "sha256": "6d4e64e8abfdd060551aa9107ee1405616d5d1161bd1eadf6702dad6e1c16f59",
+      "articles": {
+        "20": "Điều 20\n1. Mọi người có quyền bất khả xâm phạm về thân thể, được pháp luật bảo\nhộ về sức khoẻ, danh dự và nhân phẩm; không bị tra tấn, bạo lực, truy bức, nhục\nhình hay bất kỳ hình thức đối xử nào khác xâm phạm thân thể, sức khỏe, xúc\nphạm danh dự, nhân phẩm.\n2. Không ai bị bắt nếu không có quyết định của Tòa án nhân dân, quyết\nđịnh hoặc phê chuẩn của Viện kiểm sát nhân dân, trừ trường hợp phạm tội quả\ntang. Việc bắt, giam, giữ người do luật định.\n3. Mọi người có quyền hiến mô, bộ phận cơ thể người và hiến xác theo\nquy định của luật. Việc thử nghiệm y học, dược học, khoa học hay bất kỳ hình\nthức thử nghiệm nào khác trên cơ thể người phải có sự đồng ý của người được\nthử nghiệm.",
+        "98": "Điều 98\nThủ tướng Chính phủ do Quốc hội bầu trong số đại biểu Quốc hội.\nThủ tướng Chính phủ có những nhiệm vụ và quyền hạn sau đây:\n1. Lãnh đạo công tác của Chính phủ; lãnh đạo việc xây dựng chính sách và\ntổ chức thi hành pháp luật;\n2. Lãnh đạo và chịu trách nhiệm về hoạt động của hệ thống hành chính nhà\nnước từ trung ương đến địa phương, bảo đảm tính thống nhất và thông suốt của\nnền hành chính quốc gia;\n3. Trình Quốc hội phê chuẩn đề nghị bổ nhiệm, miễn nhiệm, cách chức Phó\nThủ tướng Chính phủ, Bộ trưởng và thành viên khác của Chính phủ; bổ nhiệm,\nmiễn nhiệm, cách chức Thứ trưởng, chức vụ tương đương thuộc bộ, cơ quan\nngang bộ; phê chuẩn việc bầu, miễn nhiệm và quyết định điều động, cách chức\nChủ tịch, Phó Chủ tịch Ủy ban nhân dân tỉnh, thành phố trực thuộc trung ương;\n4. Đình chỉ việc thi hành hoặc bãi bỏ văn bản của Bộ trưởng, Thủ trưởng cơ\nquan ngang bộ, Ủy ban nhân dân, Chủ tịch Ủy ban nhân dân tỉnh, thành phố trực\nthuộc trung ương trái với Hiến pháp, luật và văn bản của cơ quan nhà nước cấp\ntrên; đình chỉ việc thi hành nghị quyết của Hội đồng nhân dân tỉnh, thành phố\ntrực thuộc trung ương trái với Hiến pháp, luật và văn bản của cơ quan nhà nước\ncấp trên, đồng thời đề nghị Ủy ban thường vụ Quốc hội bãi bỏ;\n5. Quyết định và chỉ đạo việc đàm phán, chỉ đạo việc ký, gia nhập điều ước\nquốc tế thuộc nhiệm vụ, quyền hạn của Chính phủ; tổ chức thực hiện điều ước\nquốc tế mà Cộng hòa xã hội chủ nghĩa Việt Nam là thành viên;\n\n6. Thực hiện chế độ báo cáo trước Nhân dân thông qua các phương tiện\nthông tin đại chúng về những vấn đề quan trọng thuộc thẩm quyền giải quyết\ncủa Chính phủ và Thủ tướng Chính phủ.",
+        "61": "Điều 61\n1. Phát triển giáo dục là quốc sách hàng đầu nhằm nâng cao dân trí, phát\ntriển nguồn nhân lực, bồi dưỡng nhân tài.\n2. Nhà nước ưu tiên đầu tư và thu hút các nguồn đầu tư khác cho giáo dục;\nchăm lo giáo dục mầm non; bảo đảm giáo dục tiểu học là bắt buộc, Nhà nước\nkhông thu học phí; từng bước phổ cập giáo dục trung học; phát triển giáo dục\nđại học, giáo dục nghề nghiệp; thực hiện chính sách học bổng, học phí hợp lý.\n3. Nhà nước ưu tiên phát triển giáo dục ở miền núi, hải đảo, vùng đồng bào\ndân tộc thiểu số và vùng có điều kiện kinh tế - xã hội đặc biệt khó khăn; ưu tiên\nsử dụng, phát triển nhân tài; tạo điều kiện để người khuyết tật và người nghèo\nđược học văn hoá và học nghề.",
+        "59": "Điều 59\n1. Nhà nước, xã hội tôn vinh, khen thưởng, thực hiện chính sách ưu đãi đối\nvới người có công với nước.\n2. Nhà nước tạo bình đẳng về cơ hội để công dân thụ hưởng phúc lợi xã\nhội, phát triển hệ thống an sinh xã hội, có chính sách trợ giúp người cao tuổi,\nngười khuyết tật, người nghèo và người có hoàn cảnh khó khăn khác.\n3. Nhà nước có chính sách phát triển nhà ở, tạo điều kiện để mọi người có\nchỗ ở.",
+        "30": "Điều 30\n1. Mọi người có quyền khiếu nại, tố cáo với cơ quan, tổ chức, cá nhân có\nthẩm quyền về những việc làm trái pháp luật của cơ quan, tổ chức, cá nhân.\n2. Cơ quan, tổ chức, cá nhân có thẩm quyền phải tiếp nhận, giải quyết\nkhiếu nại, tố cáo. Người bị thiệt hại có quyền được bồi thường về vật chất, tinh\nthần và phục hồi danh dự theo quy định của pháp luật.\n3. Nghiêm cấm việc trả thù người khiếu nại, tố cáo hoặc lợi dụng quyền\nkhiếu nại, tố cáo để vu khống, vu cáo làm hại người khác.",
+        "105": "Điều 105\n1. Nhiệm kỳ của Chánh án Tòa án nhân dân tối cao theo nhiệm kỳ của\nQuốc hội. Việc bổ nhiệm, miễn nhiệm, cách chức và nhiệm kỳ của Chánh án\nTòa án khác do luật định.\n2. Chánh án Tòa án nhân dân tối cao chịu trách nhiệm và báo cáo công tác\ntrước Quốc hội; trong thời gian Quốc hội không họp, chịu trách nhiệm và báo\ncáo công tác trước Ủy ban thường vụ Quốc hội, Chủ tịch nước. Chế độ báo cáo\ncông tác của Chánh án các Tòa án khác do luật định.\n3. Việc bổ nhiệm, phê chuẩn, miễn nhiệm, cách chức, nhiệm kỳ của Thẩm\nphán và việc bầu, nhiệm kỳ của Hội thẩm do luật định."
+      }
+    },
+    {
+      "subset": "general",
+      "title": "Luật Bảo vệ môi trường",
+      "document": "72/2020/QH14",
+      "url": "https://congbaocdn.chinhphu.vn/180507251028987904/2026/4/28/469382-1777361599_v1_1777362029_signed.pdf",
+      "source_file": "outputs/defense_eval_20261207_v5/sources/environment_2026.txt",
+      "sha256": "72e398e39d5a229dde05c886c06c9b17c4f09cb5fb7d4c1cbc63beaaeee7ddc7",
+      "articles": {
+        "86": "Điều 86. Thu gom, xử lý nước thải\n1. Đô thị, khu dân cư tập trung mới; cơ sở sản xuất, kinh doanh, dịch vụ,\nkhu sản xuất, kinh doanh, dịch vụ tập trung, cụm công nghiệp phải có hệ thống\nthu gom, xử lý nước thải riêng biệt với hệ thống thoát nước mưa, trừ trường\nhợp đặc thù do Chính phủ quy định.\n2. Quản lý nước thải đô thị, khu dân cư tập trung được quy định như sau:\na) Nước thải sinh hoạt phát sinh từ tổ chức, hộ gia đình phải được thu gom,\nđấu nối với hệ thống thu gom, xử lý nước thải;\nb) Nước thải phát sinh từ hoạt động sản xuất, kinh doanh, dịch vụ trong đô\nthị phải được thu gom, xử lý sơ bộ trước khi đấu nối vào hệ thống thu gom, xử lý\nnước thải đô thị; nước thải sau khi xử lý sơ bộ phải đáp ứng quy định của khu đô\nthị, khu dân cư tập trung hoặc quy định của chính quyền địa phương;\nc) Nước thải phát sinh từ hoạt động sản xuất, kinh doanh, dịch vụ trong đô\nthị chưa có công trình xử lý nước thải tập trung phải được thu gom, xử lý đáp ứng\nyêu cầu về bảo vệ môi trường trước khi thải vào nguồn tiếp nhận.\n3. Quản lý nước thải từ hoạt động sản xuất, kinh doanh, dịch vụ được quy\nđịnh như sau:\na) Nước thải của cơ sở sản xuất, kinh doanh, dịch vụ trong khu sản xuất, kinh\ndoanh, dịch vụ tập trung, cụm công nghiệp được thu gom và xử lý sơ bộ trước khi\nđấu nối vào hệ thống thu gom, xử lý nước thải công nghiệp theo yêu cầu của chủ\nđầu tư xây dựng khu sản xuất, kinh doanh, dịch vụ tập trung, cụm công nghiệp bảo\n\n\nđảm nước thải phải được xử lý đáp ứng yêu cầu về bảo vệ môi trường;\nb) Nước thải của cơ sở sản xuất, kinh doanh, dịch vụ nằm ngoài khu đô thị,\nkhu dân cư tập trung, khu sản xuất, kinh doanh, dịch vụ tập trung, cụm công\nnghiệp không kết nối được vào hệ thống thu gom, xử lý nước thải phải được thu\ngom và xử lý đáp ứng yêu cầu về bảo vệ môi trường trước khi thải vào nguồn\ntiếp nhận.\n4. Nước thải sinh hoạt phát sinh từ tổ chức, hộ gia đình tại khu dân cư không\ntập trung phải được thu gom, xử lý tại chỗ đáp ứng yêu cầu về bảo vệ môi trường\ntrước khi thải vào nguồn tiếp nhận.\n5. Ủy ban nhân dân cấp tỉnh có trách nhiệm sau đây:\na) Đầu tư, khuyến khích đầu tư xây dựng hệ thống thu gom, xử lý nước thải\nđô thị, khu dân cư tập trung trên địa bàn thuộc trách nhiệm đầu tư của Nhà nước\ntheo quy định của pháp luật;\nb) Ban hành lộ trình bố trí quỹ đất, đầu tư hoặc khuyến khích đầu tư xây\ndựng hệ thống thu gom, xử lý nước thải đô thị, khu dân cư tập trung trong trường\nhợp chưa có hệ thống thu gom, xử lý nước thải;\nc) Trình Hội đồng nhân dân cấp tỉnh ban hành lộ trình và chính sách hỗ\ntrợ để tổ chức, hộ gia đình trong khu đô thị, khu dân cư tập trung xây dựng công\ntrình, lắp đặt thiết bị xử lý nước thải tại chỗ đáp ứng yêu cầu về bảo vệ môi trường\ntrước khi thải vào nguồn tiếp nhận trong trường hợp không bố trí được quỹ đất\nxây dựng hệ thống thu gom, xử lý nước thải tại khu đô thị, khu dân cư tập trung\nđã hình thành trước ngày 01 tháng 01 năm 2022;\nd) Trình Hội đồng nhân dân cấp tỉnh ban hành lộ trình thực hiện và chính\nsách hỗ trợ thu gom, xử lý tại chỗ nước thải sinh hoạt phát sinh từ tổ chức, hộ gia\nđình tại các khu dân cư không tập trung.\n6. Bộ trưởng Bộ Nông nghiệp và Môi trường hướng dẫn về công nghệ, kỹ\nthuật xử lý nước thải tại chỗ.\n7. Bộ trưởng Bộ Xây dựng hướng dẫn về công trình hạ tầng kỹ thuật thu\ngom, thoát nước thải đô thị, khu dân cư tập trung quy định tại Điều này.",
+        "26": "Điều 26. Thực hiện đánh giá môi trường chiến lược\n1. Cơ quan, tổ chức được giao nhiệm vụ xây dựng chiến lược, quy hoạch quy\nđịnh tại Điều 25 của Luật này có trách nhiệm đánh giá môi trường chiến lược\nđồng thời với quá trình xây dựng chiến lược, quy hoạch đó.\n2. Kết quả đánh giá môi trường chiến lược của chiến lược quy định tại khoản\n1 và khoản 3 Điều 25 của Luật này được tích hợp trong hồ sơ trình phê duyệt\nchiến lược.\n3. Kết quả đánh giá môi trường chiến lược của quy hoạch quy định tại khoản\n2 và khoản 3 Điều 25 của Luật này được lập thành báo cáo riêng kèm theo hồ sơ\ntrình thẩm định quy hoạch.\n4. Cơ quan chủ trì thẩm định quy hoạch có trách nhiệm thẩm định kết quả\nđánh giá môi trường chiến lược trong quá trình thẩm định quy hoạch. Cơ quan\nphê duyệt chiến lược có trách nhiệm xem xét kết quả đánh giá môi trường chiến\nlược trong quá trình phê duyệt.\n5. Bộ Nông nghiệp và Môi trường có ý kiến bằng văn bản về nội dung đánh\ngiá môi trường chiến lược đối với chiến lược, quy hoạch.\n6. Kết quả đánh giá môi trường chiến lược là một trong các căn cứ để cơ\nquan có thẩm quyền xem xét phê duyệt chiến lược, quy hoạch.",
+        "10": "Điều 10. Bảo vệ môi trường nước dưới đất\n1. Các nguồn nước dưới đất phải được quan trắc, đánh giá để có biện pháp\nứng phó kịp thời khi phát hiện có thông số môi trường vượt mức cho phép theo quy\nchuẩn kỹ thuật môi trường quốc gia hoặc có sự suy giảm mực nước theo quy định.\n2. Hoạt động khoan thăm dò, khai thác nước dưới đất phải có biện pháp ngăn\nngừa ô nhiễm môi trường nước dưới đất.\n3. Cơ sở có sử dụng hóa chất độc hại, chất phóng xạ phải có biện pháp bảo đảm\nkhông rò rỉ, phát tán hóa chất độc hại, chất phóng xạ vào nguồn nước dưới đất.\n4. Cơ sở, kho, bãi chứa, lưu giữ nguyên liệu, nhiên liệu, hóa chất, khu vực\nlưu giữ, xử lý chất thải phải được xây dựng bảo đảm an toàn kỹ thuật, không gây\nô nhiễm môi trường nước dưới đất.\n5. Cơ quan, tổ chức, cộng đồng dân cư, hộ gia đình và cá nhân gây ô nhiễm\nmôi trường nước dưới đất có trách nhiệm xử lý ô nhiễm.\n6. Việc bảo vệ môi trường nước dưới đất phải tuân thủ quy định của Luật\nnày, pháp luật về tài nguyên nước và quy định khác của pháp luật có liên quan.\n7. Bộ trưởng Bộ Nông nghiệp và Môi trường quy định chi tiết việc bảo vệ\nmôi trường nước dưới đất.\n8. Ủy ban nhân dân cấp tỉnh có trách nhiệm bảo vệ môi trường nước dưới đất\ntrên địa bàn theo quy định của pháp luật.",
+        "25": "Điều 25. Đối tượng phải thực hiện đánh giá môi trường chiến lược\n1. Chiến lược khai thác và sử dụng tài nguyên cấp quốc gia.\n2. Quy hoạch tổng thể quốc gia; Quy hoạch không gian biển quốc gia; Quy\nhoạch sử dụng đất quốc gia; quy hoạch vùng; quy hoạch tỉnh; quy hoạch đơn vị\n\n\nhành chính - kinh tế đặc biệt.\n3. Chiến lược phát triển ngành, lĩnh vực quy mô quốc gia, cấp vùng, quy\nhoạch ngành quốc gia và quy hoạch có tính chất kỹ thuật, chuyên ngành có tác\nđộng lớn đến môi trường thuộc danh mục do Chính phủ quy định.\n4. Việc điều chỉnh mục tiêu của quy hoạch quy định tại khoản 2 và khoản 3\nĐiều này.",
+        "60": "Điều 60. Bảo vệ môi trường đối với hộ gia đình, cá nhân\n1. Hộ gia đình, cá nhân có trách nhiệm sau đây:\na) Giảm thiểu, phân loại chất thải rắn sinh hoạt tại nguồn, thu gom và chuyển\nrác thải sinh hoạt đã được phân loại đến đúng nơi quy định;\nb) Giảm thiểu, xử lý và xả nước thải sinh hoạt đúng nơi quy định; không để\nvật nuôi gây mất vệ sinh trong khu dân cư;\nc) Không phát tán khí thải, gây tiếng ồn, độ rung và tác động khác gây ô\nnhiễm môi trường, ảnh hưởng xấu đến cộng đồng dân cư xung quanh;\nd) Chi trả kinh phí dịch vụ thu gom, vận chuyển và xử lý chất thải theo quy\nđịnh của pháp luật;\nđ) Tham gia hoạt động bảo vệ môi trường tại cộng đồng dân cư;\ne) Có công trình vệ sinh theo quy định. Trường hợp chưa có công trình, thiết\nbị xử lý nước thải, khi xây dựng mới hoặc cải tạo, sửa chữa nhà ở riêng lẻ tại đô\nthị, khu dân cư tập trung, phải xây lắp công trình, thiết bị xử lý nước thải tại chỗ\nđáp ứng yêu cầu về bảo vệ môi trường theo quy định.\n2. Chuồng trại chăn nuôi quy mô hộ gia đình phải bảo đảm vệ sinh, không\ngây ô nhiễm tiếng ồn, phát tán mùi khó chịu; chất thải từ hoạt động chăn nuôi phải\nđược thu gom, xử lý theo quy định của pháp luật về bảo vệ môi trường và quy\nđịnh khác của pháp luật có liên quan.\n3. Cơ quan thẩm định thiết kế xây dựng, cấp giấy phép xây dựng đối với\ncông trình xây dựng, nhà ở của hộ gia đình, cá nhân ở đô thị theo quy định của\npháp luật về xây dựng có trách nhiệm thẩm định, cấp giấy phép xây dựng trong\nđó bao gồm công trình, thiết bị xử lý nước thải tại chỗ đáp ứng yêu cầu về bảo vệ\nmôi trường.\nMục 3\nBẢO VỆ MÔI TRƯỜNG TRONG MỘT SỐ LĨNH VỰC",
+        "14": "Điều 14. Trách nhiệm thực hiện quản lý chất lượng môi trường không khí\n1. Thủ tướng Chính phủ ban hành và chỉ đạo thực hiện Kế hoạch quốc gia\nvề quản lý chất lượng môi trường không khí; chỉ đạo thực hiện biện pháp khẩn\ncấp trong trường hợp chất lượng môi trường không khí bị ô nhiễm nghiêm trọng\ntrên phạm vi liên tỉnh, liên vùng và xuyên biên giới.\n2. Bộ Nông nghiệp và Môi trường có trách nhiệm sau đây:\na) Xây dựng, trình Thủ tướng Chính phủ ban hành Kế hoạch quốc gia về\nquản lý chất lượng môi trường không khí và tổ chức thực hiện;\nb) Hướng dẫn xây dựng kế hoạch quản lý chất lượng môi trường không khí\ncấp tỉnh, phương pháp đánh giá chất lượng môi trường không khí.\n3. Ủy ban nhân dân cấp tỉnh có trách nhiệm sau đây:\na) Ban hành và tổ chức thực hiện kế hoạch quản lý chất lượng môi trường\nkhông khí cấp tỉnh;\nb) Đánh giá, theo dõi và công khai thông tin về chất lượng môi trường không\nkhí; cảnh báo cho cộng đồng dân cư và triển khai biện pháp xử lý trong trường hợp\nchất lượng môi trường không khí bị ô nhiễm gây tác động đến sức khỏe cộng đồng;\nc) Tổ chức thực hiện biện pháp khẩn cấp trong trường hợp chất lượng môi\ntrường không khí bị ô nhiễm nghiêm trọng trên địa bàn.\n4. Chính phủ quy định chi tiết Điều này.\nMục 3\nBẢO VỆ MÔI TRƯỜNG ĐẤT"
+      }
+    },
+    {
+      "subset": "general",
+      "title": "Luật Du lịch",
+      "document": "09/2017/QH14",
+      "url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2017/07/09.signed.pdf",
+      "source_file": "outputs/defense_eval_20261207_v5/sources/tourism_gazette_pdf.txt",
+      "sha256": "e3b9748f47aee228235e7f10a75bc0a29c98c14b70b476fbf4923e1f2faf0e3d",
+      "articles": {
+        "57": "Điều 57. Quyền và nghĩa vụ của cơ sở kinh doanh dịch vụ du lịch khác được\ncông nhận đạt tiêu chuẩn phục vụ khách du lịch\n1. Được đưa vào cơ sở dữ liệu xúc tiến du lịch quốc gia.\n2. Được ưu tiên tham gia các hoạt động xúc tiến du lịch do cơ quan quản lý\nnhà nước về du lịch ở trung ương và địa phương tổ chức.\n3. Được treo biển hiệu đạt tiêu chuẩn phục vụ khách du lịch và sử dụng danh\nhiệu này để quảng cáo, thu hút khách du lịch.\n4. Phải bảo đảm điều kiện kinh doanh, tiêu chuẩn phục vụ khách du lịch theo\nquy định của Luật này và quy định khác của pháp luật có liên quan trong suốt quá\ntrình kinh doanh.\n\n\nChương VI\nHƯỚNG DẪN VIÊN DU LỊCH",
+        "55": "Điều 55. Phát triển các loại dịch vụ du lịch khác\nNhà nước khuyến khích tổ chức, cá nhân thực hiện các hoạt động sau đây:\n1. Đầu tư, xây dựng các chuỗi nhà hàng ăn uống, khu ẩm thực, lễ hội ẩm thực\nnhằm bảo tồn và phát huy các giá trị ẩm thực truyền thống, tiếp thu tinh hoa ẩm\nthực thế giới.\n2. Đầu tư, xây dựng các khu phố mua sắm, trung tâm mua sắm, chuỗi cửa hàng\nkinh doanh hàng hóa, đồ lưu niệm, hàng thủ công mỹ nghệ có xuất xứ trong nước,\ncửa hàng miễn thuế; tổ chức các chương trình khuyến mại hàng năm.\n3. Đầu tư phát triển dịch vụ du lịch gắn với thể thao trên cơ sở tài nguyên du\nlịch và lợi thế về địa hình của Việt Nam; tổ chức các sự kiện thể thao để thu hút\nkhách du lịch.\n4. Xây dựng và tổ chức các chương trình nghệ thuật biểu diễn truyền thống và\nđương đại; kết nối hệ thống bảo tàng, nhà hát với hoạt động du lịch; khai thác trò\nchơi dân gian, lễ hội truyền thống hấp dẫn khách du lịch; xây dựng các công viên\nchủ đề, trung tâm giải trí.\n5. Cung cấp các dịch vụ y tế, chăm sóc sức khỏe, chăm sóc sắc đẹp trên cơ sở\nkhai thác giá trị y học cổ truyền, y học hiện đại.\n6. Cung cấp các dịch vụ có liên quan khác theo nhu cầu của khách du lịch và\nphù hợp với quy định của pháp luật.",
+        "73": "Điều 73. Trách nhiệm quản lý nhà nước về du lịch của Chính phủ\n1. Chính phủ thống nhất quản lý nhà nước về du lịch.\n2. Bộ Văn hóa, Thể thao và Du lịch là cơ quan đầu mối giúp Chính phủ thực\nhiện quản lý nhà nước về du lịch và có nhiệm vụ, quyền hạn sau đây:\na) Ban hành hoặc trình cơ quan nhà nước có thẩm quyền ban hành và tổ chức\nthực hiện văn bản quy phạm pháp luật về du lịch; chiến lược, quy hoạch, kế hoạch,\nchính sách phát triển du lịch; danh mục các địa điểm tiềm năng phát triển khu du\nlịch quốc gia;\nb) Điều phối, liên kết các hoạt động du lịch liên quốc gia, liên vùng, liên tỉnh;\n\n\nc) Xây dựng tiêu chuẩn quốc gia, quy chuẩn kỹ thuật quốc gia về du lịch; xây\ndựng cơ sở dữ liệu quản lý về du lịch;\nd) Phối hợp với các cơ quan có liên quan, tổ chức xã hội - nghề nghiệp về du\nlịch phổ biến, giáo dục pháp luật về du lịch;\nđ) Tổ chức, quản lý hoạt động đào tạo, bồi dưỡng nguồn nhân lực du lịch;\nnghiên cứu, ứng dụng khoa học và công nghệ trong lĩnh vực du lịch; hướng dẫn về\ngiao dịch điện tử trong lĩnh vực du lịch;\ne) Tổ chức điều tra, đánh giá tài nguyên du lịch;\ng) Thực hiện hợp tác quốc tế về du lịch; hoạt động xúc tiến du lịch ở trong\nnước và nước ngoài;\nh) Quản lý, tổ chức thực hiện việc cấp, thu hồi giấy phép, thẻ hướng dẫn viên\ndu lịch và các văn bản chứng nhận khác về hoạt động du lịch;\ni) Xã hội hóa hoạt động đầu tư, phát triển sản phẩm du lịch, xúc tiến du lịch,\nđào tạo, bồi dưỡng nguồn nhân lực du lịch;\nk) Kiểm tra, thanh tra, giải quyết khiếu nại, tố cáo và xử lý vi phạm pháp luật\nvề du lịch.",
+        "30": "Điều 30. Phạm vi kinh doanh dịch vụ lữ hành\n1. Kinh doanh dịch vụ lữ hành nội địa phục vụ khách du lịch nội địa.\n2. Kinh doanh dịch vụ lữ hành quốc tế phục vụ khách du lịch quốc tế đến Việt\nNam và khách du lịch ra nước ngoài.\n\n\n3. Doanh nghiệp kinh doanh dịch vụ lữ hành quốc tế được kinh doanh dịch vụ\nlữ hành quốc tế và dịch vụ lữ hành nội địa, trừ trường hợp quy định tại khoản 4\nĐiều này.\n4. Doanh nghiệp có vốn đầu tư nước ngoài chỉ được kinh doanh dịch vụ lữ hành\nquốc tế phục vụ khách du lịch quốc tế đến Việt Nam, trừ trường hợp điều ước quốc\ntế mà nước Cộng hòa xã hội chủ nghĩa Việt Nam là thành viên có quy định khác.",
+        "53": "Điều 53. Quyền và nghĩa vụ của tổ chức, cá nhân kinh doanh dịch vụ lưu\ntrú du lịch\n1. Tổ chức, cá nhân kinh doanh dịch vụ lưu trú du lịch có quyền sau đây:\n\n\na) Từ chối tiếp nhận khách du lịch có hành vi vi phạm pháp luật, vi phạm nội\nquy của cơ sở lưu trú du lịch hoặc khi cơ sở lưu trú du lịch không còn khả năng\nđáp ứng yêu cầu của khách du lịch;\nb) Hủy bỏ hợp đồng cung cấp dịch vụ đối với khách du lịch có hành vi vi\nphạm pháp luật, vi phạm nội quy của cơ sở lưu trú du lịch.\n2. Tổ chức, cá nhân kinh doanh dịch vụ lưu trú du lịch có nghĩa vụ sau đây:\na) Bảo đảm duy trì điều kiện kinh doanh dịch vụ lưu trú du lịch theo quy định\ntại khoản 1 Điều 49 của Luật này;\nb) Niêm yết công khai giá bán hàng hóa và dịch vụ, nội quy của cơ sở lưu trú\ndu lịch;\nc) Bồi thường thiệt hại cho khách du lịch theo quy định của pháp luật về dân sự;\nd) Thông báo bằng văn bản cho cơ quan chuyên môn về du lịch cấp tỉnh nơi có\ncơ sở lưu trú du lịch khi có sự thay đổi về tên cơ sở, quy mô, địa chỉ, người đại\ndiện theo pháp luật;\nđ) Chỉ được sử dụng từ “sao” hoặc hình ảnh ngôi sao để quảng cáo về hạng cơ\nsở lưu trú du lịch sau khi được cơ quan nhà nước có thẩm quyền công nhận hạng\ncơ sở lưu trú du lịch;\ne) Thực hiện chế độ báo cáo, thống kê, kế toán theo quy định của pháp luật.\n3. Tổ chức, cá nhân kinh doanh dịch vụ lưu trú du lịch đã được công nhận\nhạng có quyền và nghĩa vụ sau đây:\na) Quyền và nghĩa vụ quy định tại khoản 1 và khoản 2 Điều này;\nb) Treo biển công nhận hạng cơ sở lưu trú du lịch và quảng cáo đúng với loại,\nhạng đã được công nhận;\nc) Duy trì chất lượng của cơ sở lưu trú du lịch theo đúng loại, hạng đã được\ncông nhận.\nMục 4\nDỊCH VỤ DU LỊCH KHÁC",
+        "72": "Điều 72. Nguyên tắc hoạt động của Quỹ hỗ trợ phát triển du lịch\n1. Không vì mục đích lợi nhuận; bảo toàn vốn điều lệ và tự bù đắp chi phí\nquản lý.\n2. Thực hiện thu, chi, quyết toán, công khai tài chính, tài sản và công tác kế\ntoán theo quy định của pháp luật.\n3. Chịu sự kiểm tra, thanh tra, kiểm toán của cơ quan quản lý nhà nước về tài\nchính và kiểm toán nhà nước về các hoạt động tài chính của Quỹ hỗ trợ phát triển\ndu lịch.\n4. Bảo đảm công khai, minh bạch, tiết kiệm, hiệu quả, sử dụng đúng mục đích\nvà phù hợp với quy định của pháp luật.\n5. Số dư kinh phí năm trước của Quỹ hỗ trợ phát triển du lịch được chuyển\nsang năm sau để tiếp tục sử dụng.\nChương VIII\nQUẢN LÝ NHÀ NƯỚC VỀ DU LỊCH"
+      }
+    },
+    {
+      "subset": "general",
+      "title": "Luật Giáo dục",
+      "document": "43/2019/QH14",
+      "url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/3/72-vbhn-vpqh.pdf",
+      "source_file": "outputs/defense_eval_20261207_v5/sources/education_2026.txt",
+      "sha256": "cb9d78e6ff42a874cbea6c2189a0b2af52f861e8992680b6cc11b2a5382f38f8",
+      "articles": {
+        "27": "Điều 27. Chính sách phát triển giáo dục mầm non\n1. Nhà nước có chính sách đầu tư phát triển giáo dục mầm non; ưu tiên phát\ntriển giáo dục mầm non ở miền núi, hải đảo, vùng đồng bào dân tộc thiểu số, vùng\ncó điều kiện kinh tế - xã hội đặc biệt khó khăn, địa bàn có khu công nghiệp.\n2. Nhà nước có chính sách khuyến khích tổ chức, cá nhân đầu tư phát triển\ngiáo dục mầm non nhằm đáp ứng nhu cầu xã hội.\n3. Chính phủ quy định chi tiết Điều này.\nTiểu mục 2\nGIÁO DỤC PHỔ THÔNG",
+        "46": "Điều 46. Chính sách phát triển giáo dục thường xuyên\n1. Nhà nước có chính sách đầu tư phát triển giáo dục thường xuyên, thực hiện\ngiáo dục cho mọi người, thúc đẩy việc học tập của người lớn, xây dựng xã hội học\ntập; khuyến khích tổ chức, cá nhân tham gia, cung ứng dịch vụ giáo dục thường\nxuyên có chất lượng, đáp ứng nhu cầu học tập suốt đời của người học.\n2. Cơ quan, tổ chức có trách nhiệm tạo điều kiện thuận lợi cho cán bộ, công\nchức, viên chức và người lao động được thường xuyên học tập, học tập suốt đời\nđể phát triển bản thân và nâng cao chất lượng cuộc sống.\n3. Cơ sở giáo dục nghề nghiệp, cơ sở giáo dục đại học có trách nhiệm phối\nhợp với cơ sở giáo dục thường xuyên trong việc cung cấp nguồn học liệu cho cơ\nsở giáo dục thường xuyên để đáp ứng nhu cầu học tập của người học; cơ sở giáo\ndục đào tạo nhà giáo có trách nhiệm nghiên cứu về khoa học giáo dục, đào tạo,\nbồi dưỡng đội ngũ nhà giáo của các cơ sở giáo dục thường xuyên.\nChương III\nNHÀ TRƯỜNG, TRƯỜNG CHUYÊN BIỆT\nVÀ CƠ SỞ GIÁO DỤC KHÁC\nMục 1\nTỔ CHỨC, HOẠT ĐỘNG, NHIỆM VỤ VÀ QUYỀN HẠN\nCỦA NHÀ TRƯỜNG",
+        "4": "Điều 4. Phát triển giáo dục\n1. Phát triển giáo dục là quốc sách hàng đầu.\n2. Phát triển giáo dục phải gắn với nhu cầu phát triển kinh tế - xã hội, tiến bộ\nkhoa học, công nghệ, củng cố quốc phòng, an ninh; thực hiện chuẩn hóa, hiện đại\nhóa, xã hội hóa; bảo đảm cân đối cơ cấu ngành nghề, trình độ, nguồn nhân lực và\nphù hợp vùng miền; mở rộng quy mô trên cơ sở bảo đảm chất lượng và hiệu quả;\nkết hợp giữa đào tạo và sử dụng.\n3. Phát triển hệ thống giáo dục mở, xây dựng xã hội học tập nhằm tạo cơ hội\nđể mọi người được tiếp cận giáo dục, được học tập ở mọi trình độ, mọi hình thức,\nhọc tập suốt đời.",
+        "36": "Điều 36. Mục tiêu của giáo dục nghề nghiệp\nGiáo dục nghề nghiệp nhằm đào tạo nhân lực trực tiếp cho sản xuất, kinh\ndoanh và dịch vụ, có năng lực hành nghề tương ứng với trình độ đào tạo; có đạo\nđức, sức khỏe; có trách nhiệm nghề nghiệp; có khả năng sáng tạo, thích ứng với\nmôi trường hội nhập quốc tế; bảo đảm nâng cao năng suất, chất lượng lao động;\ntạo điều kiện cho người học sau khi hoàn thành khóa học có khả năng tìm việc\nlàm, tự tạo việc làm hoặc học trình độ cao hơn.",
+        "15": "Điều 15. Giáo dục hòa nhập\n1. Giáo dục hòa nhập là phương thức giáo dục nhằm đáp ứng nhu cầu và khả\nnăng khác nhau của người học; bảo đảm quyền học tập bình đẳng, chất lượng giáo\ndục, phù hợp với nhu cầu, đặc điểm và khả năng của người học; tôn trọng sự đa\ndạng, khác biệt của người học và không phân biệt đối xử.\n2. Nhà nước có chính sách hỗ trợ thực hiện giáo dục hòa nhập cho người học\nlà trẻ em có hoàn cảnh đặc biệt theo quy định của Luật Trẻ em, người học là người\nkhuyết tật theo quy định của Luật Người khuyết tật và quy định khác của pháp\nluật có liên quan.",
+        "90": "Điều 90. Trách nhiệm của gia đình\n1. Cha mẹ hoặc người giám hộ có trách nhiệm nuôi dưỡng, giáo dục và chăm\nsóc, tạo điều kiện cho con hoặc người được giám hộ được học tập, thực hiện phổ\ncập giáo dục, hoàn thành giáo dục bắt buộc, rèn luyện, tham gia các hoạt động\ncủa nhà trường; tôn trọng nhà giáo, không được xúc phạm nhân phẩm, danh dự,\nxâm phạm thân thể nhà giáo.\n2. Các thành viên trong gia đình có trách nhiệm xây dựng gia đình văn hóa,\ntạo môi trường thuận lợi cho việc phát triển toàn diện về đức, trí, thể, mỹ của con\nem; người lớn tuổi có trách nhiệm giáo dục, làm gương cho con em, cùng nhà\ntrường nâng cao chất lượng, hiệu quả giáo dục."
+      }
+    },
+    {
+      "subset": "general",
+      "title": "Luật Hôn nhân và gia đình",
+      "document": "52/2014/QH13",
+      "url": "https://congbaocdn.chinhphu.vn/CongBaoCP/VanBan/2025/8/46059/58694-1-20251299-1300121-vbhn-vpqh.pdf",
+      "source_file": "outputs/defense_eval_20261207_v5/sources/family_2025.txt",
+      "sha256": "8880db3c163ca68dd5d188cb317063d3a036440869b60a5ee333266b44603d86",
+      "articles": {
+        "95": "Điều 95. Điều kiện mang thai hộ vì mục đích nhân đạo\n1. Việc mang thai hộ vì mục đích nhân đạo phải được thực hiện trên cơ sở tự\nnguyện của các bên và được lập thành văn bản.\n2. Vợ chồng có quyền nhờ người mang thai hộ khi có đủ các điều kiện sau đây:\na) Có xác nhận của tổ chức y tế có thẩm quyền về việc người vợ không thể\nmang thai và sinh con ngay cả khi áp dụng kỹ thuật hỗ trợ sinh sản;\nb) Vợ chồng đang không có con chung;\nc) Đã được tư vấn về y tế, pháp lý, tâm lý.\n3. Người được nhờ mang thai hộ phải có đủ các điều kiện sau đây:\na) Là người thân thích cùng hàng của bên vợ hoặc bên chồng nhờ mang\nthai hộ;\nb) Đã từng sinh con và chỉ được mang thai hộ một lần;\nc) Ở độ tuổi phù hợp và có xác nhận của tổ chức y tế có thẩm quyền về khả\nnăng mang thai hộ;\nd) Trường hợp người phụ nữ mang thai hộ có chồng thì phải có sự đồng ý bằng\nvăn bản của người chồng;\nđ) Đã được tư vấn về y tế, pháp lý, tâm lý.\n\n\n4. Việc mang thai hộ vì mục đích nhân đạo không được trái với quy định của\npháp luật về sinh con bằng kỹ thuật hỗ trợ sinh sản.\n5. Chính phủ quy định chi tiết Điều này.",
+        "101": "Điều 101. Thẩm quyền giải quyết việc xác định cha, mẹ, con\n1. Cơ quan đăng ký hộ tịch có thẩm quyền xác định cha, mẹ, con theo quy định\ncủa pháp luật về hộ tịch trong trường hợp không có tranh chấp.\n2. Tòa án có thẩm quyền giải quyết việc xác định cha, mẹ, con trong trường\nhợp có tranh chấp hoặc người được yêu cầu xác định là cha, mẹ, con đã chết và\ntrường hợp quy định tại Điều 92 của Luật này.\nQuyết định của Tòa án về xác định cha, mẹ, con phải được gửi cho cơ quan\nđăng ký hộ tịch để ghi chú theo quy định của pháp luật về hộ tịch; các bên trong\nquan hệ xác định cha, mẹ, con; cá nhân, cơ quan, tổ chức có liên quan theo quy\nđịnh của pháp luật về tố tụng dân sự.",
+        "33": "Điều 33. Tài sản chung của vợ chồng\n1. Tài sản chung của vợ chồng gồm tài sản do vợ, chồng tạo ra, thu nhập do lao\nđộng, hoạt động sản xuất, kinh doanh, hoa lợi, lợi tức phát sinh từ tài sản riêng và\nthu nhập hợp pháp khác trong thời kỳ hôn nhân, trừ trường hợp được quy định tại\nkhoản 1 Điều 40 của Luật này; tài sản mà vợ chồng được thừa kế chung hoặc được\ntặng cho chung và tài sản khác mà vợ chồng thỏa thuận là tài sản chung.\nQuyền sử dụng đất mà vợ, chồng có được sau khi kết hôn là tài sản chung của\nvợ chồng, trừ trường hợp vợ hoặc chồng được thừa kế riêng, được tặng cho riêng\nhoặc có được thông qua giao dịch bằng tài sản riêng.\n2. Tài sản chung của vợ chồng thuộc sở hữu chung hợp nhất, được dùng để bảo\nđảm nhu cầu của gia đình, thực hiện nghĩa vụ chung của vợ chồng.\n\n\n3. Trong trường hợp không có căn cứ để chứng minh tài sản mà vợ, chồng đang\ncó tranh chấp là tài sản riêng của mỗi bên thì tài sản đó được coi là tài sản chung.",
+        "46": "Điều 46. Nhập tài sản riêng của vợ, chồng vào tài sản chung\n1. Việc nhập tài sản riêng của vợ, chồng vào tài sản chung được thực hiện theo\nthỏa thuận của vợ chồng.\n2. Tài sản được nhập vào tài sản chung mà theo quy định của pháp luật, giao\ndịch liên quan đến tài sản đó phải tuân theo hình thức nhất định thì thỏa thuận phải\nbảo đảm hình thức đó.\n\n\n3. Nghĩa vụ liên quan đến tài sản riêng đã nhập vào tài sản chung được thực\nhiện bằng tài sản chung, trừ trường hợp vợ chồng có thỏa thuận khác hoặc pháp\nluật có quy định khác.",
+        "5": "Điều 5. Bảo vệ chế độ hôn nhân và gia đình\n1. Quan hệ hôn nhân và gia đình được xác lập, thực hiện theo quy định của\nLuật này được tôn trọng và được pháp luật bảo vệ.\n2. Cấm các hành vi sau đây:\na) Kết hôn giả tạo, ly hôn giả tạo;\nb) Tảo hôn, cưỡng ép kết hôn, lừa dối kết hôn, cản trở kết hôn;\nc) Người đang có vợ, có chồng mà kết hôn hoặc chung sống như vợ chồng với\nngười khác hoặc chưa có vợ, chưa có chồng mà kết hôn hoặc chung sống như vợ\nchồng với người đang có chồng, có vợ;\nd) Kết hôn hoặc chung sống như vợ chồng giữa những người cùng dòng máu\nvề trực hệ; giữa những người có họ trong phạm vi ba đời; giữa cha, mẹ nuôi với\ncon nuôi; giữa người đã từng là cha, mẹ nuôi với con nuôi, cha chồng với con dâu,\nmẹ vợ với con rể, cha dượng với con riêng của vợ, mẹ kế với con riêng của chồng;\nđ) Yêu sách của cải trong kết hôn;\ne) Cưỡng ép ly hôn, lừa dối ly hôn, cản trở ly hôn;\ng) Thực hiện sinh con bằng kỹ thuật hỗ trợ sinh sản vì mục đích thương mại,\nmang thai hộ vì mục đích thương mại, lựa chọn giới tính thai nhi, sinh sản vô tính;\nh) Bạo lực gia đình;\ni) Lợi dụng việc thực hiện quyền về hôn nhân và gia đình để mua bán người,\nbóc lột sức lao động, xâm phạm tình dục hoặc có hành vi khác nhằm mục đích\ntrục lợi.\n3. Mọi hành vi vi phạm pháp luật về hôn nhân và gia đình phải được xử lý\nnghiêm minh, đúng pháp luật.\n\n\nCơ quan, tổ chức, cá nhân có quyền yêu cầu Tòa án, cơ quan khác có thẩm\nquyền áp dụng biện pháp kịp thời ngăn chặn và xử lý người có hành vi vi phạm\npháp luật về hôn nhân và gia đình.\n4. Danh dự, nhân phẩm, uy tín, bí mật đời tư và các quyền riêng tư khác của\ncác bên được tôn trọng, bảo vệ trong quá trình giải quyết vụ việc về hôn nhân và\ngia đình."
+      }
+    },
+    {
+      "subset": "general",
+      "title": "Luật Phòng, chống ma túy",
+      "document": "73/2021/QH14",
+      "url": "https://vanban.chinhphu.vn/?docid=215316&pageid=27160",
+      "source_file": "outputs/defense_eval_20261207_v5/sources/drug_2025_pdf.txt",
+      "sha256": "315f12f689835cfec41ab890da34dcaa50898b3199918d28961cc1ad6f6ae6bc",
+      "articles": {
+        "21": "Điều 21. Xử lý chất ma túy, tiền chất, thuốc gây nghiện, thuốc hướng\nthần, thuốc tiền chất, nguyên liệu làm thuốc là dược chất gây nghiện, dược\nchất hướng thần, tiền chất dùng làm thuốc, thuốc thú y có chứa chất ma túy,\ntiền chất thu giữ trong vụ việc vi phạm pháp luật\nChất ma túy, tiền chất, thuốc gây nghiện, thuốc hướng thần, thuốc tiền chất,\nnguyên liệu làm thuốc là dược chất gây nghiện, dược chất hướng thần, tiền chất\ndùng làm thuốc, thuốc thú y có chứa chất ma túy, tiền chất bị thu giữ trong các vụ\nán hình sự, vụ việc vi phạm hành chính được xử lý theo quy định của pháp luật\nvề tố tụng hình sự, pháp luật về xử lý vi phạm hành chính.\nChương IV\nQUẢN LÝ NGƯỜI SỬ DỤNG TRÁI PHÉP CHẤT MA TÚY",
+        "25": "Điều 25. Trách nhiệm của gia đình, cơ quan, tổ chức, cộng đồng trong\nquản lý người sử dụng trái phép chất ma túy\n1. Gia đình người sử dụng trái phép chất ma túy có trách nhiệm sau đây:\n\na) Quản lý, giáo dục người sử dụng trái phép chất ma túy; ngăn chặn hành vi\nsử dụng trái phép chất ma túy;\nb) Cung cấp thông tin về hành vi sử dụng trái phép chất ma túy của người sử\ndụng trái phép chất ma túy cho công an cấp xã nơi người đó cư trú;\nc) Ngăn chặn người sử dụng trái phép chất ma túy có hành vi gây mất trật tự,\nan toàn xã hội;\nd) Phối hợp với cơ quan có thẩm quyền đưa người sử dụng trái phép chất ma\ntúy đi xét nghiệm chất ma túy trong cơ thể.\n2. Cơ quan, tổ chức nơi người sử dụng trái phép chất ma túy làm việc, cộng\nđồng nơi người sử dụng trái phép chất ma túy sinh sống có trách nhiệm sau đây:\na) Động viên, giúp đỡ, giáo dục người sử dụng trái phép chất ma túy; ngăn\nchặn hành vi sử dụng trái phép chất ma túy;\nb) Phối hợp với gia đình, cơ quan có thẩm quyền đưa người sử dụng trái phép\nchất ma túy đi xét nghiệm chất ma túy trong cơ thể.",
+        "35": "Điều 35. Cơ sở cai nghiện ma túy công lập\n1. Cơ sở cai nghiện ma túy công lập do Chủ tịch Ủy ban nhân dân cấp tỉnh\nquyết định thành lập.\n2. Cơ sở cai nghiện ma túy công lập phải bố trí các khu sau đây:\na) Khu lưu trú tạm thời đối với người được đề nghị xác định tình trạng\nnghiện ma túy và người trong thời gian lập hồ sơ đề nghị áp dụng biện pháp xử\nlý hành chính đưa vào cơ sở cai nghiện bắt buộc;\nb) Khu cai nghiện ma túy bắt buộc;\nc) Khu cai nghiện ma túy tự nguyện;\nd) Khu cai nghiện cho người từ đủ 12 tuổi đến dưới 18 tuổi;\nđ) Khu cai nghiện cho người mắc bệnh truyền nhiễm nhóm A, nhóm B theo\nquy định của Luật Phòng, chống bệnh truyền nhiễm;\ne) Khu cai nghiện cho người có hành vi gây rối trật tự, vi phạm nội quy, quy\nchế của cơ sở cai nghiện ma túy.\n3. Trong các khu quy định tại khoản 2 Điều này phải bố trí khu riêng cho\nnam giới và khu riêng cho nữ giới. Người có sự khác nhau giữa thực thể và giới\ntính ghi trong hồ sơ, lý lịch được quản lý tại phòng riêng trong khu vực theo giới\ntính biểu hiện trên thực thể học viên.\n4. Hoạt động của cơ sở cai nghiện ma túy công lập bao gồm:\na) Tiếp nhận và tổ chức thực hiện cai nghiện ma túy cho người nghiện ma túy bị\nđưa vào cơ sở cai nghiện bắt buộc và người nghiện ma túy tự nguyện cai nghiện;\nb) Thực hiện việc xác định tình trạng nghiện ma túy;\nc) Tiếp nhận, quản lý, giáo dục, tư vấn, điều trị hội chứng cai, điều trị rối\nloạn tâm thần và các bệnh khác đối với người đang trong thời gian lập hồ sơ đề\nnghị đưa vào cơ sở cai nghiện bắt buộc.\n5. Cơ sở cai nghiện ma túy công lập có quyền sau đây:\na) Tiếp nhận người nghiện ma túy vào cai nghiện ma túy tự nguyện phù hợp\nvới khả năng tiếp nhận của cơ sở cai nghiện;\nb) Người đứng đầu cơ sở cai nghiện ma túy công lập được quyết định áp\ndụng các biện pháp phù hợp để quản lý, giáo dục, chữa trị cho người cai nghiện\nma túy.\n6. Cơ sở cai nghiện ma túy công lập có trách nhiệm sau đây:\n\na) Tuân thủ các quy định về xác định tình trạng nghiện ma túy, quy trình cai\nnghiện ma túy, quản lý người đang trong thời gian lập hồ sơ đề nghị đưa vào cơ\nsở cai nghiện bắt buộc;\nb) Tôn trọng tính mạng, sức khỏe, danh dự, nhân phẩm, tài sản của người cai\nnghiện ma túy, người được đề nghị xác định tình trạng nghiện ma túy và người\nđang trong thời gian lập hồ sơ đề nghị đưa vào cơ sở cai nghiện bắt buộc;\nc) Bảo đảm quyền của người nghiện ma túy trong thời gian cai nghiện và\ncấp giấy xác nhận hoàn thành cai nghiện ma túy bắt buộc cho người từ đủ 12 tuổi\nđến dưới 18 tuổi;\nd) Người đứng đầu cơ sở cai nghiện ma túy công lập có trách nhiệm bảo đảm\nđiều kiện hoạt động của cơ sở cai nghiện ma túy; niêm yết công khai chi phí cai\nnghiện ma túy tại cơ sở theo quy định của pháp luật;\nđ) Phòng, chống thẩm lậu ma túy vào cơ sở;\ne) Trong thời hạn 05 ngày làm việc kể từ ngày người cai nghiện ma túy tự\nnguyện được tiếp nhận hoặc tự ý chấm dứt việc sử dụng dịch vụ hoặc hoàn thành\nquy trình cai nghiện ma túy phải thông báo cho Ủy ban nhân dân cấp xã nơi người\nđó đăng ký cai nghiện ma túy tự nguyện.\n7. Chính phủ quy định điều kiện về cơ sở vật chất, trang thiết bị, nhân sự của\ncơ sở cai nghiện ma túy công lập và chế độ quản lý tại cơ sở cai nghiện ma túy\ncông lập.",
+        "43": "Điều 43. Lập danh sách người nghiện ma túy, người bị quản lý sau cai\nnghiện ma túy\n1. Công an cấp xã giúp Ủy ban nhân dân cùng cấp lập danh sách người nghiện\nma túy và người bị quản lý sau cai nghiện ma túy cư trú tại địa phương.\n2. Khi người nghiện ma túy, người bị quản lý sau cai nghiện ma túy thay đổi\nnơi cư trú thì công an cấp xã nơi chuyển đi có trách nhiệm thông báo cho công an\ncấp xã nơi chuyển đến trong thời hạn 05 ngày làm việc kể từ ngày người đó chuyển\nkhỏi địa phương để đưa vào danh sách và phối hợp quản lý.\n3. Công an cấp xã giúp Ủy ban nhân dân cùng cấp đưa ra khỏi danh sách\nngười nghiện ma túy, người bị quản lý sau cai nghiện ma túy đối với các trường\nhợp sau đây:\na) Trong thời hạn quản lý sau cai nghiện ma túy quy định tại khoản 1 và\nkhoản 2 Điều 40 của Luật này mà không phát hiện người đó sử dụng trái phép\nchất ma túy;\nb) Người nghiện ma túy, người bị quản lý sau cai nghiện ma túy phải thi\nhành án phạt tù;\nc) Người nghiện ma túy, người bị quản lý sau cai nghiện ma túy chuyển đến\ncư trú ở địa phương khác;\nd) Người nghiện ma túy, người bị quản lý sau cai nghiện ma túy chết, bị Tòa\nán tuyên bố mất tích.\nChương VI\nQUẢN LÝ NHÀ NƯỚC VỀ PHÒNG, CHỐNG MA TÚY",
+        "15": "Điều 15. Kiểm soát hoạt động liên quan đến thuốc gây nghiện, thuốc\nhướng thần, thuốc tiền chất, nguyên liệu làm thuốc là dược chất gây nghiện,\ndược chất hướng thần, tiền chất dùng làm thuốc\nViệc kiểm soát hoạt động liên quan đến thuốc gây nghiện, thuốc hướng thần,\nthuốc tiền chất, nguyên liệu làm thuốc là dược chất gây nghiện, dược chất hướng\nthần, tiền chất dùng làm thuốc thực hiện theo quy định của pháp luật về dược, trừ\nhoạt động quy định tại điểm b khoản 1 và khoản 2 Điều 17 của Luật này.",
+        "23": "Điều 23. Quản lý người sử dụng trái phép chất ma túy\n1. Quản lý người sử dụng trái phép chất ma túy là biện pháp phòng ngừa\n\nnhằm giúp người sử dụng trái phép chất ma túy không tiếp tục sử dụng trái phép\nchất ma túy, phòng ngừa các hành vi vi phạm pháp luật của họ.\nQuản lý người sử dụng trái phép chất ma túy không phải là biện pháp xử lý\nhành chính.\n2. Thời hạn quản lý người sử dụng trái phép chất ma túy là 01 năm kể từ\nngày Chủ tịch Ủy ban nhân dân cấp xã ra quyết định quản lý.\n3. Nội dung quản lý người sử dụng trái phép chất ma túy bao gồm:\na) Tư vấn, động viên, giáo dục, giúp đỡ người sử dụng trái phép chất ma túy\nđể họ không tiếp tục sử dụng trái phép chất ma túy;\nb) Xét nghiệm chất ma túy trong cơ thể;\nc) Ngăn chặn người sử dụng trái phép chất ma túy có hành vi gây mất trật tự,\nan toàn xã hội.\n4. Trong thời hạn 03 ngày làm việc kể từ ngày nhận được kết quả xét nghiệm\ndương tính của người cư trú tại địa phương, Chủ tịch Ủy ban nhân dân cấp xã có\ntrách nhiệm ra quyết định và tổ chức quản lý người sử dụng trái phép chất ma túy\ncư trú tại địa phương.\n5. Trong thời hạn quản lý, Chủ tịch Ủy ban nhân dân cấp xã ra quyết định\ndừng quản lý người sử dụng trái phép chất ma túy trong các trường hợp sau đây:\na) Người sử dụng trái phép chất ma túy được xác định là người nghiện ma túy;\nb) Người sử dụng trái phép chất ma túy bị áp dụng biện pháp xử lý hành chính\ngiáo dục tại xã, phường, thị trấn do có hành vi sử dụng trái phép chất ma túy;\nc) Người sử dụng trái phép chất ma túy bị áp dụng biện pháp xử lý hành\nchính đưa vào cơ sở giáo dục bắt buộc, đưa vào trường giáo dưỡng;\nd) Người sử dụng trái phép chất ma túy phải thi hành án phạt tù;\nđ) Người sử dụng trái phép chất ma túy trong danh sách quản lý chết, bị Tòa\nán tuyên bố là mất tích.\n6. Chính phủ quy định chi tiết Điều này."
+      }
+    },
+    {
+      "subset": "general",
+      "title": "Luật Thanh niên",
+      "document": "57/2020/QH14",
+      "url": "https://congbaocdn.chinhphu.vn/CongBaoCP/VanBan/2025/8/45995/58572-1-20251251-125292-vbhn-vpqh.pdf",
+      "source_file": "outputs/defense_eval_20261207_v5/sources/youth_2025.txt",
+      "sha256": "2acb4e8704b42b2d148c5d217806262d7ba30e95c9f368cad17b3d33d2e432a7",
+      "articles": {
+        "32": "Điều 32. Trách nhiệm của tổ chức xã hội\n1. Vận động thành viên của mình tạo điều kiện để thanh niên học tập, lao động,\ntham gia hoạt động văn hóa, thể dục, thể thao, phát triển thể lực, trí tuệ; bồi dưỡng\nđạo đức, truyền thống dân tộc, ý thức công dân; đi đầu trong công cuộc lao động\nsáng tạo và bảo vệ Tổ quốc.\n2. Phối hợp với cơ quan quản lý nhà nước về thanh niên trong xây dựng, tổ\nchức thực hiện chính sách, pháp luật đối với thanh niên.\n3. Phối hợp với tổ chức thanh niên chăm lo, bảo vệ quyền và lợi ích hợp pháp,\nchính đáng của thanh niên.\n4. Hỗ trợ các nguồn lực theo quy định của pháp luật và điều lệ của tổ chức xã\nhội nhằm phát triển thanh niên.",
+        "26": "Điều 26. Chính sách đối với thanh niên từ đủ 16 tuổi đến dưới 18 tuổi\n1. Bảo đảm hoàn thành phổ cập giáo dục theo quy định của pháp luật.\n2. Ưu tiên, tạo điều kiện tham gia hoạt động văn hóa, thể dục, thể thao, vui\nchơi, giải trí phù hợp với khả năng và lứa tuổi để phát triển toàn diện.\n3. Đào tạo, tư vấn lựa chọn nghề nghiệp, việc làm phù hợp với lứa tuổi.\n4. Trang bị kiến thức, kỹ năng tự bảo vệ trước nguy cơ ảnh hưởng đến sức\nkhỏe thể chất, tinh thần; bảo đảm các biện pháp hỗ trợ và can thiệp để thanh niên\ntừ đủ 16 tuổi đến dưới 18 tuổi được sống an toàn, lành mạnh.\n\n\n5. Bảo đảm việc thực hiện các chính sách về hình sự, hành chính, dân sự theo\nquy định của pháp luật.\n6. Ưu tiên giải quyết nhanh chóng các vụ việc gây tổn hại đến thể chất và tinh\nthần của thanh niên từ đủ 16 tuổi đến dưới 18 tuổi.\n7. Khuyến khích tổ chức, cá nhân phát hiện, đào tạo, bồi dưỡng năng khiếu cho\nthanh niên từ đủ 16 tuổi đến dưới 18 tuổi.\n8. Chính phủ quy định cơ chế, chính sách và biện pháp thực hiện chính sách\nđối với thanh niên từ đủ 16 tuổi đến dưới 18 tuổi.\nChương IV\nTRÁCH NHIỆM CỦA TỔ CHỨC THANH NIÊN",
+        "17": "Điều 17. Chính sách về lao động, việc làm\n1. Tư vấn, định hướng nghề nghiệp, cung cấp thông tin thị trường lao động cho\nthanh niên; giáo dục kỹ năng nghề nghiệp, đạo đức nghề nghiệp cho thanh niên;\nbảo đảm thanh niên không bị cưỡng bức, bóc lột sức lao động.\n2. Tạo điều kiện để thanh niên có việc làm; tạo việc làm tại chỗ cho thanh niên\nở vùng nông thôn, miền núi, hải đảo phù hợp với từng vùng, miền, gắn với từng\ngiai đoạn phát triển của đất nước.\n3. Tạo điều kiện cho thanh niên được vay từ các nguồn vốn ưu đãi để tạo việc\nlàm, phát triển sản xuất, kinh doanh.",
+        "22": "Điều 22. Chính sách đối với thanh niên xung phong\n1. Thanh niên xung phong là lực lượng xung kích của thanh niên tham gia thực\nhiện các nhiệm vụ phát triển kinh tế - xã hội, giải quyết việc làm, giáo dục, đào\ntạo, rèn luyện thanh niên và các nhiệm vụ đột xuất, cấp bách, khó khăn, gian khổ\ntrong xây dựng và bảo vệ Tổ quốc.\n2. Nhà nước ban hành chính sách để thanh niên xung phong thực hiện các\nnhiệm vụ sau đây:\na) Tham gia dự án phát triển kinh tế - xã hội được Nhà nước giao;\nb) Tham gia khắc phục hậu quả thiên tai, dịch bệnh; bảo vệ môi trường; giữ\ngìn trật tự, an toàn xã hội, quốc phòng, an ninh quốc gia;\nc) Tham gia sản xuất hàng hóa, cung ứng dịch vụ, chuyển giao tiến bộ kỹ thuật\nhỗ trợ sản xuất, đào tạo nghề gắn với tạo việc làm cho thanh niên;\nd) Các nhiệm vụ đột xuất, cấp bách, khó khăn, gian khổ theo quy định của\npháp luật.\n3. Nhà nước bảo đảm điều kiện về kinh phí, cơ sở vật chất và trang thiết bị cần\nthiết cho tổ chức thanh niên xung phong khi thực hiện nhiệm vụ được Nhà nước giao.\n4. Thanh niên xung phong được hưởng chế độ, chính sách trong và sau khi\nhoàn thành nhiệm vụ.\n5. Chính phủ quy định chi tiết Điều này."
+      }
+    },
+    {
+      "subset": "general",
+      "title": "Luật Tiếp cận thông tin",
+      "document": "104/2016/QH13",
+      "url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2016/05/104.signed.pdf",
+      "source_file": "outputs/defense_eval_20261207_v5/sources/information_official.txt",
+      "sha256": "e025df65ae609584fa9d968460a07dfbe500e10e032e4857002e05cc5937a486",
+      "articles": {
+        "7": "Điều 7. Thông tin công dân được tiếp cận có điều kiện\n1. Thông tin liên quan đến bí mật kinh doanh được tiếp cận trong trường hợp chủ sở hữu bí mật kinh doanh đó đồng ý.\n2. Thông tin liên quan đến bí mật đời sống riêng tư, bí mật cá nhân được tiếp cận trong trường hợp được người đó đồng ý; thông tin liên quan đến bí mật gia đình được tiếp cận trong trường hợp được các thành viên gia đình đồng ý.\n3. Trong quá trình thực hiện chức năng, nhiệm vụ, quyền hạn của mình, người đứng đầu cơ quan nhà nước quyết định việc cung cấp thông tin liên quan đến bí mật kinh doanh, đời sống riêng tư, bí mật cá nhân, bí mật gia đình trong trường hợp cần thiết vì lợi ích công cộng, sức khỏe của cộng đồng theo quy định của luật có liên quan mà không cần có sự đồng ý theo quy định tại khoản 1 và khoản 2 Điều này.",
+        "8": "Điều 8. Quyền và nghĩa vụ của công dân trong việc tiếp cận thông tin\n1. Công dân có quyền:\na) Được cung cấp thông tin đầy đủ, chính xác, kịp thời;\nb) Khiếu nại, khởi kiện, tố cáo hành vi vi phạm pháp luật về tiếp cận thông tin.\n2. Công dân có nghĩa vụ:\na) Tuân thủ quy định của pháp luật về tiếp cận thông tin;\nb) Không làm sai lệch nội dung thông tin đã được cung cấp;\nc) Không xâm phạm quyền và lợi ích hợp pháp của cơ quan, tổ chức hoặc của người khác khi thực hiện quyền tiếp cận thông tin."
+      }
+    },
+    {
+      "subset": "general",
+      "title": "Luật Trọng tài thương mại",
+      "document": "54/2010/QH12",
+      "url": "https://congbao.cdnchinhphu.vn/CongBaoCP/VanBan/2025/8/45852/58240-1-20251095-109660-vbhn-vpqh.pdf",
+      "source_file": "outputs/defense_eval_20261207_v5/sources/arbitration_2025.txt",
+      "sha256": "da0c22d50cbbd9b3fa3d42bce0ffeb49ca57208ea06feded5f0ae0efe6848d5a",
+      "articles": {
+        "56": "Điều 56. Việc vắng mặt của các bên\n1. Nguyên đơn đã được triệu tập hợp lệ tham dự phiên họp giải quyết tranh\nchấp mà vắng mặt không có lý do chính đáng hoặc rời phiên họp giải quyết tranh\nchấp mà không được Hội đồng trọng tài chấp thuận thì bị coi là đã rút đơn khởi\nkiện. Trong trường hợp này, Hội đồng trọng tài tiếp tục giải quyết tranh chấp nếu\nbị đơn có yêu cầu hoặc có đơn kiện lại.\n2. Bị đơn đã được triệu tập hợp lệ tham dự phiên họp giải quyết tranh chấp mà\nvắng mặt không có lý do chính đáng hoặc rời phiên họp giải quyết tranh chấp mà\nkhông được Hội đồng trọng tài chấp thuận thì Hội đồng trọng tài vẫn tiếp tục giải\nquyết tranh chấp căn cứ vào tài liệu và chứng cứ hiện có.\n3. Theo yêu cầu của các bên, Hội đồng trọng tài có thể căn cứ vào hồ sơ để\ntiến hành phiên họp giải quyết tranh chấp mà không cần sự có mặt của các bên.",
+        "29": "Điều 29. Chấm dứt hoạt động của Trung tâm trọng tài\n1. Hoạt động của Trung tâm trọng tài chấm dứt trong các trường hợp sau đây:\na) Các trường hợp được quy định tại điều lệ của Trung tâm trọng tài;\nb) Bị thu hồi Giấy phép thành lập, Giấy đăng ký hoạt động.\n2. Chính phủ quy định chi tiết các trường hợp bị thu hồi Giấy phép thành lập,\nGiấy đăng ký hoạt động và trình tự, thủ tục chấm dứt hoạt động của Trung tâm\ntrọng tài.\nChương V\nKHỞI KIỆN",
+        "58": "Điều 58. Hòa giải, công nhận hòa giải thành\nTheo yêu cầu của các bên, Hội đồng trọng tài tiến hành hòa giải để các bên\nthỏa thuận với nhau về việc giải quyết tranh chấp. Khi các bên thỏa thuận được với\n\n\nnhau về việc giải quyết trong vụ tranh chấp thì Hội đồng trọng tài lập biên bản hòa\ngiải thành có chữ ký của các bên và xác nhận của các Trọng tài viên. Hội đồng\ntrọng tài ra quyết định công nhận sự thỏa thuận của các bên. Quyết định này là\nchung thẩm và có giá trị như phán quyết trọng tài.",
+        "26": "Điều 26. Công bố thành lập Trung tâm trọng tài\n1. Trong thời hạn 30 ngày, kể từ ngày được cấp Giấy đăng ký hoạt động,\nTrung tâm trọng tài phải đăng báo hằng ngày của trung ương hoặc báo địa phương\nnơi đăng ký hoạt động trong ba số liên tiếp về những nội dung chủ yếu sau đây:\na) Tên, địa chỉ trụ sở của Trung tâm trọng tài;\nb) Lĩnh vực hoạt động của Trung tâm trọng tài;\n\n\nc) Số Giấy đăng ký hoạt động, cơ quan cấp, ngày, tháng, năm cấp;\nd) Thời điểm bắt đầu hoạt động của Trung tâm trọng tài.\n2. Trung tâm trọng tài phải niêm yết tại trụ sở những nội dung quy định tại\nkhoản 1 Điều này và danh sách Trọng tài viên của Trung tâm trọng tài."
+      }
+    },
+    {
+      "subset": "general",
+      "title": "Luật Viên chức",
+      "document": "58/2010/QH12",
+      "url": "https://congbaocdn.chinhphu.vn/CongBaoCP/VanBan/2019/12/30926/30374-1-2020313-31426-vbhn-vpqh.pdf",
+      "source_file": "outputs/defense_eval_20261207_v5/sources/public_employee_2019.txt",
+      "sha256": "7c478f181644aa30d0186bac53c1d41cfb111a2ed30cbe8678c0d1afefe49f68",
+      "articles": {
+        "52": "Điều 52. Các hình thức kỷ luật đối với viên chức\n1. Viên chức vi phạm các quy định của pháp luật trong quá trình thực hiện\ncông việc hoặc nhiệm vụ thì tùy theo tính chất, mức độ vi phạm, phải chịu một\ntrong các hình thức kỷ luật sau:\na) Khiển trách;\nb) Cảnh cáo;\nc) Cách chức;\nd) Buộc thôi việc.\n2. Viên chức bị kỷ luật bằng một trong các hình thức quy định tại khoản 1\nĐiều này còn có thể bị hạn chế thực hiện hoạt động nghề nghiệp theo quy định của\npháp luật có liên quan.\n3. Hình thức kỷ luật cách chức chỉ áp dụng đối với viên chức quản lý.\n4. Quyết định kỷ luật được lưu vào hồ sơ viên chức.\n5. Chính phủ quy định việc áp dụng các hình thức kỷ luật, trình tự, thủ tục và\nthẩm quyền xử lý kỷ luật đối với viên chức.",
+        "7": "Điều 7. Vị trí việc làm\n1. Vị trí việc làm là công việc hoặc nhiệm vụ gắn với chức danh nghề nghiệp\nhoặc chức vụ quản lý tương ứng, là căn cứ xác định số lượng người làm việc, cơ\ncấu viên chức để thực hiện việc tuyển dụng, sử dụng và quản lý viên chức trong\nđơn vị sự nghiệp công lập.\n2. Chính phủ quy định nguyên tắc, phương pháp xác định vị trí việc làm, thẩm\nquyền, trình tự, thủ tục quyết định số lượng vị trí việc làm trong đơn vị sự nghiệp\ncông lập.",
+        "53": "Điều 53. Thời hiệu, thời hạn xử lý kỷ luật\n1. Thời hiệu xử lý kỷ luật là thời hạn mà khi hết thời hạn đó thì viên chức có\nhành vi vi phạm không bị xử lý kỷ luật. Thời hiệu xử lý kỷ luật được tính từ thời\nđiểm có hành vi vi phạm.\n\n\nTrừ trường hợp quy định tại khoản 2 Điều này, thời hiệu xử lý kỷ luật được\nquy định như sau:\na) 02 năm đối với hành vi vi phạm ít nghiêm trọng đến mức phải kỷ luật bằng\nhình thức khiển trách;\nb) 05 năm đối với hành vi vi phạm không thuộc trường hợp quy định tại điểm a\nkhoản này.\n2. Đối với các hành vi vi phạm sau đây thì không áp dụng thời hiệu xử lý kỷ luật:\na) Viên chức là đảng viên có hành vi vi phạm đến mức phải kỷ luật bằng hình\nthức khai trừ;\nb) Có hành vi vi phạm quy định về công tác bảo vệ chính trị nội bộ;\nc) Có hành vi xâm hại đến lợi ích quốc gia trong lĩnh vực quốc phòng, an ninh,\nđối ngoại;\nd) Sử dụng văn bằng, chứng chỉ, giấy chứng nhận, xác nhận giả hoặc không\nhợp pháp.\n3. Thời hạn xử lý kỷ luật đối với viên chức là khoảng thời gian từ khi phát\nhiện hành vi vi phạm của viên chức đến khi có quyết định xử lý kỷ luật của cấp\ncó thẩm quyền.\nThời hạn xử lý kỷ luật không quá 90 ngày; trường hợp vụ việc có tình tiết phức\ntạp cần có thời gian thanh tra, kiểm tra để xác minh làm rõ thêm thì thời hạn xử lý\nkỷ luật có thể kéo dài nhưng không quá 150 ngày.\n4. Trường hợp viên chức đã bị khởi tố, truy tố hoặc đã có quyết định đưa ra xét\nxử theo thủ tục tố tụng hình sự nhưng sau đó có quyết định đình chỉ điều tra hoặc\nđình chỉ vụ án mà hành vi vi phạm có dấu hiệu vi phạm kỷ luật thì bị xem xét xử lý\nkỷ luật. Thời gian điều tra, truy tố, xét xử theo thủ tục tố tụng hình sự không được\ntính vào thời hạn xử lý kỷ luật. Trong thời hạn 03 ngày làm việc, kể từ ngày ra\nquyết định đình chỉ điều tra, đình chỉ vụ án, người ra quyết định phải gửi quyết\nđịnh và tài liệu có liên quan cho cơ quan, tổ chức, đơn vị quản lý viên chức để xem\nxét xử lý kỷ luật.",
+        "59": "Điều 59. Quy định chuyển tiếp\n1. Viên chức được tuyển dụng trước ngày 01 tháng 7 năm 2003 có các quyền,\nnghĩa vụ và được quản lý như viên chức làm việc theo hợp đồng làm việc không\nxác định thời hạn theo quy định của Luật này. Đơn vị sự nghiệp công lập có trách\nnhiệm hoàn tất các thủ tục để bảo đảm các quyền lợi, chế độ chính sách về ổn định\nviệc làm, chế độ tiền lương và các quyền lợi khác mà viên chức đang hưởng.\n2. Viên chức được tuyển dụng từ ngày 01 tháng 7 năm 2003 đến ngày Luật này\ncó hiệu lực tiếp tục thực hiện hợp đồng làm việc đã ký kết với đơn vị sự nghiệp công\nlập, có các quyền, nghĩa vụ và được quản lý theo quy định của Luật này.\n2a. Viên chức được tuyển dụng trước ngày 01 tháng 7 năm 2020 nhưng chưa\nký kết hợp đồng làm việc không xác định thời hạn thì tiếp tục thực hiện hợp đồng\nlàm việc đã ký kết; sau khi kết thúc thời hạn của hợp đồng làm việc đã ký kết thì\nđược ký kết hợp đồng làm việc không xác định thời hạn nếu đáp ứng đầy đủ các\nyêu cầu theo quy định của pháp luật.\n3. Chính phủ quy định chi tiết Điều này."
+      }
+    },
+    {
+      "subset": "general",
+      "title": "Luật Điện ảnh",
+      "document": "05/2022/QH15",
+      "url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2022/07/05-2022-qh15..pdf",
+      "source_file": "outputs/defense_eval_20261207_v5/sources/cinema_2022.txt",
+      "sha256": "b40d653976a28f358d7464c365791ee444de122d5fc848c1d381f38af19168eb",
+      "articles": {
+        "9": "Điều 9. Những nội dung và hành vi bị nghiêm cấm trong hoạt động điện ảnh\n1. Nghiêm cấm hoạt động điện ảnh có nội dung sau đây:\na) Vi phạm Hiến pháp, pháp luật; kích động chống đối hoặc phá hoại việc thi\nhành Hiến pháp, pháp luật;\nb) Tuyên truyền chống Nhà nước Cộng hòa xã hội chủ nghĩa Việt Nam; phá\nhoại khối đại đoàn kết toàn dân tộc; gây tổn hại đến lợi ích quốc gia, dân tộc, giá\ntrị văn hóa Việt Nam; xúc phạm Quốc kỳ, Đảng kỳ, Quốc huy, Quốc ca;\nc) Tuyên truyền kích động chiến tranh xâm lược, gây hận thù, kì thị giữa các\ndân tộc và nhân dân các nước; truyền bá tư tưởng phản động, tệ nạn xã hội; phá\nhoại văn hóa, đạo đức xã hội;\nd) Xuyên tạc lịch sử dân tộc, phủ nhận thành tựu cách mạng; xúc phạm dân\ntộc, danh nhân, anh hùng dân tộc; thể hiện không đúng, xâm phạm chủ quyền\n\n\nquốc gia; vu khống, xúc phạm uy tín của cơ quan, tổ chức và danh dự, nhân phẩm\ncủa cá nhân;\nđ) Truyền bá, ủng hộ chủ nghĩa khủng bố, chủ nghĩa cực đoan;\ne) Kích động, xúc phạm tín ngưỡng, tôn giáo; tuyên truyền, cổ súy cho hoạt\nđộng tín ngưỡng, tôn giáo bất hợp pháp;\ng) Tiết lộ bí mật nhà nước, bí mật đời tư của cá nhân và bí mật khác theo quy\nđịnh của pháp luật;\nh) Kích động bạo lực, hành vi tội ác bằng việc thể hiện chi tiết cách thức thực\nhiện, hình ảnh, âm thanh, lời thoại, cảnh đánh đập, tra tấn, giết người dã man, tàn\nbạo và những hành vi khác xúc phạm đến nhân phẩm con người, trừ trường hợp\nthể hiện các nội dung đó để phê phán, tố cáo, lên án tội ác, đề cao chính nghĩa, tôn\nvinh giá trị truyền thống, văn hóa;\ni) Thể hiện chi tiết hình ảnh, âm thanh, lời thoại dâm ô, trụy lạc, loạn luân;\nk) Vi phạm quyền và lợi ích hợp pháp của trẻ em, người chưa thành niên;\nl) Vi phạm nguyên tắc bình đẳng giới, định kiến giới, phân biệt đối xử về giới.\n2. Nghiêm cấm thực hiện các hành vi sau đây:\na) Phát hành, phổ biến phim trong rạp chiếu phim, trên hệ thống truyền hình và\nđịa điểm chiếu phim công cộng mà không có Giấy phép phân loại phim của cơ\nquan nhà nước có thẩm quyền về điện ảnh (sau đây gọi là Giấy phép phân loại\nphim) hoặc Quyết định phát sóng của cơ quan báo chí có giấy phép hoạt động\ntruyền hình (sau đây gọi là Quyết định phát sóng);\nb) Phổ biến phim trên không gian mạng mà không phân loại, hiển thị kết quả\nphân loại phim theo quy định của Luật này;\nc) Thay đổi, làm sai lệch nội dung phim và kết quả phân loại phim đối với\nphim đã được cấp Giấy phép phân loại phim hoặc Quyết định phát sóng;\nd) Sản xuất, phát hành, phổ biến phim, lưu chiểu, lưu trữ phim không tuân\nthủ quy định của Luật này, Luật Sở hữu trí tuệ và quy định khác của pháp luật có\nliên quan;\nđ) Phát hành, phổ biến phim đã có quyết định thu hồi Giấy phép phân loại\nphim hoặc Quyết định phát sóng;\n\n\ne) Sao chép phim khi chưa được sự đồng ý của chủ sở hữu phim, trừ trường\nhợp Luật Sở hữu trí tuệ có quy định khác;\ng) Không thông báo cho cơ quan nhà nước có thẩm quyền khi thực hiện phổ\nbiến phim tại địa điểm chiếu phim công cộng;\nh) Thẩm định, cấp Giấy phép phân loại phim trái quy định của pháp luật.\nChương II\nSẢN XUẤT PHIM",
+        "45": "Điều 45. Trách nhiệm quản lý nhà nước về điện ảnh của Chính phủ, Bộ\nVăn hóa, Thể thao và Du lịch\n1. Chính phủ thống nhất quản lý nhà nước về điện ảnh.\n2. Bộ Văn hóa, Thể thao và Du lịch là cơ quan giúp Chính phủ thực hiện quản\nlý nhà nước về điện ảnh và có trách nhiệm sau đây:\na) Ban hành hoặc trình cơ quan nhà nước có thẩm quyền ban hành và tổ chức\nthực hiện chính sách, văn bản quy phạm pháp luật về điện ảnh, chiến lược, kế\nhoạch phát triển điện ảnh;\nb) Thông tin, tuyên truyền, phổ biến, giáo dục pháp luật về điện ảnh;\nc) Xây dựng tiêu chuẩn quốc gia, quy chuẩn kỹ thuật trong hoạt động điện ảnh;\nhệ thống chỉ tiêu thống kê, cơ sở dữ liệu ngành điện ảnh;\nd) Đào tạo, bồi dưỡng và phát triển nguồn nhân lực điện ảnh;\n\n\nđ) Hợp tác quốc tế trong hoạt động điện ảnh; quảng bá, xúc tiến phát triển điện\nảnh trong nước và nước ngoài;\ne) Nghiên cứu, ứng dụng khoa học và công nghệ trong hoạt động điện ảnh;\ng) Cấp, thu hồi giấy phép trong hoạt động điện ảnh; dừng phổ biến phim theo\nthẩm quyền;\nh) Thực hiện công tác thi đua, khen thưởng trong hoạt động điện ảnh;\ni) Thanh tra, kiểm tra, giải quyết khiếu nại, tố cáo và xử lý vi phạm pháp luật\ntrong hoạt động điện ảnh theo thẩm quyền.",
+        "14": "Điều 14. Sản xuất phim sử dụng ngân sách nhà nước\n1. Sản xuất phim sử dụng ngân sách nhà nước để phục vụ nhiệm vụ chính trị\nquy định tại điểm a khoản 2 Điều 5 của Luật này được thực hiện bằng hình thức\ngiao nhiệm vụ, đặt hàng hoặc đấu thầu.\n2. Chủ đầu tư dự án sản xuất phim sử dụng ngân sách nhà nước là Bộ, cơ quan\nngang Bộ, cơ quan thuộc Chính phủ, cơ quan trung ương của tổ chức chính trị, tổ\nchức chính trị - xã hội, tổ chức chính trị xã hội - nghề nghiệp và Ủy ban nhân dân\ncấp tỉnh.\n3. Chủ đầu tư dự án sản xuất phim sử dụng ngân sách nhà nước có trách nhiệm\nsau đây:\na) Thực hiện quy trình lựa chọn dự án sản xuất phim;\nb) Thành lập Hội đồng thẩm định kịch bản, Hội đồng lựa chọn dự án sản xuất\nphim theo quy định của Bộ trưởng Bộ Văn hóa, Thể thao và Du lịch.\n4. Chủ đầu tư dự án sản xuất phim sử dụng ngân sách nhà nước được huy động\ncác nguồn tài chính hợp pháp khác để sản xuất phim.\n5. Quyền sở hữu phim, quyền sở hữu trí tuệ đối với phim sử dụng ngân sách\nnhà nước được thực hiện theo quy định của Luật Sở hữu trí tuệ và quy định khác\ncủa pháp luật có liên quan.\n6. Chính phủ quy định chi tiết khoản 1 và điểm a khoản 3 Điều này.\nChương III\nPHÁT HÀNH PHIM",
+        "4": "Điều 4. Nguyên tắc hoạt động điện ảnh\n1. Xây dựng nền điện ảnh Việt Nam tiên tiến, đậm đà bản sắc dân tộc, đáp ứng\nnhu cầu hưởng thụ văn hóa nghệ thuật của Nhân dân và hội nhập quốc tế.\n2. Bảo tồn và phát huy các giá trị văn hóa truyền thống, bảo đảm tính nhân\nvăn, thẩm mỹ và giải trí.\n3. Tôn trọng và bảo đảm quyền tự do sáng tạo trong khuôn khổ của pháp luật,\nbảo vệ quyền sở hữu trí tuệ của tổ chức, cá nhân tham gia hoạt động điện ảnh.\n4. Bảo đảm sự bình đẳng, cạnh tranh công bằng của tổ chức, cá nhân tham gia\nhoạt động điện ảnh và phát triển công nghiệp điện ảnh.\n5. Phát triển công nghiệp điện ảnh phù hợp quy luật thị trường và điều ước\nquốc tế mà nước Cộng hòa xã hội chủ nghĩa Việt Nam là thành viên.\n6. Sử dụng hiệu quả, công khai, minh bạch, có trọng tâm, trọng điểm ngân\nsách nhà nước và các nguồn lực xã hội đầu tư, hỗ trợ cho điện ảnh, ưu tiên vùng\ncao, miền núi, biên giới, hải đảo, vùng đồng bào dân tộc thiểu số và nông thôn.\n7. Tuân thủ quy định của pháp luật, chuẩn mực đạo đức xã hội, đạo đức nghề\nnghiệp và có trách nhiệm xây dựng văn hóa kinh doanh lành mạnh."
+      }
+    },
+    {
+      "subset": "contracts",
+      "title": "Quyền nghỉ việc",
+      "document": "45/2019/QH14",
+      "url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/9/125-vbhn-vpqh.pdf",
+      "sha256": "dae035d997c6c1cdaf34da4883e6acd86daa96392c6266f070f838c4e4eeb9bd",
+      "articles": {
+        "35": "Điều 35. Quyền đơn phương chấm dứt hợp đồng lao động của người lao động\n1. Người lao động có quyền đơn phương chấm dứt hợp đồng lao động nhưng\nphải báo trước cho người sử dụng lao động như sau:\na) Ít nhất 45 ngày nếu làm việc theo hợp đồng lao động không xác định thời hạn;\nb) Ít nhất 30 ngày nếu làm việc theo hợp đồng lao động xác định thời hạn có\nthời hạn từ 12 tháng đến 36 tháng;\nc) Ít nhất 03 ngày làm việc nếu làm việc theo hợp đồng lao động xác định\nthời hạn có thời hạn dưới 12 tháng;\n\nd) Đối với một số ngành, nghề, công việc đặc thù thì thời hạn báo trước được\nthực hiện theo quy định của Chính phủ.\n2. Người lao động có quyền đơn phương chấm dứt hợp đồng lao động không\ncần báo trước trong trường hợp sau đây:\na) Không được bố trí theo đúng công việc, địa điểm làm việc hoặc không\nđược bảo đảm điều kiện làm việc theo thỏa thuận, trừ trường hợp quy định tại\nĐiều 29 của Bộ luật này;\nb) Không được trả đủ lương hoặc trả lương không đúng thời hạn, trừ trường\nhợp quy định tại khoản 4 Điều 97 của Bộ luật này;\nc) Bị người sử dụng lao động ngược đãi, đánh đập hoặc có lời nói, hành vi\nnhục mạ, hành vi làm ảnh hưởng đến sức khỏe, nhân phẩm, danh dự; bị cưỡng\nbức lao động;\nd) Bị quấy rối tình dục tại nơi làm việc;\nđ) Lao động nữ mang thai phải nghỉ việc theo quy định tại khoản 1 Điều 138\ncủa Bộ luật này;\ne) Đủ tuổi nghỉ hưu theo quy định tại Điều 169 của Bộ luật này, trừ trường\nhợp các bên có thỏa thuận khác;\ng) Người sử dụng lao động cung cấp thông tin không trung thực theo quy\nđịnh tại khoản 1 Điều 16 của Bộ luật này làm ảnh hưởng đến việc thực hiện hợp\nđồng lao động.",
+        "97": "Điều 97. Kỳ hạn trả lương\n1. Người lao động hưởng lương theo giờ, ngày, tuần thì được trả lương sau\ngiờ, ngày, tuần làm việc hoặc được trả gộp do hai bên thỏa thuận nhưng không\nquá 15 ngày phải được trả gộp một lần.\n2. Người lao động hưởng lương theo tháng được trả một tháng một lần hoặc\nnửa tháng một lần. Thời điểm trả lương do hai bên thỏa thuận và phải được ấn\nđịnh vào một thời điểm có tính chu kỳ.\n3. Người lao động hưởng lương theo sản phẩm, theo khoán được trả lương\ntheo thỏa thuận của hai bên; nếu công việc phải làm trong nhiều tháng thì hằng\ntháng được tạm ứng tiền lương theo khối lượng công việc đã làm trong tháng.\n4. Trường hợp vì lý do bất khả kháng mà người sử dụng lao động đã tìm mọi\nbiện pháp khắc phục nhưng không thể trả lương đúng hạn thì không được chậm\nquá 30 ngày; nếu trả lương chậm từ 15 ngày trở lên thì người sử dụng lao động\nphải đền bù cho người lao động một khoản tiền ít nhất bằng số tiền lãi của số tiền\ntrả chậm tính theo lãi suất huy động tiền gửi có kỳ hạn 01 tháng do ngân hàng nơi\n\nngười sử dụng lao động mở tài khoản trả lương cho người lao động công bố tại\nthời điểm trả lương."
+      }
+    },
+    {
+      "subset": "contracts",
+      "title": "Thời gian thử việc",
+      "document": "45/2019/QH14",
+      "url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/9/125-vbhn-vpqh.pdf",
+      "sha256": "dae035d997c6c1cdaf34da4883e6acd86daa96392c6266f070f838c4e4eeb9bd",
+      "articles": {
+        "24": "Điều 24. Thử việc\n1. Người sử dụng lao động và người lao động có thể thỏa thuận nội dung thử\nviệc ghi trong hợp đồng lao động hoặc thỏa thuận về thử việc bằng việc giao kết\nhợp đồng thử việc.\n\n2. Nội dung chủ yếu của hợp đồng thử việc gồm thời gian thử việc và nội\ndung quy định tại các điểm a, b, c, đ, g và h khoản 1 Điều 21 của Bộ luật này.\n3. Không áp dụng thử việc đối với người lao động giao kết hợp đồng lao\nđộng có thời hạn dưới 01 tháng.",
+        "25": "Điều 25. Thời gian thử việc\nThời gian thử việc do hai bên thỏa thuận căn cứ vào tính chất và mức độ\nphức tạp của công việc nhưng chỉ được thử việc một lần đối với một công việc và\nbảo đảm điều kiện sau đây:\n1. Không quá 180 ngày đối với công việc của người quản lý doanh nghiệp\ntheo quy định của Luật Doanh nghiệp, Luật Quản lý, sử dụng vốn nhà nước đầu\ntư vào sản xuất, kinh doanh tại doanh nghiệp;\n2. Không quá 60 ngày đối với công việc có chức danh nghề nghiệp cần trình\nđộ chuyên môn, kỹ thuật từ cao đẳng trở lên;\n3. Không quá 30 ngày đối với công việc có chức danh nghề nghiệp cần trình\nđộ chuyên môn, kỹ thuật trung cấp, công nhân kỹ thuật, nhân viên nghiệp vụ;\n4. Không quá 06 ngày làm việc đối với công việc khác."
+      }
+    },
+    {
+      "subset": "contracts",
+      "title": "Thời giờ làm việc",
+      "document": "45/2019/QH14",
+      "url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/9/125-vbhn-vpqh.pdf",
+      "sha256": "dae035d997c6c1cdaf34da4883e6acd86daa96392c6266f070f838c4e4eeb9bd",
+      "articles": {
+        "105": "Điều 105. Thời giờ làm việc bình thường\n1. Thời giờ làm việc bình thường không quá 08 giờ trong 01 ngày và không\nquá 48 giờ trong 01 tuần.\n2. Người sử dụng lao động có quyền quy định thời giờ làm việc theo ngày\nhoặc tuần nhưng phải thông báo cho người lao động biết; trường hợp theo tuần thì\nthời giờ làm việc bình thường không quá 10 giờ trong 01 ngày và không quá 48\ngiờ trong 01 tuần.\nNhà nước khuyến khích người sử dụng lao động thực hiện tuần làm việc 40\ngiờ đối với người lao động.\n3. Người sử dụng lao động có trách nhiệm bảo đảm giới hạn thời gian làm\nviệc tiếp xúc với yếu tố nguy hiểm, yếu tố có hại đúng theo quy chuẩn kỹ thuật\nquốc gia và pháp luật có liên quan."
+      }
+    },
+    {
+      "subset": "contracts",
+      "title": "Bảo vệ thai sản",
+      "document": "45/2019/QH14",
+      "url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/9/125-vbhn-vpqh.pdf",
+      "sha256": "dae035d997c6c1cdaf34da4883e6acd86daa96392c6266f070f838c4e4eeb9bd",
+      "articles": {
+        "137": "Điều 137. Bảo vệ thai sản\n1. Người sử dụng lao động không được sử dụng người lao động làm việc ban\nđêm, làm thêm giờ và đi công tác xa trong trường hợp sau đây:\na) Mang thai từ tháng thứ 07 hoặc từ tháng thứ 06 nếu làm việc ở vùng cao,\nvùng sâu, vùng xa, biên giới, hải đảo;\nb) Đang nuôi con dưới 12 tháng tuổi, trừ trường hợp được người lao động\nđồng ý.\n2. Lao động nữ làm nghề, công việc nặng nhọc, độc hại, nguy hiểm hoặc\nđặc biệt nặng nhọc, độc hại, nguy hiểm hoặc làm nghề, công việc có ảnh hưởng\nxấu tới chức năng sinh sản và nuôi con khi mang thai và có thông báo cho người\nsử dụng lao động biết thì được người sử dụng lao động chuyển sang làm công\nviệc nhẹ hơn, an toàn hơn hoặc giảm bớt 01 giờ làm việc hằng ngày mà không\nbị cắt giảm tiền lương và quyền, lợi ích cho đến hết thời gian nuôi con dưới 12\ntháng tuổi.\n3. Người sử dụng lao động không được sa thải hoặc đơn phương chấm dứt\nhợp đồng lao động đối với người lao động vì lý do kết hôn, mang thai, nghỉ thai\nsản, nuôi con dưới 12 tháng tuổi, trừ trường hợp người sử dụng lao động là cá\nnhân chết, bị Tòa án tuyên bố mất năng lực hành vi dân sự, mất tích hoặc đã chết\nhoặc người sử dụng lao động không phải là cá nhân chấm dứt hoạt động hoặc bị\ncơ quan chuyên môn về đăng ký kinh doanh thuộc Ủy ban nhân dân cấp tỉnh ra\nthông báo không có người đại diện theo pháp luật, người được ủy quyền thực hiện\nquyền và nghĩa vụ của người đại diện theo pháp luật.\nTrường hợp hợp đồng lao động hết hạn trong thời gian lao động nữ mang thai\nhoặc nuôi con dưới 12 tháng tuổi thì được ưu tiên giao kết hợp đồng lao động mới.\n4. Lao động nữ trong thời gian hành kinh được nghỉ mỗi ngày 30 phút, trong\nthời gian nuôi con dưới 12 tháng tuổi được nghỉ mỗi ngày 60 phút trong thời gian\nlàm việc. Thời gian nghỉ vẫn được hưởng đủ tiền lương theo hợp đồng lao động.",
+        "138": "Điều 138. Quyền đơn phương chấm dứt, tạm hoãn hợp đồng lao động\ncủa lao động nữ mang thai\n1. Lao động nữ mang thai nếu có xác nhận của cơ sở khám bệnh, chữa bệnh có\n\nthẩm quyền về việc tiếp tục làm việc sẽ ảnh hưởng xấu tới thai nhi thì có quyền đơn\nphương chấm dứt hợp đồng lao động hoặc tạm hoãn thực hiện hợp đồng lao động.\nTrường hợp đơn phương chấm dứt hợp đồng lao động hoặc tạm hoãn thực\nhiện hợp đồng lao động thì phải thông báo cho người sử dụng lao động kèm theo\nxác nhận của cơ sở khám bệnh, chữa bệnh có thẩm quyền về việc tiếp tục làm\nviệc sẽ ảnh hưởng xấu tới thai nhi.\n2. Trường hợp tạm hoãn thực hiện hợp đồng lao động, thời gian tạm hoãn\ndo người lao động thỏa thuận với người sử dụng lao động nhưng tối thiểu phải\nbằng thời gian do cơ sở khám bệnh, chữa bệnh có thẩm quyền chỉ định tạm nghỉ.\nTrường hợp không có chỉ định của cơ sở khám bệnh, chữa bệnh có thẩm quyền\nvề thời gian tạm nghỉ thì hai bên thỏa thuận về thời gian tạm hoãn thực hiện hợp\nđồng lao động."
+      }
+    },
+    {
+      "subset": "contracts",
+      "title": "Lương thử việc",
+      "document": "45/2019/QH14",
+      "url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/9/125-vbhn-vpqh.pdf",
+      "sha256": "dae035d997c6c1cdaf34da4883e6acd86daa96392c6266f070f838c4e4eeb9bd",
+      "articles": {
+        "26": "Điều 26. Tiền lương thử việc\nTiền lương của người lao động trong thời gian thử việc do hai bên thỏa thuận\nnhưng ít nhất phải bằng 85% mức lương của công việc đó."
+      }
+    },
+    {
+      "subset": "contracts",
+      "title": "Giữ giấy tờ",
+      "document": "45/2019/QH14",
+      "url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/9/125-vbhn-vpqh.pdf",
+      "sha256": "dae035d997c6c1cdaf34da4883e6acd86daa96392c6266f070f838c4e4eeb9bd",
+      "articles": {
+        "17": "Điều 17. Hành vi người sử dụng lao động không được làm khi giao kết,\nthực hiện hợp đồng lao động\n1. Giữ bản chính giấy tờ tùy thân, văn bằng, chứng chỉ của người lao động.\n2. Yêu cầu người lao động phải thực hiện biện pháp bảo đảm bằng tiền hoặc\ntài sản khác cho việc thực hiện hợp đồng lao động.\n3. Buộc người lao động thực hiện hợp đồng lao động để trả nợ cho người sử\ndụng lao động."
+      }
+    },
+    {
+      "subset": "contracts",
+      "title": "BHXH bắt buộc",
+      "document": "45/2019/QH14",
+      "url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/9/125-vbhn-vpqh.pdf",
+      "sha256": "dae035d997c6c1cdaf34da4883e6acd86daa96392c6266f070f838c4e4eeb9bd",
+      "articles": {
+        "168": "Điều 168. Tham gia bảo hiểm xã hội, bảo hiểm y tế, bảo hiểm thất nghiệp\n1. Người sử dụng lao động, người lao động phải tham gia bảo hiểm xã hội\nbắt buộc, bảo hiểm y tế, bảo hiểm thất nghiệp; người lao động được hưởng các\nchế độ theo quy định của pháp luật về bảo hiểm xã hội, bảo hiểm y tế và bảo hiểm\nthất nghiệp.\nKhuyến khích người sử dụng lao động, người lao động tham gia các hình\nthức bảo hiểm khác đối với người lao động.\n2. Trong thời gian người lao động nghỉ việc hưởng chế độ bảo hiểm xã hội\nthì người sử dụng lao động không phải trả lương cho người lao động, trừ trường\nhợp hai bên có thỏa thuận khác.\n3. Đối với người lao động không thuộc đối tượng tham gia bảo hiểm xã hội\nbắt buộc, bảo hiểm y tế, bảo hiểm thất nghiệp thì người sử dụng lao động có trách\nnhiệm chi trả thêm cùng lúc với kỳ trả lương một khoản tiền cho người lao động\ntương đương với mức người sử dụng lao động đóng bảo hiểm xã hội bắt buộc,\nbảo hiểm y tế, bảo hiểm thất nghiệp cho người lao động theo quy định của pháp\nluật về bảo hiểm xã hội, bảo hiểm y tế, bảo hiểm thất nghiệp."
+      }
+    },
+    {
+      "subset": "contracts",
+      "title": "Kỷ luật tiền lương",
+      "document": "45/2019/QH14",
+      "url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/9/125-vbhn-vpqh.pdf",
+      "sha256": "dae035d997c6c1cdaf34da4883e6acd86daa96392c6266f070f838c4e4eeb9bd",
+      "articles": {
+        "102": "Điều 102. Khấu trừ tiền lương\n1. Người sử dụng lao động chỉ được khấu trừ tiền lương của người lao động\nđể bồi thường thiệt hại do làm hư hỏng dụng cụ, thiết bị, tài sản của người sử dụng\nlao động theo quy định tại Điều 129 của Bộ luật này.\n2. Người lao động có quyền được biết lý do khấu trừ tiền lương của mình.\n3. Mức khấu trừ tiền lương hằng tháng không được quá 30% tiền lương thực\ntrả hằng tháng của người lao động sau khi trích nộp các khoản bảo hiểm xã hội\nbắt buộc, bảo hiểm y tế, bảo hiểm thất nghiệp, thuế thu nhập cá nhân.",
+        "124": "Điều 124. Hình thức xử lý kỷ luật lao động\n1. Khiển trách.\n2. Kéo dài thời hạn nâng lương không quá 06 tháng.\n3. Cách chức.\n4. Sa thải.",
+        "127": "Điều 127. Các hành vi bị nghiêm cấm khi xử lý kỷ luật lao động\n1. Xâm phạm sức khỏe, danh dự, tính mạng, uy tín, nhân phẩm của người\nlao động.\n2. Phạt tiền, cắt lương thay việc xử lý kỷ luật lao động.\n3. Xử lý kỷ luật lao động đối với người lao động có hành vi vi phạm không\nđược quy định trong nội quy lao động hoặc không thỏa thuận trong hợp đồng lao\nđộng đã giao kết hoặc pháp luật về lao động không có quy định."
+      }
+    },
+    {
+      "subset": "contracts",
+      "title": "Quyền khởi kiện",
+      "document": "45/2019/QH14",
+      "url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/9/125-vbhn-vpqh.pdf",
+      "sha256": "dae035d997c6c1cdaf34da4883e6acd86daa96392c6266f070f838c4e4eeb9bd",
+      "articles": {
+        "187": "Điều 187. Thẩm quyền giải quyết tranh chấp lao động cá nhân\nCơ quan, tổ chức, cá nhân có thẩm quyền giải quyết tranh chấp lao động cá\nnhân bao gồm:\n1. Hòa giải viên lao động;\n2. Hội đồng trọng tài lao động;\n3. Tòa án nhân dân.",
+        "188": "Điều 188. Trình tự, thủ tục hòa giải tranh chấp lao động cá nhân của hòa\ngiải viên lao động\n1. Tranh chấp lao động cá nhân phải được giải quyết thông qua thủ tục hòa\ngiải của hòa giải viên lao động trước khi yêu cầu Hội đồng trọng tài lao động hoặc\nTòa án giải quyết, trừ các tranh chấp lao động sau đây không bắt buộc phải qua\nthủ tục hòa giải:\na) Về xử lý kỷ luật lao động theo hình thức sa thải hoặc về trường hợp bị đơn\nphương chấm dứt hợp đồng lao động;\nb) Về bồi thường thiệt hại, trợ cấp khi chấm dứt hợp đồng lao động;\nc) Giữa người giúp việc gia đình với người sử dụng lao động;\nd) Về bảo hiểm xã hội theo quy định của pháp luật về bảo hiểm xã hội, về\nbảo hiểm y tế theo quy định của pháp luật về bảo hiểm y tế, về bảo hiểm thất\n\nnghiệp theo quy định của pháp luật về việc làm, về bảo hiểm tai nạn lao động,\nbệnh nghề nghiệp theo quy định của pháp luật về an toàn, vệ sinh lao động;\nđ) Về bồi thường thiệt hại giữa người lao động với doanh nghiệp, tổ chức\nđưa người lao động đi làm việc ở nước ngoài theo hợp đồng;\ne) Giữa người lao động thuê lại với người sử dụng lao động thuê lại.\n2. Trong thời hạn 05 ngày làm việc kể từ ngày hòa giải viên lao động nhận được\nyêu cầu từ bên yêu cầu giải quyết tranh chấp hoặc từ cơ quan quy định tại khoản 3\nĐiều 181 của Bộ luật này, hòa giải viên lao động phải kết thúc việc hòa giải.\n3. Tại phiên họp hòa giải phải có mặt hai bên tranh chấp. Các bên tranh chấp\ncó thể ủy quyền cho người khác tham gia phiên họp hòa giải.\n4. Hòa giải viên lao động có trách nhiệm hướng dẫn, hỗ trợ các bên thương\nlượng để giải quyết tranh chấp.\nTrường hợp các bên thỏa thuận được, hòa giải viên lao động lập biên bản hòa\ngiải thành. Biên bản hòa giải thành phải có chữ ký của các bên tranh chấp và hòa\ngiải viên lao động.\nTrường hợp các bên không thỏa thuận được, hòa giải viên lao động đưa ra\nphương án hòa giải để các bên xem xét. Trường hợp các bên chấp nhận phương\nán hòa giải thì hòa giải viên lao động lập biên bản hòa giải thành. Biên bản hòa\ngiải thành phải có chữ ký của các bên tranh chấp và hòa giải viên lao động.\nTrường hợp phương án hòa giải không được chấp nhận hoặc có bên tranh\nchấp đã được triệu tập hợp lệ đến lần thứ hai mà vẫn vắng mặt không có lý do\nchính đáng thì hòa giải viên lao động lập biên bản hòa giải không thành. Biên bản\nhòa giải không thành phải có chữ ký của bên tranh chấp có mặt và hòa giải viên\nlao động.\n5. Bản sao biên bản hòa giải thành hoặc hòa giải không thành phải được gửi\ncho các bên tranh chấp trong thời hạn 01 ngày làm việc kể từ ngày lập biên bản.\n6. Trường hợp một trong các bên không thực hiện các thỏa thuận trong biên\nbản hòa giải thành thì bên kia có quyền yêu cầu Hội đồng trọng tài lao động hoặc\nTòa án giải quyết.\n7. Trường hợp không bắt buộc phải qua thủ tục hòa giải quy định tại khoản 1\nĐiều này hoặc trường hợp hết thời hạn hòa giải quy định tại khoản 2 Điều này mà\nhòa giải viên lao động không tiến hành hòa giải hoặc trường hợp hòa giải không\nthành theo quy định tại khoản 4 Điều này thì các bên tranh chấp có quyền lựa chọn\nmột trong các phương thức sau để giải quyết tranh chấp:\na) Yêu cầu Hội đồng trọng tài lao động giải quyết theo quy định tại Điều 189\ncủa Bộ luật này;\nb) Yêu cầu Tòa án giải quyết.",
+        "190": "Điều 190. Thời hiệu yêu cầu giải quyết tranh chấp lao động cá nhân\n1. Thời hiệu yêu cầu hòa giải viên lao động thực hiện hòa giải tranh chấp lao\nđộng cá nhân là 06 tháng kể từ ngày phát hiện ra hành vi mà bên tranh chấp cho\nrằng quyền và lợi ích hợp pháp của mình bị vi phạm.\n2. Thời hiệu yêu cầu Hội đồng trọng tài lao động giải quyết tranh chấp lao\nđộng cá nhân là 09 tháng kể từ ngày phát hiện ra hành vi mà bên tranh chấp cho\nrằng quyền và lợi ích hợp pháp của mình bị vi phạm.\n3. Thời hiệu yêu cầu Tòa án giải quyết tranh chấp lao động cá nhân là 01\nnăm kể từ ngày phát hiện ra hành vi mà bên tranh chấp cho rằng quyền và lợi ích\nhợp pháp của mình bị vi phạm.\n4. Trường hợp người yêu cầu chứng minh được vì sự kiện bất khả kháng, trở\nngại khách quan hoặc lý do khác theo quy định của pháp luật mà không thể yêu\ncầu đúng thời hạn quy định tại Điều này thì thời gian có sự kiện bất khả kháng,\ntrở ngại khách quan hoặc lý do đó không tính vào thời hiệu yêu cầu giải quyết\ntranh chấp lao động cá nhân.\n\nMục 3\nTHẨM QUYỀN VÀ TRÌNH TỰ GIẢI QUYẾT\nTRANH CHẤP LAO ĐỘNG TẬP THỂ VỀ QUYỀN"
+      }
+    },
+    {
+      "subset": "contracts",
+      "title": "Đặt cọc",
+      "document": "45/2019/QH14",
+      "url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/9/125-vbhn-vpqh.pdf",
+      "sha256": "dae035d997c6c1cdaf34da4883e6acd86daa96392c6266f070f838c4e4eeb9bd",
+      "articles": {
+        "17": "Điều 17. Hành vi người sử dụng lao động không được làm khi giao kết,\nthực hiện hợp đồng lao động\n1. Giữ bản chính giấy tờ tùy thân, văn bằng, chứng chỉ của người lao động.\n2. Yêu cầu người lao động phải thực hiện biện pháp bảo đảm bằng tiền hoặc\ntài sản khác cho việc thực hiện hợp đồng lao động.\n3. Buộc người lao động thực hiện hợp đồng lao động để trả nợ cho người sử\ndụng lao động."
+      }
+    },
+    {
+      "subset": "contracts",
+      "title": "Nghỉ hằng năm",
+      "document": "45/2019/QH14",
+      "url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/9/125-vbhn-vpqh.pdf",
+      "sha256": "dae035d997c6c1cdaf34da4883e6acd86daa96392c6266f070f838c4e4eeb9bd",
+      "articles": {
+        "113": "Điều 113. Nghỉ hằng năm\n1. Người lao động làm việc đủ 12 tháng cho một người sử dụng lao động thì\nđược nghỉ hằng năm, hưởng nguyên lương theo hợp đồng lao động như sau:\na) 12 ngày làm việc đối với người làm công việc trong điều kiện bình thường;\n\nb) 14 ngày làm việc đối với người lao động chưa thành niên, lao động là\nngười khuyết tật, người làm nghề, công việc nặng nhọc, độc hại, nguy hiểm;\nc) 16 ngày làm việc đối với người làm nghề, công việc đặc biệt nặng nhọc,\nđộc hại, nguy hiểm.\n2. Người lao động làm việc chưa đủ 12 tháng cho một người sử dụng lao\nđộng thì số ngày nghỉ hằng năm theo tỷ lệ tương ứng với số tháng làm việc.\n3. Trường hợp do thôi việc, bị mất việc làm mà chưa nghỉ hằng năm hoặc\nchưa nghỉ hết số ngày nghỉ hằng năm thì được người sử dụng lao động thanh toán\ntiền lương cho những ngày chưa nghỉ.\n4. Người sử dụng lao động có trách nhiệm quy định lịch nghỉ hằng năm sau\nkhi tham khảo ý kiến của người lao động và phải thông báo trước cho người lao\nđộng biết. Người lao động có thể thỏa thuận với người sử dụng lao động để nghỉ\nhằng năm thành nhiều lần hoặc nghỉ gộp tối đa 03 năm một lần.\n5. Khi nghỉ hằng năm mà chưa đến kỳ trả lương, người lao động được tạm\nứng tiền lương theo quy định tại khoản 3 Điều 101 của Bộ luật này.\n6. Khi nghỉ hằng năm, nếu người lao động đi bằng các phương tiện đường\nbộ, đường sắt, đường thủy mà số ngày đi đường cả đi và về trên 02 ngày thì từ\nngày thứ 03 trở đi được tính thêm thời gian đi đường ngoài ngày nghỉ hằng năm\nvà chỉ được tính cho 01 lần nghỉ trong năm.\n7. Chính phủ quy định chi tiết điều này."
+      }
+    },
+    {
+      "subset": "contracts",
+      "title": "Làm thêm khi mang thai",
+      "document": "45/2019/QH14",
+      "url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/9/125-vbhn-vpqh.pdf",
+      "sha256": "dae035d997c6c1cdaf34da4883e6acd86daa96392c6266f070f838c4e4eeb9bd",
+      "articles": {
+        "98": "Điều 98. Tiền lương làm thêm giờ, làm việc vào ban đêm\n1. Người lao động làm thêm giờ được trả lương tính theo đơn giá tiền lương\nhoặc tiền lương thực trả theo công việc đang làm như sau:\na) Vào ngày thường, ít nhất bằng 150%;\nb) Vào ngày nghỉ hằng tuần, ít nhất bằng 200%;\nc) Vào ngày nghỉ lễ, tết, ngày nghỉ có hưởng lương, ít nhất bằng 300% chưa\nkể tiền lương ngày lễ, tết, ngày nghỉ có hưởng lương đối với người lao động hưởng\nlương ngày.\n2. Người lao động làm việc vào ban đêm thì được trả thêm ít nhất bằng 30%\ntiền lương tính theo đơn giá tiền lương hoặc tiền lương thực trả theo công việc\ncủa ngày làm việc bình thường.\n3. Người lao động làm thêm giờ vào ban đêm thì ngoài việc trả lương theo\nquy định tại khoản 1 và khoản 2 Điều này, người lao động còn được trả thêm 20%\ntiền lương tính theo đơn giá tiền lương hoặc tiền lương theo công việc làm vào\nban ngày của ngày làm việc bình thường hoặc của ngày nghỉ hằng tuần hoặc của\nngày nghỉ lễ, tết.\n4. Chính phủ quy định chi tiết Điều này.",
+        "107": "Điều 107. Làm thêm giờ\n1. Thời gian làm thêm giờ là khoảng thời gian làm việc ngoài thời giờ làm\nviệc bình thường theo quy định của pháp luật, thỏa ước lao động tập thể hoặc nội\nquy lao động.\n2. Người sử dụng lao động được sử dụng người lao động làm thêm giờ khi\nđáp ứng đầy đủ các yêu cầu sau đây:\na) Phải được sự đồng ý của người lao động;\nb) Bảo đảm số giờ làm thêm của người lao động không quá 50% số giờ làm\nviệc bình thường trong 01 ngày; trường hợp áp dụng quy định thời giờ làm việc\nbình thường theo tuần thì tổng số giờ làm việc bình thường và số giờ làm thêm\nkhông quá 12 giờ trong 01 ngày; không quá 40 giờ trong 01 tháng;\nc) Bảo đảm số giờ làm thêm của người lao động không quá 200 giờ trong 01\nnăm, trừ trường hợp quy định tại khoản 3 Điều này.\n\n3. Người sử dụng lao động được sử dụng người lao động làm thêm không\nquá 300 giờ trong 01 năm trong một số ngành, nghề, công việc hoặc trường hợp\nsau đây:\na) Sản xuất, gia công xuất khẩu sản phẩm hàng dệt, may, da, giày, điện, điện\ntử, chế biến nông, lâm, diêm nghiệp, thủy sản;\nb) Sản xuất, cung cấp điện, viễn thông, lọc dầu; cấp, thoát nước;\nc) Trường hợp giải quyết công việc đòi hỏi lao động có trình độ chuyên môn,\nkỹ thuật cao mà thị trường lao động không cung ứng đầy đủ, kịp thời;\nd) Trường hợp phải giải quyết công việc cấp bách, không thể trì hoãn do tính\nchất thời vụ, thời điểm của nguyên liệu, sản phẩm hoặc để giải quyết công việc\nphát sinh do yếu tố khách quan không dự liệu trước, do hậu quả thời tiết, thiên tai,\nhỏa hoạn, địch họa, thiếu điện, thiếu nguyên liệu, sự cố kỹ thuật của dây chuyền\nsản xuất;\nđ) Trường hợp khác do Chính phủ quy định.\n4. Khi tổ chức làm thêm giờ theo quy định tại khoản 3 Điều này, người sử\ndụng lao động phải thông báo bằng văn bản cho cơ quan chuyên môn về lao động\nthuộc Ủy ban nhân dân cấp tỉnh.\n5. Chính phủ quy định chi tiết Điều này.",
+        "137": "Điều 137. Bảo vệ thai sản\n1. Người sử dụng lao động không được sử dụng người lao động làm việc ban\nđêm, làm thêm giờ và đi công tác xa trong trường hợp sau đây:\na) Mang thai từ tháng thứ 07 hoặc từ tháng thứ 06 nếu làm việc ở vùng cao,\nvùng sâu, vùng xa, biên giới, hải đảo;\nb) Đang nuôi con dưới 12 tháng tuổi, trừ trường hợp được người lao động\nđồng ý.\n2. Lao động nữ làm nghề, công việc nặng nhọc, độc hại, nguy hiểm hoặc\nđặc biệt nặng nhọc, độc hại, nguy hiểm hoặc làm nghề, công việc có ảnh hưởng\nxấu tới chức năng sinh sản và nuôi con khi mang thai và có thông báo cho người\nsử dụng lao động biết thì được người sử dụng lao động chuyển sang làm công\nviệc nhẹ hơn, an toàn hơn hoặc giảm bớt 01 giờ làm việc hằng ngày mà không\nbị cắt giảm tiền lương và quyền, lợi ích cho đến hết thời gian nuôi con dưới 12\ntháng tuổi.\n3. Người sử dụng lao động không được sa thải hoặc đơn phương chấm dứt\nhợp đồng lao động đối với người lao động vì lý do kết hôn, mang thai, nghỉ thai\nsản, nuôi con dưới 12 tháng tuổi, trừ trường hợp người sử dụng lao động là cá\nnhân chết, bị Tòa án tuyên bố mất năng lực hành vi dân sự, mất tích hoặc đã chết\nhoặc người sử dụng lao động không phải là cá nhân chấm dứt hoạt động hoặc bị\ncơ quan chuyên môn về đăng ký kinh doanh thuộc Ủy ban nhân dân cấp tỉnh ra\nthông báo không có người đại diện theo pháp luật, người được ủy quyền thực hiện\nquyền và nghĩa vụ của người đại diện theo pháp luật.\nTrường hợp hợp đồng lao động hết hạn trong thời gian lao động nữ mang thai\nhoặc nuôi con dưới 12 tháng tuổi thì được ưu tiên giao kết hợp đồng lao động mới.\n4. Lao động nữ trong thời gian hành kinh được nghỉ mỗi ngày 30 phút, trong\nthời gian nuôi con dưới 12 tháng tuổi được nghỉ mỗi ngày 60 phút trong thời gian\nlàm việc. Thời gian nghỉ vẫn được hưởng đủ tiền lương theo hợp đồng lao động."
+      }
+    }
+  ],
+  "reviews": [
+    {
+      "attempt": 0,
+      "reviewer": "qwen/qwen3.8-27b",
+      "review": {
+        "accepted": true,
+        "labels": [
+          "Đúng",
+          "Sai"
+        ],
+        "reason": "Cả hai nhận định đều được kiểm chứng chính xác dựa trên Điều 35 khoản 1 điểm c của Bộ luật Lao động 2019. Nhận định 1 đúng vì luật quy định rõ thời hạn báo trước là ít nhất 03 ngày làm việc cho hợp đồng xác định thời hạn dưới 12 tháng. Nhận định 2 sai vì 30 ngày là thời hạn áp dụng cho hợp đồng từ 12 đến 36 tháng (điểm b), không áp dụng cho trường hợp dưới 12 tháng. Không có điều kiện ngoại lệ nào trong ngữ cảnh làm thay đổi kết luận này."
+      },
+      "tokens": 1438
+    },
+    {
+      "attempt": 0,
+      "reviewer": "qwen/qwen3.8-27b",
+      "review": {
+        "accepted": true,
+        "labels": [
+          "Đúng",
+          "Sai"
+        ],
+        "reason": "Cả hai nhãn đều được chứng minh chính xác bởi nguồn luật. (1) Nhãn 'Đúng' cho câu 1: Điều 25 khoản 1 của Bộ luật Lao động 2019 quy định rõ thời gian thử việc không quá 180 ngày đối với công việc của người quản lý doanh nghiệp. Câu khẳng định phù hợp với quy định này. (2) Nhãn 'Sai' cho câu 2: Điều 24 khoản 3 của Bộ luật Lao động 2019 quy định 'Không áp dụng thử việc đối với người lao động giao kết hợp đồng lao động có thời hạn dưới 01 tháng'. Do đó, việc khẳng định rằng thử việc có thể áp dụng trong trường hợp này là sai. Cả hai điều khoản đều có hiệu lực tại thời điểm 15/01/2026."
+      },
+      "tokens": 1098
+    },
+    {
+      "attempt": 0,
+      "reviewer": "qwen/qwen3.8-27b",
+      "review": {
+        "accepted": true,
+        "labels": [
+          "Đúng",
+          "Sai"
+        ],
+        "reason": "Cả hai nhận định đều được kiểm chứng chính xác dựa trên Điều 105 của Bộ luật Lao động 2019 (hiệu lực tại thời điểm 15/01/2026). Nhận định 1 đúng vì khoản 1 Điều 105 quy định rõ thời giờ làm việc bình thường không quá 08 giờ/ngày và 48 giờ/tuần. Nhận định 2 sai vì khoản 2 Điều 105 chỉ cho phép kéo dài lên tối đa 10 giờ/ngày (khi tính theo tuần), không phải 12 giờ như nhận định nêu. Không có điều kiện áp dụng bị bỏ sót hay hiệu lực pháp lý mơ hồ."
+      },
+      "tokens": 937
+    },
+    {
+      "attempt": 1,
+      "reviewer": "qwen/qwen3.8-27b",
+      "review": {
+        "accepted": true,
+        "labels": [
+          "Đúng",
+          "Sai"
+        ],
+        "reason": "Cả hai nhận định đều được kiểm chứng chính xác dựa trên Điều 105 của Bộ luật Lao động 2019 (hiệu lực tại thời điểm 15/01/2026). Nhận định 1 đúng vì khoản 1 Điều 105 quy định rõ thời giờ làm việc bình thường không quá 08 giờ/ngày và 48 giờ/tuần. Nhận định 2 sai vì khoản 2 Điều 105 chỉ cho phép kéo dài lên tối đa 10 giờ/ngày (khi tính theo tuần), không phải 12 giờ như nhận định nêu. Không có điều kiện áp dụng bị bỏ sót hay hiệu lực pháp lý mơ hồ."
+      },
+      "tokens": 1457
+    },
+    {
+      "attempt": 2,
+      "reviewer": "qwen/qwen3.8-27b",
+      "review": {
+        "accepted": true,
+        "labels": [
+          "Đúng",
+          "Sai"
+        ],
+        "reason": "Cả hai nhận định đều được kiểm chứng chính xác dựa trên Điều 105 của Bộ luật Lao động 2019 (hiệu lực tại thời điểm 15/01/2026). Nhận định 1 đúng vì khoản 1 Điều 105 quy định rõ thời giờ làm việc bình thường không quá 08 giờ/ngày và 48 giờ/tuần. Nhận định 2 sai vì khoản 2 Điều 105 chỉ cho phép kéo dài lên tối đa 10 giờ/ngày (khi tính theo tuần), không phải 12 giờ như nhận định nêu. Không có điều kiện áp dụng bị bỏ sót hay hiệu lực pháp lý mơ hồ."
+      },
+      "tokens": 1435
+    },
+    {
+      "attempt": 0,
+      "reviewer": "qwen/qwen3.8-27b",
+      "review": {
+        "accepted": true,
+        "labels": [
+          "Đúng",
+          "Sai"
+        ],
+        "reason": "Cả hai nhãn đều được chứng minh chính xác bởi Điều 105 khoản 1 của Bộ luật Lao động 2019. Nhãn 'Đúng' khớp hoàn toàn với quy định 'không quá 08 giờ trong 01 ngày'. Nhãn 'Sai' là chính xác vì phát biểu 'không quá 09 giờ' mâu thuẫn trực tiếp với giới hạn pháp lý là 08 giờ (trừ trường hợp quy định theo tuần tại khoản 2, nhưng phát biểu này nêu chung về thời giờ làm việc bình thường theo ngày nên bị coi là sai khi thay đổi con số 08 thành 09 mà không có điều kiện kèm theo). Không có sự mơ hồ hay thiếu điều kiện áp dụng."
+      },
+      "tokens": 906
+    },
+    {
+      "attempt": 0,
+      "reviewer": "qwen/qwen3.8-27b",
+      "review": {
+        "accepted": true,
+        "labels": [
+          "Đúng",
+          "Sai"
+        ],
+        "reason": "Cả hai nhãn đều được chứng minh chính xác bởi Điều 137 Bộ luật Lao động 2019. Nhãn 'Đúng' phù hợp với khoản 1 Điều 137, nơi quy định người sử dụng lao động không được sử dụng lao động làm việc ban đêm khi mang thai từ tháng thứ 7 (hoặc tháng thứ 6 ở vùng đặc biệt). Nhãn 'Sai' phản ánh đúng thực tế pháp lý vì quy định là cấm ('không được'), do đó khẳng định 'được sử dụng' là sai. Các trích dẫn và lập luận đều nhất quán với văn bản luật."
+      },
+      "tokens": 1467
+    },
+    {
+      "author": "Codex source-derived minimal pair",
+      "reviewer": "qwen/qwen3.8-27b",
+      "tokens": 2285,
+      "review": {
+        "accepted": true,
+        "labels": [
+          "Đúng",
+          "Sai"
+        ],
+        "reason": "Căn cứ Điều 35 Bộ luật Lao động 2019 (văn bản 45/2019/QH14), người lao động làm việc theo hợp đồng không xác định thời hạn có quyền đơn phương chấm dứt hợp đồng nhưng phải báo trước ít nhất 45 ngày (khoản 1 điểm a). Do đó, phát biểu thứ nhất về việc báo trước 45 ngày là Đúng. Phát biểu thứ hai về việc báo trước 15 ngày là Sai vì không phù hợp với quy định pháp luật (15 ngày là thời hạn tối đa trả gộp lương theo Điều 97, không phải thời hạn báo trước nghỉ việc). Cả hai nhãn đều được chứng minh rõ ràng bởi nguồn luật."
+      }
+    },
+    {
+      "author": "Codex source-derived minimal pair",
+      "reviewer": "qwen/qwen3.8-27b",
+      "tokens": 1310,
+      "review": {
+        "accepted": true,
+        "labels": [
+          "Đúng",
+          "Sai"
+        ],
+        "reason": "Căn cứ Điều 25 Bộ luật Lao động 2019 (hiệu lực tại thời điểm 15/01/2026), thời gian thử việc tối đa 60 ngày áp dụng cho công việc có chức danh nghề nghiệp cần trình độ chuyên môn, kỹ thuật từ cao đẳng trở lên. Vị trí kỹ sư yêu cầu bằng đại học thuộc nhóm này và không phải là người quản lý doanh nghiệp (nhóm 180 ngày). Do đó, phát biểu 'tối đa 60 ngày' là Đúng và 'tối đa 90 ngày' là Sai."
+      }
+    },
+    {
+      "author": "Codex source-derived minimal pair",
+      "reviewer": "qwen/qwen3.8-27b",
+      "tokens": 1302,
+      "review": {
+        "accepted": true,
+        "labels": [
+          "Đúng",
+          "Sai"
+        ],
+        "reason": "Căn cứ Điều 105 Bộ luật Lao động 2019 (hiệu lực tại thời điểm 15/01/2026): Khoản 2 quy định khi áp dụng thời giờ làm việc theo tuần, thời gian làm việc bình thường không quá 10 giờ trong 01 ngày và không quá 48 giờ trong 01 tuần. \n1. Phát biểu 1: Nhân viên làm 9 giờ/ngày, 5 ngày/tuần. Tổng thời gian là 45 giờ/tuần. Vì 9 giờ <= 10 giờ/ngày và 45 giờ <= 48 giờ/tuần, nên phát biểu này là Đúng.\n2. Phát biểu 2: Nhân viên làm 11 giờ/ngày, 5 ngày/tuần. Tổng thời gian là 55 giờ/tuần. Vì 11 giờ > 10 giờ/ngày và 55 giờ > 48 giờ/tuần, nên phát biểu này vi phạm giới hạn pháp luật, do đó là Sai."
+      }
+    },
+    {
+      "author": "Codex source-derived minimal pair",
+      "reviewer": "qwen/qwen3.8-27b",
+      "tokens": 2408,
+      "review": {
+        "accepted": true,
+        "labels": [
+          "Đúng",
+          "Sai"
+        ],
+        "reason": "Căn cứ Điều 137 khoản 3 Bộ luật Lao động 2019 (văn bản 45/2019/QH14), người sử dụng lao động không được sa thải hoặc đơn phương chấm dứt hợp đồng lao động đối với người lao động vì lý do mang thai, trừ các trường hợp ngoại lệ cụ thể (chủ sử dụng lao động là cá nhân chết, mất năng lực hành vi dân sự, mất tích; hoặc tổ chức chấm dứt hoạt động, không có người đại diện theo pháp luật). Trong bối cảnh đề bài, công ty vẫn hoạt động bình thường và không có lý do chấm dứt nào khác, do đó việc chấm dứt hợp đồng chỉ vì nhân viên mang thai là vi phạm pháp luật. Câu 1 khẳng định công ty không được làm điều này là Đúng. Câu 2 khẳng định công ty được làm điều này là Sai. Cả hai nhãn đều được chứng minh rõ ràng bởi nguồn luật."
+      }
+    },
+    {
+      "author": "Codex source-derived minimal pair",
+      "reviewer": "qwen/qwen3.8-27b",
+      "tokens": 804,
+      "review": {
+        "accepted": true,
+        "labels": [
+          "Đúng",
+          "Sai"
+        ],
+        "reason": "Căn cứ Điều 26 Bộ luật Lao động 2019 (hiệu lực tại thời điểm 15/01/2026), tiền lương thử việc do hai bên thỏa thuận nhưng ít nhất phải bằng 85% mức lương của công việc đó. Với mức lương công việc là 18 triệu đồng, mức lương thử việc tối thiểu là 15,3 triệu đồng (85%). Khoản 1: 90% (16,2 triệu) >= 85%, nên phát biểu 'bằng 90%' là một thỏa thuận hợp lệ, nhãn 'Đúng' là chính xác. Khoản 2: 80% (14,4 triệu) < 85%, vi phạm quy định tối thiểu, nên phát biểu 'bằng 80%' là sai, nhãn 'Sai' là chính xác. Cả hai nhãn đều được chứng minh rõ ràng bởi nguồn luật."
+      }
+    },
+    {
+      "author": "Codex source-derived minimal pair",
+      "reviewer": "qwen/qwen3.8-27b",
+      "tokens": 1008,
+      "review": {
+        "accepted": true,
+        "labels": [
+          "Đúng",
+          "Sai"
+        ],
+        "reason": "Căn cứ Điều 17 Bộ luật Lao động 2019 (hiệu lực tại thời điểm 15/01/2026), khoản 1 cấm người sử dụng lao động 'Giữ bản chính giấy tờ tùy thân, văn bằng, chứng chỉ của người lao động'. \n1. Với phát biểu 1: Việc yêu cầu xuất trình để đối chiếu và trả ngay không cấu thành hành vi 'giữ' (tạm thời chiếm hữu để kiểm tra rồi hoàn trả), do đó không vi phạm điều luật. Nhãn 'Đúng' (tức hành vi này là hợp pháp/không vi phạm) là chính xác.\n2. Với phát biểu 2: Việc yêu cầu xuất trình để 'giữ đến ngày nghỉ việc' là hành vi giữ bản chính giấy tờ tùy thân trong thời gian dài, vi phạm trực tiếp khoản 1 Điều 17. Nhãn 'Sai' (tức hành vi này là vi phạm) là chính xác.\nCả hai nhãn đều được chứng minh rõ ràng bởi văn bản luật, không có sự mơ hồ về hiệu lực hay điều kiện áp dụng."
+      }
+    },
+    {
+      "author": "Codex source-derived minimal pair",
+      "reviewer": "qwen/qwen3.8-27b",
+      "tokens": 1508,
+      "review": {
+        "accepted": true,
+        "labels": [
+          "Đúng",
+          "Sai"
+        ],
+        "reason": "Căn cứ Điều 168 Bộ luật Lao động 2019 (hiệu lực tại thời điểm 15/01/2026): Khoản 1 quy định người sử dụng lao động và người lao động 'phải tham gia bảo hiểm xã hội bắt buộc'. Do đó, phát biểu thứ nhất (Công ty thực hiện nghĩa vụ đóng BHXH) là Đúng. Khoản 3 chỉ áp dụng cho người lao động 'không thuộc đối tượng tham gia bảo hiểm xã hội bắt buộc'. Trong bối cảnh đề bài, nhân viên thuộc đối tượng tham gia BHXH bắt buộc, nên việc công ty thay thế nghĩa vụ đóng BHXH bằng tiền mặt là vi phạm quy định tại Khoản 1 và không áp dụng được Khoản 3. Do đó, phát biểu thứ hai là Sai. Cả hai nhãn đều được chứng minh rõ ràng bởi văn bản luật."
+      }
+    },
+    {
+      "author": "Codex source-derived minimal pair",
+      "reviewer": "qwen/qwen3.8-27b",
+      "tokens": 1173,
+      "review": {
+        "accepted": true,
+        "labels": [
+          "Đúng",
+          "Sai"
+        ],
+        "reason": "Căn cứ Điều 127 khoản 2 Bộ luật Lao động 2019 (hiệu lực tại thời điểm 15/01/2026), hành vi 'Phạt tiền, cắt lương thay việc xử lý kỷ luật lao động' bị nghiêm cấm. Do đó, phát biểu 'Công ty không được cắt 3% tiền lương... để thay việc xử lý kỷ luật' là Đúng. Ngược lại, phát biểu 'Công ty được cắt 3% tiền lương... để thay việc xử lý kỷ luật' là Sai vì vi phạm quy định cấm nêu trên. Cả hai nhãn đều được chứng minh rõ ràng bởi nguồn luật."
+      }
+    },
+    {
+      "author": "Codex source-derived minimal pair",
+      "reviewer": "qwen/qwen3.8-27b",
+      "tokens": 1941,
+      "review": {
+        "accepted": true,
+        "labels": [
+          "Đúng",
+          "Sai"
+        ],
+        "reason": "Căn cứ Điều 187 Bộ luật Lao động 2019, Tòa án nhân dân là một trong các cơ quan có thẩm quyền giải quyết tranh chấp lao động cá nhân. Trong bối cảnh các thủ tục bắt buộc (như hòa giải) đã được thực hiện hoặc không áp dụng, người lao động có quyền yêu cầu Tòa án giải quyết. Do đó, phát biểu 'Nhân viên có quyền yêu cầu Tòa án...' là Đúng và phát biểu 'Nhân viên không có quyền...' là Sai. Nguồn trích dẫn đầy đủ và rõ ràng, không có điều kiện mơ hồ."
+      }
+    },
+    {
+      "author": "Codex source-derived minimal pair",
+      "reviewer": "qwen/qwen3.8-27b",
+      "tokens": 954,
+      "review": {
+        "accepted": true,
+        "labels": [
+          "Đúng",
+          "Sai"
+        ],
+        "reason": "Căn cứ Điều 17 Bộ luật Lao động 2019 (hiệu lực từ 01/01/2021, vẫn áp dụng tại thời điểm 15/01/2026), khoản 2 quy định rõ hành vi người sử dụng lao động không được làm là 'Yêu cầu người lao động phải thực hiện biện pháp bảo đảm bằng tiền hoặc tài sản khác cho việc thực hiện hợp đồng lao động'. Do đó, việc công ty yêu cầu nhân viên nộp tiền đặt cọc (biện pháp bảo đảm bằng tiền) là vi phạm pháp luật. Câu 1 khẳng định nhân viên 'không phải nộp' là Đúng. Câu 2 khẳng định nhân viên 'phải nộp' là Sai. Cả hai nhãn đều được chứng minh trực tiếp bởi văn bản luật."
+      }
+    },
+    {
+      "author": "Codex source-derived minimal pair",
+      "reviewer": "qwen/qwen3.8-27b",
+      "tokens": 1885,
+      "review": {
+        "accepted": true,
+        "labels": [
+          "Đúng",
+          "Sai"
+        ],
+        "reason": "Căn cứ Điều 113 Bộ luật Lao động 2019 (hiệu lực tại thời điểm 15/01/2026), người lao động làm việc đủ 12 tháng trong điều kiện bình thường được nghỉ 12 ngày làm việc và hưởng nguyên lương. Do đó, phát ngôn thứ nhất (12 ngày) là Đúng. Phát ngôn thứ hai (8 ngày) mâu thuẫn với quy định pháp luật nên là Sai. Cả hai nhãn đều được chứng minh rõ ràng bởi nguồn luật."
+      }
+    },
+    {
+      "author": "Codex source-derived minimal pair",
+      "reviewer": "qwen/qwen3.8-27b",
+      "tokens": 2979,
+      "review": {
+        "accepted": true,
+        "labels": [
+          "Đúng",
+          "Sai"
+        ],
+        "reason": "Căn cứ Điều 137 Bộ luật Lao động 2019 (văn bản 45/2019/QH14), khoản 1 điểm a quy định người sử dụng lao động không được sử dụng người lao động làm thêm giờ khi mang thai từ tháng thứ 07 (hoặc tháng thứ 06 nếu ở vùng cao, sâu, xa...). Trong bối cảnh đề bài, nhân viên mang thai tháng thứ 7 và làm việc tại đô thị đồng bằng (không thuộc vùng đặc thù), điều kiện cấm làm thêm giờ được áp dụng tuyệt đối. Khoản 1 điểm b chỉ nêu ngoại lệ 'trừ trường hợp được người lao động đồng ý' áp dụng cho trường hợp nuôi con dưới 12 tháng tuổi, không áp dụng cho trường hợp mang thai. Do đó, phát biểu 'Công ty không được sử dụng nhân viên làm thêm giờ dù nhân viên đồng ý' là Đúng, và phát biểu 'Công ty được sử dụng... nếu nhân viên đồng ý' là Sai."
+      }
+    },
+    {
+      "attempt": 0,
+      "reviewer": "qwen/qwen3.8-27b",
+      "review": {
+        "accepted": true,
+        "labels": [
+          "Đúng",
+          "Sai"
+        ],
+        "reason": "Cả hai nhãn đều được chứng minh chính xác bởi nguồn dữ liệu tại thời điểm 15/01/2026. (1) Nhãn 'Đúng' cho câu 1: Điều 60 khoản 1 điểm a) của Bộ luật Dân sự 2015 quy định rõ người giám hộ được thay đổi khi không còn đủ điều kiện tại Điều 49, Điều 50. (2) Nhãn 'Sai' cho câu 2: Điều 46 khoản 3 quy định 'Việc giám hộ phải được đăng ký...', do đó phát ngôn phủ nhận tính bắt buộc của việc đăng ký là sai. Không có mâu thuẫn hay thiếu sót điều kiện áp dụng."
+      },
+      "tokens": 1686
+    },
+    {
+      "attempt": 0,
+      "reviewer": "qwen/qwen3.8-27b",
+      "review": {
+        "accepted": true,
+        "labels": [
+          "Đúng",
+          "Sai"
+        ],
+        "reason": "Cả hai nhãn đều được chứng minh chính xác bởi nguồn dữ liệu. (1) Statement 1 trích dẫn trực tiếp và chính xác nội dung tại khoản 2 Điều 30 Hiến pháp 2013, do đó nhãn 'Đúng' là chính xác. (2) Statement 2 khẳng định Chánh án TAND tối cao được bầu trực tiếp bởi người dân, trong khi Điều 105 (khoản 1 và 2) quy định nhiệm kỳ theo nhiệm kỳ Quốc hội và trách nhiệm báo cáo trước Quốc hội/UBTVQH, không có quy định nào về việc bầu trực tiếp bởi người dân. Do đó, statement mâu thuẫn với quy định pháp luật hiện hành (thực tế do Quốc hội bầu), nhãn 'Sai' là chính xác."
+      },
+      "tokens": 1361
+    },
+    {
+      "attempt": 1,
+      "reviewer": "qwen/qwen3.8-27b",
+      "review": {
+        "accepted": true,
+        "labels": [
+          "Đúng",
+          "Sai"
+        ],
+        "reason": "Cả hai nhãn đều được chứng minh chính xác bởi nguồn dữ liệu tại thời điểm 15/01/2026. (1) Nhãn 'Đúng' cho phát biểu về trách nhiệm của hộ gia đình, cá nhân: Trích dẫn khớp hoàn toàn với điểm a khoản 1 Điều 60 trong payload. (2) Nhãn 'Sai' cho phát biểu về trách nhiệm của Bộ Nông nghiệp và Môi trường: Trích dẫn khớp với khoản 1 Điều 14, trong đó quy định rõ trách nhiệm ban hành và chỉ đạo Kế hoạch quốc gia thuộc về Thủ tướng Chính phủ, không phải Bộ Nông nghiệp và Môi trường (Bộ này chỉ có trách nhiệm xây dựng, trình và tổ chức thực hiện theo khoản 2). Không có mâu thuẫn hay thiếu sót điều kiện áp dụng."
+      },
+      "tokens": 2801
+    },
+    {
+      "attempt": 0,
+      "reviewer": "qwen/qwen3.8-27b",
+      "review": {
+        "accepted": true,
+        "labels": [
+          "Đúng",
+          "Sai"
+        ],
+        "reason": "Cả hai nhãn đều được chứng minh chính xác bởi nguồn dữ liệu. (1) Statement 1 khớp với Điều 53 khoản 1 điểm a, xác nhận quyền từ chối khách vi phạm pháp luật. (2) Statement 2 mâu thuẫn trực tiếp với Điều 72 khoản 1, nơi quy định Quỹ hoạt động 'Không vì mục đích lợi nhuận', do đó việc chi trả lợi nhuận là sai. Không có điều kiện áp dụng bị bỏ sót hay hiệu lực pháp lý mơ hồ tại thời điểm 15/01/2026."
+      },
+      "tokens": 1950
+    },
+    {
+      "attempt": 0,
+      "reviewer": "qwen/qwen3.8-27b",
+      "review": {
+        "accepted": true,
+        "labels": [
+          "Đúng",
+          "Sai"
+        ],
+        "reason": "Cả hai phát biểu đều được kiểm chứng chính xác dựa trên văn bản Luật Giáo dục 43/2019/QH14 tại thời điểm 15/01/2026. Phát biểu 1 trích dẫn và tóm tắt đúng nội dung Điều 15 khoản 1 về định nghĩa giáo dục hòa nhập. Phát biểu 2 mâu thuẫn trực tiếp với Điều 90 khoản 1, nơi quy định rõ trách nhiệm của cha mẹ trong việc tạo điều kiện cho con tham gia các hoạt động của nhà trường, do đó nhãn 'Sai' là chính xác."
+      },
+      "tokens": 1353
+    },
+    {
+      "attempt": 0,
+      "reviewer": "qwen/qwen3.8-27b",
+      "review": {
+        "accepted": true,
+        "labels": [
+          "Đúng",
+          "Sai"
+        ],
+        "reason": "Cả hai nhãn đều được chứng minh chính xác bởi nguồn dữ liệu. Nhãn 1: Điều 5 khoản 2 điểm a nêu rõ 'Cấm các hành vi sau đây: a) Kết hôn giả tạo...', do đó phát biểu 'Kết hôn giả tạo bị cấm' là Đúng. Nhãn 2: Điều 46 khoản 1 nêu rõ 'Việc nhập tài sản riêng của vợ, chồng vào tài sản chung được thực hiện theo thỏa thuận của vợ chồng', do đó phát biểu 'không cần thỏa thuận của chồng' là Sai. Các trích dẫn và lập luận đều khớp với văn bản luật."
+      },
+      "tokens": 2045
+    },
+    {
+      "attempt": 0,
+      "reviewer": "qwen/qwen3.8-27b",
+      "review": {
+        "accepted": true,
+        "labels": [
+          "Đúng",
+          "Sai"
+        ],
+        "reason": "Cả hai nhãn đều được chứng minh chính xác bởi nguồn dữ liệu. (1) Statement 1 khớp hoàn toàn với nội dung Điều 15 trong payload, xác nhận việc kiểm soát theo pháp luật về dược trừ các trường hợp tại Điều 17, do đó nhãn 'Đúng' là chính xác. (2) Statement 2 nêu thời hạn quản lý là 'hai năm', trong khi Điều 23 khoản 2 trong payload quy định rõ là '01 năm', do đó nhãn 'Sai' là chính xác. Không có mâu thuẫn hay thiếu sót thông tin."
+      },
+      "tokens": 2149
+    },
+    {
+      "attempt": 0,
+      "reviewer": "qwen/qwen3.8-27b",
+      "review": {
+        "accepted": true,
+        "labels": [
+          "Đúng",
+          "Sai"
+        ],
+        "reason": "Mục 1: Trích dẫn khớp với Điều 32 khoản 2 của Luật Thanh niên 57/2020/QH14, nội dung phát biểu phản ánh đúng trách nhiệm phối hợp của tổ chức xã hội, nhãn 'Đúng' là chính xác. Mục 2: Điều 26 liệt kê các chính sách bảo đảm giáo dục, văn hóa, sức khỏe, pháp lý nhưng không chứa quy định về quyền tự ký hợp đồng lao động độc lập (vấn đề này thuộc phạm vi Bộ luật Lao động và Luật Hôn nhân và Gia đình, không nằm trong Điều 26). Do đó, phát biểu gán quy định này cho Điều 26 là sai, nhãn 'Sai' là chính xác. Cả hai nhãn đều được chứng minh rõ ràng từ nguồn."
+      },
+      "tokens": 1684
+    },
+    {
+      "attempt": 1,
+      "reviewer": "qwen/qwen3.8-27b",
+      "review": {
+        "accepted": true,
+        "labels": [
+          "Đúng",
+          "Sai"
+        ],
+        "reason": "Mục 1 được xác nhận là Đúng vì phát ngôn phản ánh chính xác ngoại lệ tại Điều 7 khoản 3, nơi người đứng đầu cơ quan nhà nước có quyền cung cấp thông tin bí mật mà không cần sự đồng ý của chủ sở hữu trong trường hợp cần thiết vì lợi ích công cộng hoặc sức khỏe cộng đồng, phù hợp với trích dẫn nguồn. Mục 2 được xác nhận là Sai vì phát ngôn phủ nhận quyền khiếu nại của công dân, trong khi Điều 8 khoản 1 điểm b quy định rõ công dân có quyền khiếu nại, khởi kiện, tố cáo hành vi vi phạm pháp luật về tiếp cận thông tin, không phụ thuộc vào việc đã được cung cấp thông tin đầy đủ hay chưa."
+      },
+      "tokens": 1689
+    },
+    {
+      "attempt": 0,
+      "reviewer": "qwen/qwen3.8-27b",
+      "review": {
+        "accepted": true,
+        "labels": [
+          "Đúng",
+          "Sai"
+        ],
+        "reason": "Cả hai nhãn đều được chứng minh chính xác bởi nguồn luật. (1) Khoản 1 Điều 56 quy định rõ nguyên đơn vắng mặt không có lý do chính đáng bị coi là đã rút đơn khởi kiện, khớp với phát biểu 'Đúng'. (2) Điều 58 quy định quyết định công nhận hòa giải có giá trị như phán quyết trọng tài, do đó phát biểu phủ nhận giá trị này là 'Sai'. Không có điều kiện áp dụng bị bỏ sót hay hiệu lực pháp lý mơ hồ tại thời điểm 15/01/2026."
+      },
+      "tokens": 1285
+    },
+    {
+      "attempt": 0,
+      "reviewer": "qwen/qwen3.8-27b",
+      "review": {
+        "accepted": true,
+        "labels": [
+          "Đúng",
+          "Sai"
+        ],
+        "reason": "Cả hai phát biểu đều được kiểm chứng chính xác dựa trên văn bản luật cung cấp. Phát biểu 1 trích dẫn nguyên văn Điều 52 khoản 3, khẳng định cách chức chỉ áp dụng cho viên chức quản lý, do đó nhãn 'Đúng' là chính xác. Phát biểu 2 mâu thuẫn với Điều 7 khoản 1, nơi quy định vị trí việc làm gắn với cả 'chức danh nghề nghiệp' lẫn 'chức vụ quản lý', do đó khẳng định vị trí việc làm chỉ dành cho người không có chức vụ quản lý là sai, nhãn 'Sai' là chính xác. Không có điều kiện áp dụng bị bỏ sót hay hiệu lực pháp lý mơ hồ tại thời điểm 15/01/2026."
+      },
+      "tokens": 1835
+    },
+    {
+      "attempt": 0,
+      "reviewer": "qwen/qwen3.8-27b",
+      "review": {
+        "accepted": true,
+        "labels": [
+          "Đúng",
+          "Sai"
+        ],
+        "reason": "Cả hai nhãn đều được chứng minh chính xác bởi nguồn dữ liệu. (1) Nhãn 'Đúng' cho câu khẳng định về việc cấm phổ biến phim trên mạng không phân loại: Điều 9 khoản 2 điểm b trong payload nêu rõ 'Nghiêm cấm thực hiện các hành vi sau đây: ... b) Phổ biến phim trên không gian mạng mà không phân loại, hiển thị kết quả phân loại phim theo quy định của Luật này;'. Câu khẳng định khớp hoàn toàn với quy định này. (2) Nhãn 'Sai' cho câu khẳng định Bộ VHTTDL không có thẩm quyền cấp giấy phép: Điều 45 khoản 2 điểm g trong payload nêu rõ trách nhiệm của Bộ VHTTDL bao gồm 'Cấp, thu hồi giấy phép trong hoạt động điện ảnh; dừng phổ biến phim theo thẩm quyền;'. Do đó, khẳng định Bộ không có thẩm quyền là sai. Không có điều kiện áp dụng nào bị bỏ sót hay mơ hồ trong ngữ cảnh này."
+      },
+      "tokens": 2493
+    }
+  ],
+  "human_reviewed": false,
+  "generator": "openai/gpt-oss-120b",
+  "reviewer": "qwen/qwen3.8-27b",
+  "limitations": "AI-source review only; not expert calibrated. Future-effective consolidation clauses excluded when detected."
+}

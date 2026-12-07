@@ -1,0 +1,18 @@
+[
+  {
+    "label": "Đúng",
+    "statement": "Theo Điều 7 khoản 3, người đứng đầu cơ quan nhà nước có thể quyết định cung cấp thông tin bí mật kinh doanh, đời sống riêng tư, bí mật cá nhân hoặc bí mật gia đình mà không cần sự đồng ý của chủ sở hữu khi việc cung cấp là cần thiết vì lợi ích công cộng hoặc sức khỏe cộng đồng.",
+    "context": "Luật Tiếp cận thông tin 104/2016/QH13",
+    "article": "7",
+    "quote": "Trong quá trình thực hiện chức năng, nhiệm vụ, quyền hạn của mình, người đứng đầu cơ quan nhà nước quyết định việc cung cấp thông tin liên quan đến bí mật kinh doanh, đời sống riêng tư, bí mật cá nhân, bí mật gia đình trong trường hợp cần thiết vì lợi ích công cộng, sức khỏe của cộng đồng theo quy định của luật có liên quan mà không cần có sự đồng ý theo quy định tại khoản 1 và khoản 2 Điều này.",
+    "rationale": "Câu đúng vì trích dẫn nguyên văn khoản 3 cho phép cơ quan nhà nước cung cấp thông tin bí mật mà không cần đồng ý khi có lợi ích công cộng, đáp ứng đầy đủ quy định pháp luật."
+  },
+  {
+    "label": "Sai",
+    "statement": "Theo Điều 8 khoản 1, công dân không có quyền khiếu nại nếu không được cung cấp thông tin đầy đủ và kịp thời.",
+    "context": "Luật Tiếp cận thông tin 104/2016/QH13",
+    "article": "8",
+    "quote": "1. Công dân có quyền:\na) Được cung cấp thông tin đầy đủ, chính xác, kịp thời;\nb) Khiếu nại, khởi kiện, tố cáo hành vi vi phạm pháp luật về tiếp cận thông tin.",
+    "rationale": "Câu sai vì Điều 8 khoản 1 nêu rõ công dân có quyền khiếu nại, khởi kiện, tố cáo; không có điều kiện phải được cung cấp thông tin đầy đủ mới có quyền này."
+  }
+]

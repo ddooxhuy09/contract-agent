@@ -139,9 +139,7 @@ export default function UploadScreen({ onSubmit, statusText, phase, error, mainC
                   type="button"
                   onClick={openTerms}
                   className="text-quiet underline underline-offset-2 hover:text-ink transition-colors"
-                >
-                  Chính sách sử dụng dịch vụ và bảo vệ thông tin
-                </button>
+                ><span className="material-symbols-outlined button-icon" aria-hidden="true" title="Chính sách sử dụng dịch vụ và bảo vệ thông tin">policy</span><span className="sr-only">Chính sách sử dụng dịch vụ và bảo vệ thông tin</span></button>
               </p>
             </div>
           </div>

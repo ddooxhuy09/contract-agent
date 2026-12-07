@@ -66,3 +66,14 @@ test("saved privacy notes use everyday wording without exposing personal values"
   assert.ok(note.includes("căn cước công dân/chứng minh nhân dân/hộ chiếu"));
   assert.doesNotMatch(note, /LLM|PII|token/);
 });
+
+
+test('discussion titles stay concise without changing the stored title', async () => {
+  const { conversationTitle } = await import('./presentation.js');
+  assert.equal(conversationTitle('Tôi muốn thảo luận và tìm phương án sửa cho Điều 2. Làm thêm giờ'), 'Điều 2. Làm thêm giờ');
+  assert.equal(conversationTitle('tôi có thể kiện công ty không?'), 'tôi có thể kiện công ty không?');
+  assert.equal(conversationTitle('  '), 'Phiên thảo luận');
+  const long = 'Điều 2. Hợp đồng bắt làm thêm và không trả lương '.repeat(5);
+  assert.ok(conversationTitle(long).length <= 64);
+  assert.ok(conversationTitle(long).endsWith('…'));
+});

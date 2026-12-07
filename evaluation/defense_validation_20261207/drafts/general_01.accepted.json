@@ -1,0 +1,18 @@
+[
+  {
+    "label": "Đúng",
+    "statement": "Người giám hộ có thể bị thay đổi khi không còn đáp ứng các điều kiện quy định tại Điều 49 và Điều 50 của Bộ luật Dân sự.",
+    "context": "Thay đổi người giám hộ",
+    "article": "60",
+    "quote": "a) Người giám hộ không còn đủ các điều kiện quy định tại Điều 49, Điều 50 của Bộ luật này;",
+    "rationale": "Điều 60 khoản 1 mục a) nêu rõ rằng nếu người giám hộ không còn đáp ứng các điều kiện của Điều 49 và Điều 50, họ có thể bị thay đổi, nên câu khẳng định là đúng."
+  },
+  {
+    "label": "Sai",
+    "statement": "Việc giám hộ không bắt buộc phải được đăng ký tại cơ quan nhà nước theo quy định của pháp luật về hộ tịch.",
+    "context": "Đăng ký giám hộ",
+    "article": "46",
+    "quote": "3. Việc giám hộ phải được đăng ký tại cơ quan nhà nước có thẩm quyền theo quy định của pháp luật về hộ tịch.",
+    "rationale": "Điều 46 khoản 3 quy định bắt buộc việc giám hộ phải được đăng ký tại cơ quan nhà nước; do đó câu nói không cần đăng ký là sai."
+  }
+]

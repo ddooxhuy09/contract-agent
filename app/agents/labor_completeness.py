@@ -400,6 +400,68 @@ def _reason(a: FieldAssessment) -> str:
     )
 
 
+def _mandatory_citations(points, labor, as_of_date):
+    doc_num = (labor or {}).get("doc_num") or "45/2019/QH14"
+    doc_title = (labor or {}).get("title") or "Bộ luật Lao động"
+
+    from app.agents.effectivity import citation_status_for_labor
+    from app.agents.labor_code_resolver import fetch_provision
+    from app.agents.legal_citations import build_source_deep_link, format_path_location
+
+    eff = citation_status_for_labor(labor, as_of_date)
+    citations: list[LegalCitation] = []
+    if not labor or eff.ok_to_cite:
+        # One citation per affected điểm — exactly that điểm, not the whole Điều 21.
+        for point in dict.fromkeys(points):
+            prov = fetch_provision(labor["doc_id"], 21, 1, point) if labor else None
+            loc = format_path_location(prov["path"]) if prov else {}
+            shown = "đ" if point == "dd" else point
+            citations.append(
+                LegalCitation(
+                    title=f"Điều 21 khoản 1 điểm {shown} — {doc_title}",
+                    summary="" if prov else "Điều 21 khoản 1: nội dung chủ yếu bắt buộc của hợp đồng lao động.",
+                    doc_number=str(doc_num),
+                    article=loc.get("article") or "Điều 21",
+                    clause=loc.get("clause") or "Khoản 1",
+                    point=loc.get("point"),
+                    location=loc.get("location"),
+                    quote=prov["quote"] if prov else None,
+                    evidence_path=prov["path"] if prov else None,
+                    source_url=(labor or {}).get("source_url"),
+                    deep_link=build_source_deep_link(
+                        (labor or {}).get("source_url"), None, prov.get("source_quote") or prov["quote"],
+                        evidence_path=prov["path"],
+                    ) if prov else None,
+                    status=eff.status_label if labor else "Chưa đối chiếu kho — chưa xác nhận hiệu lực",
+                )
+            )
+
+    return citations
+
+
+def enrich_required_content(analysis: dict) -> dict:
+    """Hydrate all checklist statuses without rerunning assessment or changing saved snapshots."""
+    fields = {field.key: field for field in _MANDATORY}
+    items = analysis.get("required_content") or []
+    pending = [item for item in items if item.get("key") in fields
+               and not any(cite.get("quote") and cite.get("evidence_path") for cite in item.get("legal_citations") or [])]
+    if not pending:
+        return analysis
+    as_of = (analysis.get("legal_as_of") or {}).get("ngay_doi_chieu") or analysis.get("execution_date") or analysis.get("start_date")
+    labor = resolve_rules_code_document(as_of)
+    if not labor:
+        return analysis
+    citations = _mandatory_citations((fields[item["key"]].point for item in pending), labor, as_of)
+    by_point = {cite.point.removeprefix("Điểm ").replace("dd", "đ"): cite.model_dump()
+                for cite in citations if cite.point and cite.quote and cite.evidence_path}
+    hydrated = []
+    for item in items:
+        field = fields.get(item.get("key"))
+        source = by_point.get(field.point.replace("dd", "đ")) if field else None
+        hydrated.append({**item, "legal_citations": [source]} if source and item in pending else item)
+    return {**analysis, "required_content": hydrated}
+
+
 def check_labor_completeness(
     text: str,
     analysis: ContractAnalysis | None = None,
@@ -418,35 +480,11 @@ def check_labor_completeness(
 
     labor = resolve_rules_code_document(as_of_date)
     doc_num = (labor or {}).get("doc_num") or "45/2019/QH14"
-    doc_title = (labor or {}).get("title") or "Bộ luật Lao động"
-
     from app.agents.effectivity import citation_status_for_labor
-    from app.agents.labor_code_resolver import fetch_provision
-    from app.agents.legal_citations import evidence_confidence, format_path_location
+    from app.agents.legal_citations import evidence_confidence
 
     eff = citation_status_for_labor(labor, as_of_date)
-    citations: list[LegalCitation] = []
-    if not labor or eff.ok_to_cite:
-        # One citation per affected điểm — exactly that điểm, not the whole Điều 21.
-        for point in dict.fromkeys(a.field.point for a in gaps):
-            prov = fetch_provision(labor["doc_id"], 21, 1, point) if labor else None
-            loc = format_path_location(prov["path"]) if prov else {}
-            shown = "đ" if point == "dd" else point
-            citations.append(
-                LegalCitation(
-                    title=f"Điều 21 khoản 1 điểm {shown} — {doc_title}",
-                    summary="" if prov else "Điều 21 khoản 1: nội dung chủ yếu bắt buộc của hợp đồng lao động.",
-                    doc_number=str(doc_num),
-                    article=loc.get("article") or "Điều 21",
-                    clause=loc.get("clause") or "Khoản 1",
-                    point=loc.get("point"),
-                    location=loc.get("location"),
-                    quote=prov["quote"] if prov else None,
-                    evidence_path=prov["path"] if prov else None,
-                    source_url=(labor or {}).get("source_url"),
-                    status=eff.status_label if labor else "Chưa đối chiếu kho — chưa xác nhận hiệu lực",
-                )
-            )
+    citations = _mandatory_citations((a.field.point for a in gaps), labor, as_of_date)
 
     residence_gap = any(a.field.key == "employee_residence" and a.missing for a in gaps)
     topic_labels = [a.field.label.split("(")[0].strip() for a in gaps]

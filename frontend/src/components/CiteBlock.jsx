@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { citationBody, citationHeading } from "../lib/riskDisplay";
+import { citationBody, citationHeading, citationHref } from "../lib/riskDisplay";
 
-export default function CiteBlock({ cite, compact = false }) {
-  const [full, setFull] = useState(false);
+export default function CiteBlock({ cite, compact = false, defaultExpanded = false }) {
+  const [full, setFull] = useState(defaultExpanded);
   const body = citationBody(cite);
   if (!cite) return null;
   const heading = citationHeading(cite);
+  const href = citationHref(cite);
   const documentTitle = cite.title?.includes("—") ? cite.title.split("—").slice(1).join("—").trim() : "";
   const documentName = cite.docNumber ? documentTitle.replace(cite.docNumber, "").replace(/\s+số\s*$/iu, "").trim() : documentTitle;
   const meta = [documentName, cite.status].filter(Boolean).join(" · ");
@@ -13,15 +14,15 @@ export default function CiteBlock({ cite, compact = false }) {
   if (compact) return <div className="chat-source-row">
     <span className="chat-source-number">[{cite.sourceNumber}]</span>
     <div className="min-w-0">
-      {cite.deepLink || cite.sourceUrl ? <a href={cite.deepLink || cite.sourceUrl} target="_blank" rel="noopener noreferrer"
+      {href ? <a href={href} target="_blank" rel="noopener noreferrer"
         className="chat-source-title" title="Mở đúng vị trí điều luật">
-        {heading} <span aria-hidden="true">↗</span>
+        {heading} <span className="material-symbols-outlined !text-base" aria-hidden="true">open_in_new</span>
       </a> : <span className="chat-source-title">{heading}</span>}
-      {body.text && <details className="chat-source-excerpt">
+      {body.text && <details open={defaultExpanded} className="chat-source-excerpt">
         <summary>Trích đoạn</summary>
         <blockquote>{body.text}</blockquote>
       </details>}
-      {!cite.deepLink && !cite.sourceUrl && <p className="text-sm text-ink-faint">Chưa có liên kết nguồn</p>}
+      {!href && <p className="text-sm text-ink-faint">Chưa có liên kết nguồn</p>}
     </div>
   </div>;
   return (
@@ -51,11 +52,11 @@ export default function CiteBlock({ cite, compact = false }) {
           className="min-h-9 text-sm font-medium text-quiet hover:underline">
           {full ? "Thu gọn" : "Xem đầy đủ"}
         </button>}
-        {(cite.deepLink || cite.sourceUrl) && <a href={cite.deepLink || cite.sourceUrl}
+        {href && <a href={href}
           target="_blank" rel="noopener noreferrer"
           className="min-h-9 inline-flex items-center gap-1 text-sm font-medium text-quiet hover:underline">
-          {cite.deepLink ? "Mở nguồn tại vị trí trích dẫn" : "Mở văn bản nguồn"}
-          <span aria-hidden="true">↗</span>
+          {href.includes(":~:text=") || cite.deepLink ? "Mở nguồn tại vị trí trích dẫn" : "Mở văn bản nguồn"}
+          <span className="material-symbols-outlined !text-base" aria-hidden="true">open_in_new</span>
         </a>}
       </div>
     </div>

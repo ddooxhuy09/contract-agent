@@ -1,0 +1,18 @@
+[
+  {
+    "label": "Đúng",
+    "statement": "Người bị thiệt hại có quyền được bồi thường về vật chất, tinh thần và phục hồi danh dự theo quy định của pháp luật.",
+    "context": "Điều 30",
+    "article": "30",
+    "quote": "Người bị thiệt hại có quyền được bồi thường về vật chất, tinh thần và phục hồi danh dự theo quy định của pháp luật.",
+    "rationale": "Quote nêu rõ quyền bồi thường vật chất, tinh thần và phục hồi danh dự của người bị thiệt hại; statement diễn đạt đúng nội dung này, vì vậy được gắn nhãn Đúng."
+  },
+  {
+    "label": "Sai",
+    "statement": "Chánh án Tòa án nhân dân tối cao được bầu trực tiếp bởi người dân trong cuộc bầu cử quốc gia.",
+    "context": "Điều 105",
+    "article": "105",
+    "quote": "Chánh án Tòa án nhân dân tối cao chịu trách nhiệm và báo cáo công tác trước Quốc hội; trong thời gian Quốc hội không họp, chịu trách nhiệm và báo cáo công tác trước Ủy ban thường vụ Quốc hội, Chủ tịch nước.",
+    "rationale": "Quote mô tả trách nhiệm và báo cáo của Chánh án, không đề cập đến việc bầu trực tiếp bởi người dân; việc bầu trực tiếp không có trong Điều 105, do đó statement là sai và được gắn nhãn Sai."
+  }
+]
