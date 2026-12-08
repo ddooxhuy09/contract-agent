@@ -265,14 +265,18 @@ def revision_review_context(question: str, history: list | None = None) -> str:
         re.I | re.S,
     )
     if intent.search(question):
-        return question
+        wants_review = refers_to_draft or re.search(
+            r"kiểm\s*tra|đánh\s*giá|đúng\s*luật|hợp\s*pháp|(?:ổn|được)\s*(?:không|chưa)",
+            question, re.I,
+        )
+        return question if supplied_wording or wants_review else ""
     followup = re.match(r"(?:vậy|thế|còn\s*nếu|nếu\s*đổi|bản\s*đó|phương\s*án\s*đó|đúng\s*luật\s*không|có\s*được\s*không)", question, re.I)
     if followup:
         for message in reversed(history or []):
             if type(message).__name__ != "HumanMessage":
                 continue
             previous = unicodedata.normalize("NFC", str(message.content))
-            if intent.search(previous):
+            if intent.search(previous) and revision_review_context(previous):
                 return f"{previous}\n\nYêu cầu tiếp theo của người dùng: {question}"
             # An unrelated user turn breaks the proposed-clause follow-up chain.
             if not re.match(r"(?:vậy|thế|còn|bản\s*đó|phương\s*án\s*đó|đúng\s*luật|có\s*được)", previous, re.I):
@@ -312,7 +316,7 @@ def augment_qa_retrieval_query(
 
     if topics:
         return expand_legal_topic_query(f"{' '.join(topics)} {q}", max_chars=max_chars)
-    return expand_legal_topic_query(q, max_chars=max_chars)
+    return expand_legal_topic_query(f"{prior} {q}" if prior else q, max_chars=max_chars)
 
 
 def qa_followup_context(question: str, history: list | None) -> str:
@@ -332,14 +336,24 @@ def qa_followup_context(question: str, history: list | None) -> str:
 
 
 def is_qa_followup(question: str) -> bool:
-    """History resolves explicit references, never merely short or legal questions."""
+    """Resolve references and subject-free amounts, never merely short questions."""
     text = unicodedata.normalize("NFC", question or "").strip().rstrip("?!. ")
-    return bool(re.fullmatch(
+    if re.fullmatch(
         r"(?:(?:vậy|thế|như\s*vậy)(?:\s*thì)?\s*)?"
         r"(?:(?:có\s*)?(?:đúng\s*luật|hợp\s*pháp|trái\s*luật|vi\s*phạm|được|ổn|sao)\s*không|"
         r"giải\s*thích\s*(?:thêm|rõ\s*hơn)|nói\s*rõ\s*hơn)|"
         r"(?:điều\s*khoản|quy\s*định|trường\s*hợp|việc|bản\s*sửa|phương\s*án)\s*(?:đó|này)[\s\S]*|"
         r"nhưng(?:\s*mà)?\s+[\s\S]+\s+thì\s*sao",
+        text, re.I,
+    ):
+        return True
+    # shortcut: subject-free amount/rate questions; extend only for reviewed omissions.
+    return bool(re.fullmatch(
+        r"(?:(?:vậy|thế)(?:\s*thì)?\s+)?"
+        r"(?:(?:phải|cần|được)\s+)?(?:(?:mức|tỷ\s*lệ)\s+)?"
+        r"(?:(?:đóng|nộp|trả|hưởng)\s+)?"
+        r"(?:tối\s*(?:đa|thiểu|ta)\s+)?(?:là\s+)?"
+        r"bao\s*nhiêu(?:\s*(?:phần\s*trăm|%|tiền))?",
         text, re.I,
     ))
 

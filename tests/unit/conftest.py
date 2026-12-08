@@ -13,6 +13,13 @@ def stub_qa_grounding_check(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def stub_qa_insurance_evidence(monkeypatch):
+    """Existing graph fixtures provide their own evidence; contribution lookup is tested separately."""
+    from app.agents import qa_agent
+    monkeypatch.setattr(qa_agent, 'augment_insurance_evidence', lambda docs, *args: docs)
+
+
+@pytest.fixture(autouse=True)
 def stub_general_qa_planner(monkeypatch):
     """Existing graph tests fake retrieval; do not add a real provider call to them."""
     from app.agents import qa_agent

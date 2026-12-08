@@ -27,6 +27,17 @@ def test_ordinary_questions_do_not_become_proposed_text(question):
     assert revision_review_context(question) == ""
 
 
+@pytest.mark.parametrize('question', [
+    'tôi muốn sửa chế độ bảo hiểm cụ thể hơn nữa',
+    'Tôi muốn sửa Điều 3 cho chi tiết hơn.',
+    'Tôi muốn viết lại chế độ bảo hiểm trong hợp đồng.',
+])
+def test_request_to_draft_without_supplied_wording_is_not_a_revision_review(question):
+    assert revision_review_context(question) == ''
+    history = [HumanMessage(content=question), AIMessage(content='Đang tìm phương án sửa.')]
+    assert revision_review_context('Vậy có đúng luật không?', history) == ''
+
+
 def test_followup_uses_last_user_proposal_without_ai_conclusions():
     proposal = 'Tôi sửa Điều 4 thành: "Nghỉ hằng năm 12 ngày".'
     history = [HumanMessage(content=proposal), AIMessage(content="Sai luật vì phạt tiền.")]

@@ -43,6 +43,11 @@ export default function ChatTab({ contractId, provider, versionId, discussion, o
   const [longInput, setLongInput] = useState(false);
   const expandedDialog = useRef(null);
   const [messages, setMessages] = useState([]);
+  const [streamingAnswer, setStreamingAnswer] = useState(null);
+  const isStreaming = streamingAnswer !== null;
+  const displayedMessages = streamingAnswer === null ? messages : [...messages, {
+    role: "assistant", text: streamingAnswer, streaming: true,
+  }];
   const [loadedConversationId, setLoadedConversationId] = useState("");
   const [input, setInput] = useState(discussion?.prompt || "");
   const [seenDiscussion, setSeenDiscussion] = useState(discussion);
@@ -105,7 +110,7 @@ export default function ChatTab({ contractId, provider, versionId, discussion, o
     if (!feed) return;
     // Keep the beginning of the latest answer visible.
     feed.scrollTo({ top: lastMessage ? feed.scrollTop + lastMessage.getBoundingClientRect().top - feed.getBoundingClientRect().top : 0, behavior: "instant" });
-  }, [messages]);
+  }, [messages.length, isStreaming]);
   useEffect(() => { onConversationChange?.(conversationId); }, [conversationId, onConversationChange]);
   useEffect(() => {
     if (!expandedInput) return;
@@ -131,17 +136,22 @@ export default function ChatTab({ contractId, provider, versionId, discussion, o
     try {
       await streamChat(contractId, question, provider, (event, data) => {
         if (event === "step") setStatus(data.label);
+        if (event === "answer") {
+          setStreamingAnswer(data.answer || null);
+          setStatus(data.answer ? "Đang soạn câu trả lời…" : "Đang đối chiếu căn cứ…");
+        }
         if (event === "done") final = data;
       }, { conversation_id: conversationId, version_id: discussion?.version_id || versionId, report_context: discussion ? { report_id: discussion.report_id, item_id: discussion.item_id } : null }, controller.signal);
       if (controller.signal.aborted) return;
       setMessages((items) => [...items, { ...final, role: "assistant", text: final.answer }]);
+      setStreamingAnswer(null);
       const res = await fetchConversations(contractId); setConversations(res.conversations);
     } catch (err) {
       if (!controller.signal.aborted) {
         setError(err.message); setInput(draft);
         try { const res = await fetchChatHistory(contractId, conversationId); setMessages(historyMessages(res.messages || [], res.transitions || [])); } catch { /* keep the draft visible */ }
       }
-    } finally { if (!controller.signal.aborted) { setBusy(false); setStatus(""); } }
+    } finally { if (!controller.signal.aborted) { setBusy(false); setStatus(""); setStreamingAnswer(null); } }
   };
   const applied = async (result) => {
     onClearDiscussion?.(); onApplied?.(result);
@@ -203,11 +213,12 @@ export default function ChatTab({ contractId, provider, versionId, discussion, o
           </div>}
         </div>}
 
-      {messages.map((m, index) => m.role === "user" ? <div key={index} ref={index === messages.length - 1 ? lastMessageRef : null} className="chat-user ml-auto w-fit max-w-[90%] sm:max-w-[80%] rounded-2xl"><UserMessageText text={m.text} /></div> : m.role === "system" ? <div key={index} ref={index === messages.length - 1 ? lastMessageRef : null} className="flex flex-col items-start gap-2 border-l-2 border-rule-strong pl-3 sm:flex-row sm:items-center sm:justify-between">
+      {displayedMessages.map((m, index) => m.role === "user" ? <div key={index} ref={index === displayedMessages.length - 1 ? lastMessageRef : null} className="chat-user ml-auto w-fit max-w-[90%] sm:max-w-[80%] rounded-2xl"><UserMessageText text={m.text} /></div> : m.role === "system" ? <div key={index} ref={index === displayedMessages.length - 1 ? lastMessageRef : null} className="flex flex-col items-start gap-2 border-l-2 border-rule-strong pl-3 sm:flex-row sm:items-center sm:justify-between">
         <p role="status" className="min-w-0 text-xs leading-[1.6] text-ink-muted">{m.text}</p>
         {m.report_id && <button type="button" className="workspace-action" onClick={() => onOpenReport({ report_id: m.report_id })}>Xem báo cáo mới</button>}
-      </div> : <article key={index} ref={index === messages.length - 1 ? lastMessageRef : null} className="chat-assistant min-w-0 space-y-2 py-2">
+      </div> : <article key={index} ref={index === displayedMessages.length - 1 ? lastMessageRef : null} aria-busy={m.streaming || undefined} className="chat-assistant min-w-0 space-y-2 py-2">
         <p className="chat-author"><span className="material-symbols-outlined" aria-hidden="true">balance</span>ContractLens<span>Đối chiếu hợp đồng</span></p>
+        {m.streaming && <p role="status" className="text-xs text-ink-muted">Đang soạn · Nội dung đang được kiểm chứng</p>}
         {m.version_id && <p className="text-xs text-ink-muted">Phiên bản đối chiếu: {m.version_id === versionId ? "bản hiện hành" : m.version_id.slice(0, 8)}</p>}
         {m.report_context?.report_id && <button className="workspace-action is-ghost" onClick={() => onOpenReport(m.report_context)}><span className="material-symbols-outlined button-icon" aria-hidden="true" title="Về mục báo cáo nguồn">description</span><span className="action-label">Về mục báo cáo nguồn</span></button>}
         <ChatAnswer text={m.text} />

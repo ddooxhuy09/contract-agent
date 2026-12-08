@@ -42,7 +42,10 @@ def test_contract_article_number_is_not_a_statutory_citation(answer, has_issue):
 
 @pytest.mark.parametrize('streaming', [False, True])
 @pytest.mark.parametrize('checker_fails', [False, True])
-def test_report_discussion_scope_and_final_persistence(monkeypatch, streaming, checker_fails):
+@pytest.mark.parametrize('user_request', [REQUEST, 'Tôi muốn sửa Điều 5 cụ thể hơn nữa.'])
+@pytest.mark.parametrize('proposal_number', ['5', 'Điều 5'])
+def test_report_discussion_scope_and_final_persistence(monkeypatch, streaming, checker_fails, user_request, proposal_number):
+    raw = user_request + '\n\nTrích đoạn đính kèm:\n' + REFERENCE
     context = {'thread_id': 'report-discussion-regression', 'version_id': 'c:original',
                'report_context': {'item': {'clause_ref': '5', 'issue': 'Cấm khởi kiện'}}}
     law = 'Điều 4. Quyền yêu cầu Tòa án bảo vệ quyền và lợi ích hợp pháp.'
@@ -59,12 +62,12 @@ def test_report_discussion_scope_and_final_persistence(monkeypatch, streaming, c
         assert 'OLD_REFERENCE' not in focus and 'chấm dứt' not in focus
         return docs
 
-    async def model(_model, messages):
+    async def model(_model, messages, **kwargs):
         text = '\n'.join(m.content for m in messages)
         assert 'OLD_REFERENCE' not in text
         if messages[0].content == qa.QA_GROUNDING_CHECK_PROMPT:
             payload = json.loads(messages[-1].content.split('>', 1)[1].rsplit('<', 1)[0].strip())
-            assert payload['question'] == REQUEST
+            assert payload['question'] == user_request
             assert payload['check_source_coverage'] is False
             if checker_fails:
                 raise RuntimeError('json_validate_failed')
@@ -74,9 +77,12 @@ def test_report_discussion_scope_and_final_persistence(monkeypatch, streaming, c
                                 {'claim_id': 'P1', 'source_id': 'L1', 'provision_ids': ['L1.1'],
                                  'conditions_preserved': True, 'comparison': 'Dẫn chiếu chung, không tự đặt trình tự bắt buộc.'}]})
         assert 'Đánh giá bản sửa' not in messages[0].content
+        if 'cụ thể' in user_request:
+            assert 'Người dùng yêu cầu câu chữ cụ thể' in text
+            assert 'Phương án sửa chung:' not in messages[-1].content
         calls.append('generate')
         return json.dumps({'answer': answer, 'needs_clarification': False, 'cited_clauses': ['5'],
-            'cited_legal_sources': ['L1'], 'proposals': [{'kind': 'replace', 'clause_number': '5',
+            'cited_legal_sources': ['L1'], 'proposals': [{'kind': 'replace', 'clause_number': proposal_number,
                 'revised_text': 'Điều 5. Các Bên giải quyết tranh chấp theo pháp luật Việt Nam.',
                 'after_clause': None, 'rationale': 'Bỏ hạn chế quyền khởi kiện.'}]})
 
@@ -98,14 +104,14 @@ def test_report_discussion_scope_and_final_persistence(monkeypatch, streaming, c
 
     async def run():
         if streaming:
-            events = [e async for e in qa.stream_answer_events(RAW, 'c', 'groq', context=context)]
+            events = [e async for e in qa.stream_answer_events(raw, 'c', 'groq', context=context)]
             final = next(json.loads(e.split('data: ', 1)[1]) for e in events if e.startswith('event: done'))
             text = final['answer']
         else:
-            text = (await qa.answer_question(RAW, 'c', 'groq', context=context)).answer
+            text = (await qa.answer_question(raw, 'c', 'groq', context=context)).answer
         history = await qa.get_conversation_history('c', context['thread_id'])
         snapshot = await qa._get_graph().aget_state(qa._qa_config(context['thread_id']))
-        assert history[-1].question == RAW
+        assert history[-1].question == raw
         assert history[-1].answer == text == snapshot.values['messages'][-1].content
         assert snapshot.values['_revision_context'] == ''
         assert snapshot.values['_valid_clause_numbers'] == ['5']

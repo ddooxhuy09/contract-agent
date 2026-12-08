@@ -37,6 +37,12 @@ class _FakeChatModel:
         item = self._responses.pop(0) if self._responses else self._last
         return type("Resp", (), {"content": item})
 
+    async def astream(self, messages):
+        from langchain_core.messages import AIMessageChunk
+        response = await self.ainvoke(messages)
+        for char in response.content:
+            yield AIMessageChunk(content=char)
+
 
 def _install_model(monkeypatch, responses):
     fake = _FakeChatModel(responses)
@@ -245,7 +251,8 @@ def test_state_history_and_rewind(monkeypatch):
         asyncio.run(qa.rewind_state("c-8", "không-tồn-tại"))
 
 
-def test_stream_answer_emits_steps_then_done(monkeypatch):
+@pytest.mark.parametrize('retry', [False, True])
+def test_stream_answer_emits_steps_then_done(monkeypatch, retry):
     import json
 
     def fake_contract(query, contract_id, k=None):
@@ -264,7 +271,8 @@ def test_stream_answer_emits_steps_then_done(monkeypatch):
     monkeypatch.setattr(qa, "retrieve_legal", lambda query, k=3, **kwargs: [])
     _install_model(
         monkeypatch,
-        ['{"needs_clarification": false, "answer": "Trả lời stream.", "cited_clauses": ["4"]}'],
+        (['{"answer":"Bản nháp bị loại", invalid'] if retry else [])
+        + ['{"needs_clarification": false, "answer": "Trả lời stream.", "cited_clauses": ["4"]}'],
     )
 
     async def collect():
@@ -281,6 +289,15 @@ def test_stream_answer_emits_steps_then_done(monkeypatch):
     done_data = json.loads(frames[-1].split("data: ", 1)[1].strip())
     assert done_data["answer"] == "Trả lời stream."
     assert done_data["source_clauses"] == ["4"]
+    partials = [json.loads(frame.split('data: ', 1)[1])['answer']
+                for frame in frames if frame.startswith('event: answer')]
+    assert 'Trả' in partials and partials[-1] == 'Trả lời stream.'
+    if retry:
+        rejected = partials.index('Bản nháp bị loại')
+        assert '' in partials[rejected + 1:]
+    history = asyncio.run(qa.get_conversation_history('c-9'))
+    assert history[-1].answer == done_data['answer']
+    assert all('Bản nháp' not in (item.answer or '') for item in history)
 
 
 def test_retrieve_node_forwards_as_of_date(monkeypatch):

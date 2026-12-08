@@ -55,6 +55,27 @@ def test_each_citation_uses_its_own_span_in_a_multi_article_line():
     assert [s["article"] for s in verified] == [35, 36]
 
 
+@pytest.mark.parametrize('separator', ['. ', '; ', ' và '])
+def test_prose_citation_does_not_borrow_later_claim_article_numbers(separator):
+    sources = evidence(17, 40, 62)
+    verified, issues = [], []
+    answer = qa._linked_legal_citations(
+        'Giữ bản chính giấy tờ là hành vi bị cấm [L1]' + separator
+        + 'Khoản bồi thường cần đối chiếu Điều 40 và Điều 62 [L2][L3].',
+        sources, ['L1', 'L2', 'L3'], verified, issues,
+    )
+    assert not issues and [s['article'] for s in verified] == [17, 40, 62]
+    assert 'Giữ bản chính giấy tờ là hành vi bị cấm [Đối chiếu nguồn 1]' in answer
+
+
+def test_source_marker_before_article_still_checks_the_immediate_article():
+    issues = []
+    qa._linked_legal_citations('[L1]: Điều 17. Cấm giữ giấy tờ.', evidence(17), issues=issues)
+    assert not issues
+    qa._linked_legal_citations('[L1]: Điều 62. Nội dung khác.', evidence(17), issues=issues)
+    assert issues
+
+
 def test_citation_group_after_several_article_clauses_keeps_all_matching_sources():
     verified, issues = [], []
     answer = qa._linked_legal_citations(
@@ -148,9 +169,12 @@ def test_unresolved_citation_retries_before_saving_history(monkeypatch):
     first = asyncio.run(qa._generate_node(state))
     assert not first["_parse_ok"] and "messages" not in first
     assert "Sửa trích dẫn" in first["_answer_feedback"]
+    assert first['_rejected_draft']['answer'] == 'Điều 187 [L1].'
     second = asyncio.run(qa._generate_node({**state, **first}))
     assert second["_parse_ok"] and len(calls) == 2
+    assert 'Bản nháp bị từ chối cần sửa' in calls[-1] and 'Điều 187 [L1].' in calls[-1]
     assert second["messages"][0].additional_kwargs["legal_sources"][0]["article"] == 138
+    assert qa._qa_input('Câu mới', 'c', 'standard')['_rejected_draft'] is None
 
 
 QUESTION = "Hãy soạn toàn văn Điều 3, giữ cấm phạt tiền; các thủ tục còn lại chỉ dẫn chiếu luật."
@@ -299,3 +323,67 @@ def test_slash_source_markers_observed_in_live_review_become_checked_links():
     assert "Điều 127 [Đối chiếu nguồn 1]" in answer
     assert "Điều 122 [Đối chiếu nguồn 2]" in answer
     assert "/L1" not in answer and "/L2" not in answer
+
+
+@pytest.mark.parametrize('inline', [False, True])
+def test_amended_article_keeps_the_amending_source_instead_of_the_old_article(inline):
+    sources = [*evidence(13, document='ORIGINAL'), *evidence(1, document='AMENDMENT')]
+    context = ('[L1] [ORIGINAL | Điều 13] Điều 13. Nội dung cũ.\n\n'
+               '[L2] [AMENDMENT | Điều 1] Điều 1. Sửa đổi, bổ sung một số điều\n'
+               '11. Sửa đổi, bổ sung Điều 13 như sau:\n'
+               '"Điều 13. Nội dung mới theo luật giả lập."')
+    answer = 'Nội dung mới tại Điều 13' + (' [L2].' if inline else '.')
+    verified, issues = [], []
+    linked = qa._linked_legal_citations(
+        answer, sources, ['L2'], verified, issues, legal_context=context,
+    )
+    assert not issues
+    assert [source['doc_number'] for source in verified] == ['AMENDMENT']
+    assert 'chưa xác minh' not in linked
+    if inline:
+        assert 'https://example.org/AMENDMENT/1' in linked
+
+
+def test_an_article_merely_mentioned_by_another_source_is_still_rejected():
+    issues, verified = [], []
+    qa._linked_legal_citations(
+        'Áp dụng Điều 13 [L1].', evidence(1), ['L1'], verified, issues,
+        legal_context='[L1] Điều 1. Thực hiện theo Điều 13.\n2. Điều 13 được dẫn chiếu.',
+    )
+    assert issues and not verified
+
+
+@pytest.mark.parametrize('placeholder', ['', '...', '…', '**...**'])
+def test_placeholder_answer_retries_before_calling_the_grounding_checker(monkeypatch, caplog, placeholder):
+    caplog.set_level('INFO', logger='contractlens')
+    model(monkeypatch, [{'answer': placeholder, 'proposals': []},
+                        {'answer': 'Chưa đủ nguồn để xác định mức đóng.', 'proposals': []}])
+    checked = []
+
+    async def checker(*args):
+        checked.append(args)
+        return ''
+
+    monkeypatch.setattr(qa, '_grounding_feedback', checker)
+    state = qa._qa_input('Công ty đóng bảo hiểm bao nhiêu?', 'c', 'standard',
+                         context={'version_id': 'v'})
+    first = asyncio.run(qa._generate_node(state))
+    assert not first['_parse_ok'] and 'messages' not in first
+    assert first['_answer_feedback'] and not checked
+    assert any('reason=empty_answer' in record.message and 'attempt=1' in record.message
+               for record in caplog.records)
+    second = asyncio.run(qa._generate_node({**state, **first}))
+    assert second['_parse_ok'] and len(checked) == 1
+    assert any('QA draft accepted' in record.message and 'attempt=2' in record.message
+               for record in caplog.records)
+
+
+def test_exhausted_draft_logs_flags_without_contract_feedback(monkeypatch, caplog):
+    caplog.set_level('INFO', logger='contractlens')
+    state = {**qa._qa_input('Câu hỏi', 'c', 'standard', context={'thread_id': 'test-thread'}),
+             'generate_attempts': 2, '_answer_feedback': 'PRIVATE_CONTRACT_TEXT'}
+    result = asyncio.run(qa._finalize_node(state))
+    assert result['messages'][0].content == qa._GENERATION_FAILED_ANSWER
+    assert 'reason=retry_budget_exhausted' in caplog.text
+    assert 'thread=test-thread' in caplog.text and 'answer_feedback=True' in caplog.text
+    assert 'PRIVATE_CONTRACT_TEXT' not in caplog.text

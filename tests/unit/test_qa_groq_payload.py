@@ -14,24 +14,30 @@ _real_checker = qa._grounding_feedback
 
 
 @pytest.mark.parametrize('draft', [False, True])
-def test_checker_http_payload_is_valid_json_mode_with_explicit_output_budget(monkeypatch, draft):
-    """Exercise the real LangChain + Groq serializer without any network or real API key."""
+@pytest.mark.parametrize('provider', ['groq', 'vilao'])
+def test_checker_http_payload_is_valid_json_mode_with_explicit_output_budget(monkeypatch, draft, provider):
+    """Exercise both OpenAI-compatible endpoints without network or real API keys."""
     monkeypatch.setattr(llm, '_groq_chats', {})
+    monkeypatch.setattr(llm, '_vilao_chats', {})
     monkeypatch.setattr(llm, 'get_settings', lambda: SimpleNamespace(
-        llm_provider='groq', groq_model='openai/gpt-oss-120b', groq_api_key='synthetic-not-a-real-key'))
+        llm_provider=provider, groq_model='openai/gpt-oss-120b', groq_api_key='synthetic-groq-key',
+        vilao_model='chib/deepseek-v4.1-flash', vilao_api_key='synthetic-vilao-key'))
     captured = []
 
     def handler(request):
-        assert request.url.path == '/openai/v1/chat/completions'
+        expected_url = ('https://api.vilao.ai/v1/chat/completions' if provider == 'vilao'
+                        else 'https://api.groq.com/openai/v1/chat/completions')
+        assert str(request.url) == expected_url
+        assert request.headers['Authorization'] == f'Bearer synthetic-{provider}-key'
         payload = json.loads(request.content)
         captured.append(payload)
-        if draft and payload.get('response_format', {}).get('type') == 'json_schema':
+        if draft and len(captured) > 1:
             prompt = payload['messages'][0]['content']
             assert 'Khi có proposal_check_format, legal_claims chỉ chứa các dòng A' in prompt
             assert 'conditions_preserved đặt ở proposal_claims[P], không đặt trong legal_claims' in prompt
             assert 'MỖI P trong statements phải có legal_claims kiểm riêng' not in prompt
         result = {'supported': True, 'in_scope': True, 'issues': [], 'legal_claims': []}
-        if draft and payload.get('response_format', {}).get('type') == 'json_schema':
+        if draft and len(captured) > 1:
             result['legal_claims'] = [{'claim_id': 'A1', 'source_id': 'L1', 'provision_ids': ['L1.1'], 'comparison': 'Synthetic evidence check.'}]
             result['proposal_claims'] = {'P1': {'conditions_preserved': True, 'claims': [
                 {'source_id': 'L1', 'provision_ids': ['L1.1'], 'comparison': 'Synthetic draft check.'}]}}
@@ -42,13 +48,19 @@ def test_checker_http_payload_is_valid_json_mode_with_explicit_output_budget(mon
             'usage': {'prompt_tokens': 1, 'completion_tokens': 1, 'total_tokens': 2}})
 
     async def run():
+        client_factory = httpx.AsyncClient
+        if provider == 'vilao':
+            monkeypatch.setattr(httpx, 'AsyncClient', lambda **kwargs: client_factory(transport=httpx.MockTransport(handler)))
         async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
-            sdk = AsyncGroq(api_key='synthetic-not-a-real-key', http_client=http)
-            base = llm.get_chat_model('groq', json_mode=True)
-            base.async_client = sdk.chat.completions
+            base = llm.get_chat_model(provider, json_mode=True)
+            if provider == 'groq':
+                sdk = AsyncGroq(api_key=base.groq_api_key.get_secret_value(), http_client=http, max_retries=0)
+                base.async_client = sdk.chat.completions
             base.callbacks = []
-            await base.ainvoke([SystemMessage(content='Return JSON only.'), HumanMessage(content='Synthetic test.')])
-            state = qa._qa_input('Thảo luận phương án sửa Điều 5.', 'synthetic', 'groq')
+            reply = await base.ainvoke([SystemMessage(content='Return JSON only.'), HumanMessage(content='Synthetic test.')])
+            assert reply.usage_metadata['total_tokens'] == 2
+            assert reply.response_metadata['model_name'] == ('chib/deepseek-v4.1-flash' if provider == 'vilao' else 'openai/gpt-oss-120b')
+            state = qa._qa_input('Thảo luận phương án sửa Điều 5.', 'synthetic', provider)
             result = {'answer': 'Chưa đủ căn cứ để kết luận.', 'proposals': []}
             if draft:
                 state['_legal_context'] = '[L1] Điều 4. Quyền yêu cầu Tòa án.'
@@ -59,8 +71,10 @@ def test_checker_http_payload_is_valid_json_mode_with_explicit_output_budget(mon
             assert not feedback
         normal, checker = captured
         assert 'max_completion_tokens' not in normal and 'max_tokens' not in normal
-        assert checker['max_completion_tokens'] == 8192 and 'max_tokens' not in checker
-        if draft:
+        budget_key = 'max_tokens' if provider == 'vilao' else 'max_completion_tokens'
+        assert checker[budget_key] == 8192
+        assert ('max_completion_tokens' if provider == 'vilao' else 'max_tokens') not in checker
+        if draft and provider == 'groq':
             fmt = checker['response_format']
             assert fmt['type'] == 'json_schema' and fmt['json_schema']['strict'] is True
             schema = fmt['json_schema']['schema']
@@ -70,10 +84,12 @@ def test_checker_http_payload_is_valid_json_mode_with_explicit_output_budget(mon
             assert 'anyOf' not in json.dumps(schema)
         else:
             assert checker['response_format'] == {'type': 'json_object'}
-        assert checker['model'] == 'openai/gpt-oss-120b' and checker['stream'] is False
+        expected_model = 'chib/deepseek-v4.1-flash' if provider == 'vilao' else 'openai/gpt-oss-120b'
+        assert checker['model'] == expected_model and checker['stream'] is False
         assert [m['role'] for m in checker['messages']] == ['system', 'user']
         assert all(isinstance(m['content'], str) for m in checker['messages'])
         assert 'tools' not in checker and checker.get('reasoning_format') != 'raw'
         assert json.loads(checker['messages'][-1]['content'].split('>', 1)[1].rsplit('<', 1)[0])['check_source_coverage'] is False
+        assert llm.get_chat_model(provider, json_mode=True) is base
 
     asyncio.run(run())

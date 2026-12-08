@@ -4,8 +4,79 @@ import app.agents.llm_client as llm
 from app.agents.llm_client import _retry_delay_seconds, resolve_provider
 from app.core.settings import Settings
 from types import SimpleNamespace
+import json
+import httpx
 
 import pytest
+
+
+def test_vilao_settings_from_environment(monkeypatch):
+    monkeypatch.delenv('LLM_PROVIDER', raising=False)
+    monkeypatch.delenv('VILAO_MODEL', raising=False)
+    monkeypatch.setenv('VILAO_API_KEY', 'synthetic-vilao-key')
+    settings = Settings(_env_file=None)
+    assert settings.llm_provider == 'vilao'
+    assert settings.vilao_model == 'chib/deepseek-v4.1-flash'
+    assert settings.vilao_api_key == 'synthetic-vilao-key'
+
+
+def test_vilao_requires_its_own_key(monkeypatch):
+    monkeypatch.setenv('GROQ_API_KEY', 'synthetic-groq-key')
+    monkeypatch.setattr(llm, '_vilao_chats', {})
+    monkeypatch.setattr(llm, 'get_settings', lambda: SimpleNamespace(
+        llm_provider='vilao', vilao_model='chib/deepseek-v4.1-flash', vilao_api_key=''))
+    with pytest.raises(ValueError, match='VILAO_API_KEY'):
+        llm.get_chat_model()
+
+
+@pytest.mark.parametrize('json_mode', [False, True])
+def test_vilao_sync_completion_uses_configured_endpoint(monkeypatch, json_mode):
+    settings = SimpleNamespace(llm_provider='vilao', vilao_api_key='synthetic-vilao-key',
+                               vilao_model='chib/deepseek-v4.1-flash', gemini_api_keys=[])
+    monkeypatch.setattr(llm, '_vilao_chats', {})
+    monkeypatch.setattr(llm, 'get_settings', lambda: settings)
+
+    def handler(request):
+        assert str(request.url) == 'https://api.vilao.ai/v1/chat/completions'
+        assert request.headers['Authorization'] == 'Bearer synthetic-vilao-key'
+        payload = json.loads(request.content)
+        assert payload['model'] == settings.vilao_model
+        assert payload['messages'] == [{'role': 'user', 'content': 'Return JSON.'}]
+        assert payload.get('response_format') == ({'type': 'json_object'} if json_mode else None)
+        return httpx.Response(200, json={'id': 'chatcmpl-test', 'object': 'chat.completion',
+            'created': 0, 'model': settings.vilao_model, 'choices': [{'index': 0,
+                'message': {'role': 'assistant', 'content': '{"ok":true}'}, 'finish_reason': 'stop'}]})
+
+    client_factory = httpx.Client
+    monkeypatch.setattr(httpx, 'Client', lambda **kwargs: client_factory(transport=httpx.MockTransport(handler)))
+    base = llm.get_chat_model(json_mode=json_mode)
+    base.callbacks = []
+    assert llm.chat_completion('Return JSON.', json_mode=json_mode) == '{"ok":true}'
+    assert llm.get_providers()['gemini']['label'] == f'Vilao {settings.vilao_model}'
+    assert llm.get_providers()['gemini']['model'] == settings.vilao_model
+    assert llm.rotate_api_key_on_key_failure(Exception('429 requests per day limit exceeded')) is False
+
+
+@pytest.mark.parametrize('status, expected_calls', [(400, 1), (429, 3)])
+def test_vilao_http_errors_keep_existing_retry_limit(monkeypatch, status, expected_calls):
+    monkeypatch.setattr(llm, '_vilao_chats', {})
+    monkeypatch.setattr(llm, 'get_settings', lambda: SimpleNamespace(
+        llm_provider='vilao', vilao_model='chib/deepseek-v4.1-flash',
+        vilao_api_key='synthetic-vilao-key', gemini_api_keys=[]))
+    calls, sleeps = [], []
+
+    def handler(request):
+        calls.append(request)
+        return httpx.Response(status, json={'error': {'message': 'Synthetic error'}})
+
+    client_factory = httpx.Client
+    monkeypatch.setattr(httpx, 'Client', lambda **kwargs: client_factory(transport=httpx.MockTransport(handler)))
+    monkeypatch.setattr(llm.time, 'sleep', sleeps.append)
+    llm.get_chat_model().callbacks = []
+    with pytest.raises(httpx.HTTPStatusError):
+        llm.chat_completion('Return JSON.')
+    assert len(calls) == expected_calls
+    assert len(sleeps) == expected_calls - 1
 
 
 @pytest.mark.parametrize("json_mode", [False, True])

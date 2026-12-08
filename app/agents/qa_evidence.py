@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from datetime import date
 
 from langchain_core.documents import Document
 
@@ -10,6 +11,7 @@ from app.agents.effectivity import evaluate_document_effectivity
 from app.agents.labor_code_resolver import resolve_labor_code_document
 from app.agents.legal_citations import trim_to_provision
 from app.core.dates import parse_as_of
+from app.core.logging import logger
 from app.infrastructure.retrieval.context import get_legal_chunks, get_legal_docs
 
 # BLLĐ 2019 topic index, checked against the official consolidated 125/VBHN-VPQH.
@@ -23,7 +25,7 @@ _TOPICS = (
     (r"thời\s*giờ\s*làm\s*việc|giờ\s*làm\s*việc|ca\s*làm\s*việc", (105,)),
     (r"làm\s*thêm|tăng\s*ca|overtime|\bOT\b", (98, 107)),
     (r"bảo\s*hiểm|BHXH|BHYT", (168,)),
-    (r"đám\s*cưới|phép\s*năm|nghỉ\s*việc\s*riêng|nghỉ[^.\n]{0,40}kết\s*hôn", (115, 113)),
+    (r"đám\s*cưới|phép\s*năm|(?:dùng|trừ|sử\s*dụng)\s*phép\b|nghỉ\s*việc\s*riêng|nghỉ[^.\n]{0,40}kết\s*hôn", (115, 113)),
     (r"thai\s*sản|mang\s*thai|lao\s*động\s*nữ|kết\s*hôn|sinh\s*con", (137, 138, 34)),
     (r"tranh\s*chấp|khởi\s*kiện|khiếu\s*nại|tòa\s*án", (190, 187, 188)),
     (r"chấm\s*dứt|thôi\s*việc|nghỉ\s*việc|tịch\s*thu|giữ.{0,30}lương|lương.{0,30}(?:tháng\s*cuối|kỳ\s*cuối)", (35, 48, 40, 94)),
@@ -150,6 +152,56 @@ def augment_contract_interpretation_evidence(docs: list[Document], as_of_date: s
     existing = {(d.metadata.get("doc_number"), d.metadata.get("article")) for d in docs}
     return docs + [d for d in _exact_documents(chunks, law, (404,))
                    if (d.metadata["doc_number"], d.metadata["article"]) not in existing]
+
+
+def augment_insurance_evidence(docs: list[Document], focus: str, as_of_date: str | None) -> list[Document]:
+    """Retrieve contribution rates and salary bases from verified instruments, not statutory caps alone."""
+    focus = unicodedata.normalize('NFC', focus)
+    employment_draft = re.search(r'sửa|soạn|viết\s*lại|cụ\s*thể|chi\s*tiết', focus, re.I) and any(
+        doc.metadata.get('doc_number') == '45/2019/QH14' and doc.metadata.get('article') == 168
+        for doc in docs
+    )
+    if (not re.search(r'bảo\s*hiểm|BHXH|BHYT|BHTN', focus, re.I)
+            or not (employment_draft or re.search(r'đóng|trích\s*nộp|tỷ\s*lệ|phần\s*trăm', focus, re.I))
+            or re.search(r'nhân\s*thọ|bảo\s*hiểm\s*(?:xe|tự\s*nguyện)', focus, re.I)):
+        return docs
+    documents, chunks = get_legal_docs(), get_legal_chunks()
+    if documents is None or chunks is None:
+        return docs
+    # Article indexes belong only to these verified identities; a successor needs its own index.
+    families = (
+        (('19/VBHN-VPQH', 'Văn bản hợp nhất', 'Bảo hiểm xã hội', date(2026, 2, 12), (2, 31, 33, 34)),
+         ('41/2024/QH15', 'Luật', 'Bảo hiểm xã hội', date(2024, 6, 29), (2, 31, 33, 34))),
+        (('188/2025/NĐ-CP', 'Nghị định', 'Bảo hiểm y tế', date(2025, 7, 1), (6,)),),
+        (('374/2025/NĐ-CP', 'Nghị định', 'bảo hiểm thất nghiệp', date(2025, 12, 31), (4, 5, 7)),),
+        (('58/2020/NĐ-CP', 'Nghị định', 'tai nạn lao động', date(2020, 5, 27), (4, 5)),),
+        (('158/2025/NĐ-CP', 'Nghị định', 'bảo hiểm xã hội bắt buộc', date(2025, 6, 25), (43,)),),
+    )
+    exact = []
+    for family in families:
+        for number, kind, subject, issued, articles in family:
+            row = documents.find_row_by_doc_num([number], name_hint=subject, doc_type=kind, issue_date=issued)
+            if not row or str(row[8])[:10] != issued.isoformat():
+                continue
+            law = dict(zip(('doc_id', 'doc_num', 'title', 'doc_type', 'status_flag', 'eff_flag',
+                            'eff_from', 'eff_to', 'issue_date', 'source_url'), row))
+            if not evaluate_document_effectivity(law, as_of_date).ok_to_cite:
+                continue
+            found = _exact_documents(chunks, law, articles)
+            if found:
+                exact.extend(found)
+                break
+    if not exact:
+        return docs
+    keys = {(d.metadata['doc_number'], d.metadata['article']) for d in exact}
+    if not re.search(r'trần|tối\s*đa|tối\s*thiểu', focus, re.I):
+        # Actual-rate questions do not need duplicate cap provisions once their implementing rule is present.
+        if ('188/2025/NĐ-CP', 6) in keys:
+            keys.add(('25/2008/QH12', 13))
+        if ('374/2025/NĐ-CP', 4) in keys:
+            keys.add(('74/2025/QH15', 33))
+    logger.info('QA insurance evidence added=%s instruments=%s', len(exact), sorted({d.metadata['doc_number'] for d in exact}))
+    return exact + [d for d in docs if (d.metadata.get('doc_number'), d.metadata.get('article')) not in keys]
 
 
 def augment_legal_evidence(docs: list[Document], focus: str, as_of_date: str | None, *, contract_context: str = "",

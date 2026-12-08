@@ -1,6 +1,6 @@
 # ContractLens — AI rà soát hợp đồng lao động tiếng Việt
 
-Stack: FastAPI · Postgres/pgvector (ltree) · Groq (gpt-oss-120b) / Gemini · BAAI/bge-m3 · React (Vite)
+Stack: FastAPI · Postgres/pgvector (ltree) · Vilao (DeepSeek v4.1 Flash) / Groq / Gemini · BAAI/bge-m3 · React (Vite)
 
 Câu tiếp dạng “nhưng mà … thì sao?” giữ chủ đề từ chuỗi câu hỏi người dùng gần nhất, không lấy chủ đề từ câu trả lời AI trước đó. Ngữ cảnh này đi cùng lượt tìm nguồn, tạo câu trả lời và kiểm chứng. Câu hỏi làm rõ cũng phải qua checker phạm vi trước khi lưu; câu hỏi độc lập vẫn không kế thừa lịch sử. Hồi quy: `tests/unit/test_qa_leave_followup.py`.
 
@@ -10,7 +10,7 @@ Mỗi lượt đều tra luật cho nội dung đang hỏi, kể cả câu hỏi
 
 Nguồn QA từ mọi đường truy hồi được ghép lại theo Điều thực sự tìm thấy (không đoán số Điều), giữ các đường dẫn khoản/điểm và bỏ phần tràn sang Điều kế tiếp. Cách nói đời thường được planner chuẩn hóa thành thuật ngữ pháp lý; câu hỏi chung trình bày các trường hợp có nguồn thay vì tự chọn một quan hệ/chủ thể. Không tự thêm mục khuyến nghị cho câu chỉ hỏi quy định.
 
-Diễn đạt pháp lý của câu hỏi được dùng nhất quán khi tìm luật, trả lời và kiểm chứng, nhưng không được coi là dữ kiện mới hoặc nguồn luật. Câu hỏi luật độc lập dùng prompt ngắn riêng. Bộ kiểm chứng đọc ngược từng khoản/điểm của nguồn được viện dẫn để phát hiện nhóm quyền bị bỏ sót; nhận định gắn với mã dòng và mã phần nguồn thật, backend lấy nguyên văn từ kho thay vì tin bản luật do mô hình chép lại. Nếu vẫn không xác minh được trong hai lượt, hệ thống tiếp tục báo chưa xử lý được thay vì xuất bản nháp.
+Diễn đạt pháp lý của câu hỏi được dùng nhất quán khi tìm luật, trả lời và kiểm chứng, nhưng không được coi là dữ kiện mới hoặc nguồn luật. Câu hỏi giải thích pháp luật dùng prompt ngắn riêng, kể cả khi truy hồi được Điều hợp đồng liên quan; không tự chuyển sang soạn sửa chỉ vì có ngữ cảnh hợp đồng. Bộ kiểm chứng đọc ngược từng khoản/điểm của nguồn được viện dẫn để phát hiện nhóm quyền bị bỏ sót; nhận định gắn với mã dòng và mã phần nguồn thật, backend lấy nguyên văn từ kho thay vì tin bản luật do mô hình chép lại. Nếu vẫn không xác minh được trong hai lượt, hệ thống tiếp tục báo chưa xử lý được thay vì xuất bản nháp.
 
 Payload thảo luận tách câu yêu cầu khỏi envelope `Trích đoạn đính kèm` do UI tạo; lịch sử hiển thị vẫn lưu nguyên tin gốc. Báo cáo đính kèm không tự thành bản sửa người dùng đã chọn. Kiểm đủ mọi trường hợp của nguồn áp dụng cho câu hỏi luật chung; bản soạn chỉ kiểm các nhận định/câu chữ được yêu cầu, không bắt chép toàn bộ thủ tục. Riêng checker Groq gửi `max_completion_tokens=8192` để dành đủ chỗ cho reasoning và JSON; caller khác giữ mặc định. Test `test_qa_groq_payload.py` kiểm request HTTP qua SDK bằng MockTransport và khóa giả.
 
@@ -19,6 +19,18 @@ Ca thảo luận sửa Điều được nêu rõ dùng prompt riêng, giữ nguy
 Planner cũng chọn các Điều hợp đồng trực tiếp quy định vấn đề đang hỏi trước khi tạo câu trả lời; trùng sự kiện hoặc từ khóa không đủ để chọn. Khi planner lỗi, hệ thống vẫn tra luật bằng câu hỏi gốc và không tự dùng mọi Điều ứng viên. Kiểm chứng theo mã dòng của bản nháp; các phần trích dẫn có dấu rút gọn phải xuất hiện đúng thứ tự trong cùng nguồn, tránh bác câu đúng chỉ vì mô hình diễn đạt lại nhận định. Việc chọn nguồn và đánh giá phạm vi vẫn phụ thuộc mô hình.
 
 Chat hiển thị kết luận nổi bật, đề mục, danh sách, trích dẫn hợp đồng và nhấn đậm nội dung quan trọng; hỗ trợ cả câu trả lời cũ và câu trả lời qua SSE. Markdown chỉ hỗ trợ các định dạng này cùng code và liên kết HTTP(S), không render HTML. Prompt phân biệt dẫn chứng hợp đồng, căn cứ pháp luật và khuyến nghị; mã nguồn [L1]… được backend đổi thành link đối chiếu bằng cùng hàm deep link của báo cáo phân tích (kết hợp DOM anchor và text fragment để tô phạm vi trích dẫn trên trình duyệt hỗ trợ). Nguồn thiếu URL không tạo link. Kiểm tra trình bày: `cd frontend` rồi `npm test`.
+
+Chat trả lời trực tiếp ở đầu rồi diễn giải bằng các đoạn văn ngắn, chỉ liệt kê khi cần phân biệt trường hợp. `/chat/stream` bổ sung sự kiện `answer` với `{answer: "toàn bộ phần văn bản đang soạn"}`: client thay nội dung nháp theo mỗi sự kiện, không nối chuỗi. Nội dung xuất hiện ngay trong lúc mô hình sinh JSON, không hiển thị envelope; nhãn đang kiểm chứng phân biệt với bản cuối. Bản nháp bị từ chối được xóa bằng `answer` rỗng; `done` thay bằng kết quả đã kiểm chứng và trích dẫn. Chỉ bản cuối được lưu lịch sử/bộ nhớ; `step`/`done`/`error` giữ nguyên. Vilao dùng HTTP streaming, các provider khác dùng `astream` của adapter sẵn có; PII vẫn được che trước khi gửi và khôi phục khi hiển thị.
+
+Với câu hỏi chỉ giải thích, mô hình bỏ `proposals` hoặc trả `null` được chuẩn hóa thành `[]`; không yêu cầu soạn lại chỉ vì thiếu danh sách rỗng. Bản nháp lỗi định dạng đề xuất vẫn được giữ làm ngữ cảnh sửa, cùng các bước kiểm chứng nguồn và giới hạn thử hiện có. Hồi quy: `test_qa_explanation_scope.py`.
+
+Yêu cầu “tôi muốn sửa ... cụ thể hơn” chưa có câu chữ mới đi vào luồng soạn đề xuất; chỉ kiểm bản sửa khi người dùng cung cấp câu chữ hoặc yêu cầu đánh giá bản mới/bản đã gợi ý. Với yêu cầu soạn chế độ bảo hiểm, nguồn chi tiết về mức đóng và căn cứ lương được bổ sung khi đã tìm thấy nghĩa vụ tham gia bảo hiểm theo Điều 168 Bộ luật Lao động; không tự áp dụng nguồn này cho bảo hiểm thương mại.
+
+“Cụ thể hơn” được giữ như yêu cầu soạn chi tiết thay vì bị ép thành dẫn chiếu chung. Nhãn số Điều do mô hình trả như `Điều 3` được chuẩn hóa về `3`; thẻ đề xuất vẫn phải qua kiểm định toàn văn và đúng số Điều trước khi áp dụng.
+
+Kiểm tra câu chữ bảo hiểm không nhận chữ “ghi” nằm trong “thất nghiệp” là ý định ghi nội dung hợp đồng. Trích dẫn diễn giải không lấy số Điều của nhận định phía sau cùng dòng để xét nguồn ở phía trước; nguồn thực sự không khớp vẫn bị chặn và bộ kiểm chứng nội dung giữ nguyên.
+
+Các cách nói “dùng phép”, “trừ phép”, “sử dụng phép” được nhận diện để bổ sung nguồn nghỉ hằng năm; không chỉ tra thai sản khi câu hỏi có “vợ bầu”. Planner, prompt trả lời và checker giữ riêng giai đoạn mang thai với sinh con. Câu hỏi “có cần/phải” ưu tiên câu trả lời trực tiếp có điều kiện trước phần giải thích, tránh kể các trường hợp không liên quan.
 
 Báo cáo đặt **Nội dung hợp đồng** ngay dưới **Hồ sơ hợp đồng**, có số lượng và số thứ tự cho các nhóm Nghiêm trọng, Cần chú ý, Thông tin đối chiếu và Góp ý. Nhận xét mở sẵn, đóng độc lập; mục **Nội dung bổ sung** tách bắt buộc và góp ý bổ sung không bắt buộc, đặt nội dung cạnh nguồn đối chiếu. Các mục đã có và không áp dụng được trình bày riêng, có nguồn luật theo từng mục; khi mở báo cáo cũ, hệ thống bổ sung nguồn từ corpus theo ngày đối chiếu đã lưu, không chạy lại AI hay ghi đè snapshot. Nhãn nguồn đọc từ điểm → khoản → Điều → số văn bản. Nút trao đổi mở hộp chọn phiên, mặc định tạo phiên mới; câu hỏi mang đúng mục báo cáo và phiên bản đã chọn, đính kèm chỉ gắn với phiên đích.
 
@@ -42,7 +54,7 @@ Chat tự highlight tham chiếu Điều/khoản trong nội dung và tách danh
 
 - Đã chạy full 369 câu QA và 117 hợp đồng (18/11/2026): test QA correctness 76,4%, đúng đủ 68,8%; F1 tại 93 Điều test có nhãn sau toàn workflow là 71,2%, với báo nhầm cao. Xem [báo cáo full và nguyên nhân lỗi](docs/bo_test_hoi_dong/KET_QUA_FULL_QA_WORKFLOW.md). Kết quả tự động trên dữ liệu tổng hợp, không phải xác nhận pháp lý. [Báo cáo v1](docs/bo_test_hoi_dong/KET_QUA_BO_TEST_V1.md) là mốc lịch sử theo cách chấm cũ; F1 0,86 ở đó đo trên Điều đã chỉ sẵn. Chưa có gold đầy đủ mọi rủi ro để công bố F1 toàn hợp đồng.
 - Điều khoản mà mô hình không đánh giá được (lỗi, hết quota, JSON hỏng) được báo là "chưa kiểm" trong `analysis.coverage`, không phải "ổn".
-- Một nhà cung cấp LLM mỗi lần chạy, chọn bằng `LLM_PROVIDER`: mặc định `groq` (model `openai/gpt-oss-120b`, cấu hình đã dùng để đánh giá), tuỳ chọn `gemini`. Tham số `provider` của API chỉ có một giá trị.
+- Một nhà cung cấp LLM mỗi lần chạy, chọn bằng `LLM_PROVIDER`: mặc định `vilao` (model `chib/deepseek-v4.1-flash`), tuỳ chọn `groq` (model `openai/gpt-oss-120b`, cấu hình đã dùng để đánh giá) hoặc `gemini`. Vilao gọi `POST https://api.vilao.ai/v1/chat/completions`, lấy key từ `VILAO_API_KEY`; có thể đổi model bằng `VILAO_MODEL`. Tham số `provider` của API giữ nguyên giá trị công khai `standard` và alias cũ. Điểm đánh giá Groq bên dưới không đại diện cho model Vilao mới.
 - Không hỗ trợ `.doc` (chuyển sang `.docx`). Giới hạn tải lên 10 MB.
 - Bước duyệt thủ công (`review_mode`, `POST /analyze/resume`) chỉ có ở API, giao diện chưa dùng. API không nhận ngày hiệu lực (`as_of`); ngày áp dụng luật lấy từ ngày ký trong hợp đồng.
 - Hiệu lực luật: văn bản có trạng thái "hết hiệu lực một phần" mặc định bị loại khỏi truy xuất; chỉ Bộ luật Lao động 2019, Nghị định 145/2020 và Luật An toàn vệ sinh lao động 2015 đã được bật lại (xem [`docs/kiem_tra_hieu_luc.md`](docs/kiem_tra_hieu_luc.md)).
@@ -59,14 +71,14 @@ OCR ảnh và PDF scan chạy local bằng Tesseract với bộ tiếng Việt (
 
 OCR xoay theo EXIF, ghép nền trắng cho ảnh trong suốt và giữ thứ tự dòng. Khi lượt đọc đầu có từ độ tin cậy thấp, hệ thống thử thêm ảnh nhị phân và chỉ chọn nếu điểm OCR cao hơn, số từ và độ dài còn ít nhất 90% lượt đầu; không sửa đoán số tiền, tỷ lệ hay tên bên. Điểm OCR chỉ dùng chọn lượt đọc, không phải tỷ lệ chính xác. Ảnh quá nhỏ vẫn có thể sai chữ/số: nên tải PDF có lớp chữ, DOCX hoặc ảnh rõ hơn. Ngày bị cắt dở không được dùng để chọn hiệu lực luật; ngày do LLM bổ sung phải xuất hiện trong nguồn. Sau khi cập nhật code cần restart API và tải lại ảnh để OCR lại; báo cáo đã lưu không tự thay đổi.
 
-Khi cập nhật `.env`: dùng `GROQ_API_KEY` (không khai báo đồng thời alias cũ `GROG_KEY`); bỏ `NEO4J_URI`, `NEO4J_USER`, `NEO4J_PASSWORD`, `NEO4J_BOLT_PORT`, `MAX_CHUNK_SIZE` và `CHUNK_OVERLAP`. Chunking hiện dùng `EMBEDDING_MAX_SEQ_LENGTH`. `DATABASE_URL` cho công cụ chạy trên máy phải khớp `POSTGRES_PORT` và `POSTGRES_*`; trong container API, Compose tự dùng host `postgres` với cổng nội bộ 5432. Giữ `LANGCHAIN_TRACING_V2=false` với hợp đồng thật.
+Khi cập nhật `.env` cũ để chuyển sang Vilao: đặt `LLM_PROVIDER=vilao`, điền `VILAO_API_KEY` và tùy chọn `VILAO_MODEL=chib/deepseek-v4.1-flash`, rồi tạo lại container API bằng `docker compose up -d --no-deps --force-recreate api` (chạy Python trực tiếp thì restart tiến trình). Với Groq, dùng `GROQ_API_KEY` (không khai báo đồng thời alias cũ `GROG_KEY`). Bỏ `NEO4J_URI`, `NEO4J_USER`, `NEO4J_PASSWORD`, `NEO4J_BOLT_PORT`, `MAX_CHUNK_SIZE` và `CHUNK_OVERLAP`. Chunking hiện dùng `EMBEDDING_MAX_SEQ_LENGTH`. `DATABASE_URL` cho công cụ chạy trên máy phải khớp `POSTGRES_PORT` và `POSTGRES_*`; trong container API, Compose tự dùng host `postgres` với cổng nội bộ 5432. Giữ `LANGCHAIN_TRACING_V2=false` với hợp đồng thật.
 
 Cần [Docker Desktop](https://www.docker.com/products/docker-desktop/). Không cần cài Python/Node trên máy.
 
 ```powershell
 # 1) Cấu hình
 copy .env.example .env
-# Điền GROQ_API_KEY (hoặc GROG_KEY) và JWT_SECRET; muốn dùng Gemini thì đặt LLM_PROVIDER=gemini và điền GEMINI_API_KEY (không để giá trị mặc định)
+# Điền VILAO_API_KEY và JWT_SECRET; giữ LLM_PROVIDER=vilao (không để JWT_SECRET mặc định)
 
 # 2) Build & chạy toàn bộ stack
 docker compose up --build -d
@@ -127,10 +139,10 @@ cd frontend && npm install && npm run dev      # lint: npm run lint, build: npm 
 
 | Nhóm | Biến |
 |---|---|
-| Bắt buộc | `GROQ_API_KEY` (hoặc `GROG_KEY`; hoặc `GEMINI_API_KEY` khi `LLM_PROVIDER=gemini`), `JWT_SECRET` (khác giá trị mặc định, nếu không app không khởi động) |
+| Bắt buộc | `VILAO_API_KEY` (hoặc `GROQ_API_KEY` khi `LLM_PROVIDER=groq`, `GEMINI_API_KEY` khi `LLM_PROVIDER=gemini`), `JWT_SECRET` (khác giá trị mặc định, nếu không app không khởi động) |
 | Luật đỏ | `RED_FLAG_NEGATION_CHECK` (mặc định `false`; `true` = bước quét bỏ qua câu phủ định, xem `docs/NHAT_KY_THAY_DOI.md`) |
 | Judge | `JUDGE_FINDING_TYPES`, `RED_FLAG_LLM_VERIFY` (mặc định `false`, chưa đánh giá; `true` = tách "vi phạm" khỏi "thiếu / góp ý", và cho judge kiểm lại cờ của luật cố định; xem `docs/NHAT_KY_THAY_DOI.md`) |
-| LLM | `LLM_PROVIDER` (`groq` mặc định | `gemini`), `GROQ_MODEL` (mặc định `openai/gpt-oss-120b`) |
+| LLM | `LLM_PROVIDER` (`vilao` mặc định, `groq`, `gemini`), `VILAO_MODEL` (mặc định `chib/deepseek-v4.1-flash`), `GROQ_MODEL` (mặc định `openai/gpt-oss-120b`) |
 | LLM dự phòng (Gemini) | `GEMINI_API_KEY_1`, `GEMINI_API_KEY_2`, `GEMINI_API_KEY_3`: key bổ sung. Khi key đang dùng hết quota theo ngày, client chuyển sang key kế tiếp (`app/agents/llm_client.py`). Quota theo phút vẫn chờ rồi thử lại trên cùng key. |
 | LLM / embedding | `GEMINI_MODEL`, `EMBEDDING_MODEL`, `EMBEDDING_DIM`, `EMBEDDING_DEVICE`, `EMBEDDING_TRUST_REMOTE_CODE`, `EMBEDDING_NORMALIZE`, `EMBEDDING_MAX_SEQ_LENGTH`, `HF_TOKEN` |
 | Database | `DATABASE_URL`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `POSTGRES_PORT` |
@@ -141,6 +153,8 @@ cd frontend && npm install && npm run dev      # lint: npm run lint, build: npm 
 ### Test
 
 Judge gọi client với `json_mode=True` (dùng cấu hình JSON có sẵn của provider), kể cả khi sửa câu trả lời hoặc đổi key. Chỉ chuẩn hóa hoa/thường và khoảng trắng của nhãn enum; nhãn lạ vẫn bị loại. Log verdict bị loại ghi nguyên nhân định dạng/nhãn, không thêm nội dung hợp đồng. Test: `tests/unit/test_llm_retry.py`, `tests/unit/test_risk_flagger.py`.
+
+Vilao dùng httpx và LangChain có sẵn, không thêm dependency. Checker DeepSeek dùng `response_format=json_object` và `max_tokens=8192`; JSON Schema riêng của Groq không được gửi sang Vilao, các kiểm tra căn cứ/điều kiện ở backend vẫn giữ nguyên. Các caller khác giữ giới hạn token mặc định của provider. Test HTTP đồng bộ/bất đồng bộ dùng MockTransport và key giả trong `test_llm_retry.py`, `test_qa_groq_payload.py`; chưa kiểm chứng dịch vụ Vilao bằng key thật.
 
 Phân tích từng Điều ưu tiên các Điều BLLĐ được dẫn rõ, giữ nguồn truy hồi của các văn bản khác khi bổ sung nguồn theo chủ đề và tra riêng Luật Bảo vệ dữ liệu cá nhân, Luật Sở hữu trí tuệ cùng luật sửa đổi trong corpus bằng tên văn bản đầy đủ. Với điều khoản hỗn hợp, truy vấn sở hữu trí tuệ lấy riêng đoạn thỏa thuận liên quan; nguồn ghép toàn Điều giữ path từng khoản để trích đúng vị trí. Ngữ cảnh giữ toàn văn điều khoản và các nguồn đã chọn, không cắt giữa đoạn luật. Nhận xét phải có câu hợp đồng trích nguyên văn; nội dung bị cho là thiếu được đối chiếu lại với điều khoản, điều dẫn chiếu và bối cảnh đã cung cấp trong số lượt thử hiện có. Không buộc liệt kê lại căn cứ chấm dứt khi điều khoản đã giới hạn theo trường hợp/trình tự pháp luật quy định. Không xác minh được nguồn luật thì chỉ trả giới hạn kiểm chứng, bỏ kết luận/khuyến nghị/bản sửa chưa có căn cứ; không coi thiếu trích dẫn luật là lỗi hợp đồng. Đây là chốt kiểm chứng trích dẫn và câu chữ, không bảo đảm mọi suy luận pháp lý đều đúng. Báo cáo cũ cần phân tích lại để nhận kết quả mới.
 
@@ -392,7 +406,13 @@ python -m pytest tests/unit/test_legal_corpus_parser.py tests/unit/test_clause_a
 
 Trong báo cáo, chọn **Thảo luận / sửa mục này** để chuyển đúng mục và phiên bản sang chat. Có thể tiếp tục cuộc trò chuyện hiện tại hoặc tạo mới với góc nhìn trung lập, bảo vệ bên A hoặc bên B. Góc nhìn gắn với cuộc trò chuyện; bộ chọn bên dùng cho cuộc trò chuyện mới. Graph trong câu trả lời chỉ dùng nguồn đã xác minh; nguồn ghép toàn Điều được dựng ở cấp Điều, tối đa 12 nguồn. Các quan hệ mở rộng phục vụ tra cứu, không phải nguồn đã được AI trích.
 
-QA giữ nguyên các nguồn luật đã chọn, gồm điều kiện và ngoại lệ; không cắt giữa Điều để giới hạn ký tự. Mã nguồn ghép/khác cách viết được đối chiếu từng Điều; trích dẫn không khớp phải sửa lại trước khi lưu. Khi yêu cầu bản soạn chỉ dẫn chiếu luật, câu chữ tránh liệt kê lại thủ tục, không chứa mã nguồn chat và không lặp toàn văn trong phần giải thích. Kiểm tra này dùng lại giới hạn thử hiện có, không bảo đảm mọi nhận định pháp lý đều đúng.
+QA giữ nguyên các nguồn luật đã chọn, gồm điều kiện và ngoại lệ; không cắt giữa Điều để giới hạn ký tự. Mã nguồn ghép/khác cách viết được đối chiếu từng Điều; trích dẫn không khớp phải sửa lại trước khi lưu. Với nguồn ghi rõ sửa đổi/bổ sung toàn Điều, mã nguồn được đối chiếu cả Điều được sửa, giữ liên kết tới văn bản sửa đổi; việc chỉ nhắc tới Điều khác không đủ để xác minh. Câu trả lời rỗng hoặc chỉ dấu câu bị yêu cầu sửa trước khi gọi bộ kiểm chứng. Khi yêu cầu bản soạn chỉ dẫn chiếu luật, câu chữ tránh liệt kê lại thủ tục, không chứa mã nguồn chat và không lặp toàn văn trong phần giải thích. Kiểm tra này dùng lại giới hạn thử hiện có, không bảo đảm mọi nhận định pháp lý đều đúng.
+
+Chẩn đoán lỗi nháp QA: `LLM response` ghi model, finish reason, số ký tự và token; `QA generate start` ghi contract/thread, lượt thử, mode và số nguồn; `QA draft rejected` nêu `empty_answer`, `invalid_json`, `citation_mismatch` hoặc `grounding_failed`. `QA grounding result` ghi số phần nguồn cần kiểm/đã trả; `QA generation failed` ghi `retry_budget_exhausted` và cờ feedback. Các dòng chẩn đoán mới không ghi prompt, câu trả lời hay nội dung feedback. HTTP 200 và `finish_reason=stop` chỉ xác nhận LLM trả response; `QA draft accepted` mới xác nhận bản nháp đã qua kiểm tra. Prompt trả lời trực tiếp yêu cầu nội dung thật và nêu giới hạn khi thiếu số liệu, không chép khung mẫu/dấu ba chấm.
+
+Tra mức đóng bảo hiểm: `qa_evidence.augment_insurance_evidence` bổ sung đúng Điều quy định mức đóng và căn cứ tiền lương từ bản hợp nhất BHXH 19/VBHN-VPQH ngày 12/02/2026 (hoặc Luật 41/2024 đúng thời điểm), Nghị định 188/2025, 374/2025, 58/2020 và phần sửa đổi tại Nghị định 158/2025. Định danh văn bản kiểm bằng số hiệu, loại, tên, ngày ban hành và hiệu lực; tỷ lệ không được ghi cứng vào câu trả lời. Câu nối tiếp dùng chủ đề người dùng gần nhất. Hồi quy: `tests/unit/test_qa_insurance_rates.py`. Corpus local đã bổ sung toàn văn BHXH từ Công báo, nguồn và artifact chuẩn bị tại `outputs/insurance_retrieval_20261208/`; bản hợp nhất chỉ được dùng từ 01/07/2026 khi các sửa đổi trong bản đó đã có hiệu lực.
+
+Khi đã có nguồn thực đóng, câu hỏi mức đóng thông thường không kèm lại Điều chỉ nêu trần BHYT/BHTN; câu hỏi trần/tối đa vẫn giữ chúng. Lượt sửa trích dẫn/kiểm chứng nhận cả bản nháp bị từ chối trong state nội bộ `_rejected_draft`, tách khỏi history/memory và xóa khi bắt đầu câu mới; không tăng số lượt thử. Checker chỉ ghi lỗi cần sửa trong `issues`, không biến lời lưu ý đã đáp ứng hoặc việc không chép nguyên văn danh mục chủ thể thành lỗi.
 
 Chọn các đề xuất, sửa toàn văn Điều nếu cần, bấm **Xem và kiểm tra**, đọc kết quả/rủi ro còn lại rồi **Xác nhận áp dụng và tạo phiên bản**. Hỗ trợ thay một Điều hoặc bổ sung Điều có số chưa dùng sau một Điều xác định. Không tự xóa, đánh lại số hay sửa tham chiếu chéo. Nếu số Điều trùng hoặc vị trí không rõ, thao tác bị từ chối. Kiểm tra pháp lý chưa đủ dữ kiện/căn cứ thì phải thảo luận tiếp.
 

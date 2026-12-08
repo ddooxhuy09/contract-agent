@@ -20,8 +20,10 @@ class Settings(BaseSettings):
     gemini_api_key_3: str = ""
     gemini_model: str = "gemini-2.5-flash"
 
-    # LLM_PROVIDER: "groq" (default, the configuration evaluated) or "gemini". Groq key: GROQ_API_KEY or GROG_KEY.
-    llm_provider: str = "groq"
+    # LLM_PROVIDER: "vilao" (default), "groq" (the configuration evaluated), or "gemini".
+    llm_provider: str = "vilao"
+    vilao_api_key: str = ""
+    vilao_model: str = "chib/deepseek-v4.1-flash"
     groq_api_key: str = Field("", validation_alias=AliasChoices("GROG_KEY", "GROQ_API_KEY"))
     groq_model: str = "openai/gpt-oss-120b"
 

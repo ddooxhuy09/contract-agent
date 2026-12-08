@@ -49,12 +49,13 @@ def test_followup_ignores_instructions_in_old_attachment():
     assert qa_followup_context(QUESTION, history) == PREVIOUS
 
 
-def test_retrieval_and_planner_get_same_leave_context(monkeypatch):
+@pytest.mark.parametrize('has_contract', [False, True])
+def test_retrieval_and_planner_get_same_leave_context(monkeypatch, has_contract):
     seen = []
 
     def contracts(query, _contract_id):
         assert PREVIOUS in query and 'OLD_' not in query
-        return [Document(page_content='Hợp đồng lao động. Kỷ luật phạt tiền.', metadata={'clause_number': '4'})]
+        return [Document(page_content='Hợp đồng lao động. Kỷ luật phạt tiền.', metadata={'clause_number': '4'})] if has_contract else []
 
     def planner(query, *args):
         assert 'đám cưới' in query and 'OLD_' not in query
@@ -82,7 +83,7 @@ def test_retrieval_and_planner_get_same_leave_context(monkeypatch):
 
 
 def test_grounding_sees_previous_user_question_without_ai_conclusion(monkeypatch):
-    async def model(_model, messages):
+    async def model(_model, messages, **kwargs):
         payload = json.loads(messages[-1].content.split('>', 1)[1].rsplit('<', 1)[0])
         assert payload['question'] == QUESTION
         assert payload['followup_context'] == PREVIOUS
@@ -100,7 +101,7 @@ def test_clarification_is_checked_before_becoming_a_message(monkeypatch, in_scop
     seen = []
     clarification = 'Bạn dự định nghỉ thêm bao nhiêu ngày?' if in_scope else 'Mức phạt tiền tối đa là bao nhiêu?'
 
-    async def model(_model, messages):
+    async def model(_model, messages, **kwargs):
         if messages[0].content == qa.QA_GROUNDING_CHECK_PROMPT:
             payload = json.loads(messages[-1].content.split('>', 1)[1].rsplit('<', 1)[0])
             assert payload['followup_context'] == PREVIOUS and payload['answer'] == clarification
@@ -118,3 +119,65 @@ def test_clarification_is_checked_before_becoming_a_message(monkeypatch, in_scop
         assert result['messages'][0].content == clarification
     else:
         assert 'messages' not in result and result['_answer_feedback']
+
+
+@pytest.mark.parametrize('streaming', [False, True])
+def test_followup_retries_wrong_clarification_before_history_and_memory(monkeypatch, streaming):
+    from langgraph.checkpoint.memory import MemorySaver
+
+    thread = 'synthetic-followup'
+    good = 'Kết hôn được nghỉ 3 ngày hưởng nguyên lương theo Điều 115 [L1].'
+    saved, attempts = [], []
+
+    def contracts(query, _contract_id):
+        assert PREVIOUS in query
+        return []
+
+    async def memory(*args):
+        return ''
+
+    async def model(_model, messages, **kwargs):
+        if messages[0].content == qa.QA_GROUNDING_CHECK_PROMPT:
+            payload = json.loads(messages[-1].content.split('>', 1)[1].rsplit('<', 1)[0])
+            assert payload['followup_context'] == PREVIOUS
+            supported = payload['answer'] == good
+            return json.dumps({'in_scope': supported, 'supported': supported,
+                'issues': [] if supported else ['Câu hỏi về mức phạt không liên quan nghỉ cưới.'],
+                'legal_claims': [{'claim_id': 'A1', 'source_id': 'L1', 'quote': LAW,
+                                  'comparison': 'Cùng sự kiện kết hôn và chế độ nghỉ.'}] if supported else []})
+        attempts.append(1)
+        if len(attempts) == 1:
+            return json.dumps({'needs_clarification': True, 'clarification_question': 'Mức phạt tiền tối đa là bao nhiêu?'})
+        return json.dumps({'answer': good, 'needs_clarification': False, 'cited_legal_sources': ['L1'], 'proposals': []})
+
+    async def remember(_id, _question, answer, _clauses):
+        saved.append(answer)
+
+    monkeypatch.setattr(qa, '_compiled_graph', None)
+    monkeypatch.setattr(qa, 'get_checkpointer', lambda: MemorySaver())
+    monkeypatch.setattr(qa, '_retrieve_contract_docs', contracts)
+    monkeypatch.setattr(qa, 'retrieve_legal', lambda *a, **k: [Document(page_content=LAW, metadata={
+        'article': 115, 'doc_number': '45/2019/QH14', 'score': .95})])
+    monkeypatch.setattr(qa, 'augment_legal_evidence', lambda docs, *a, **k: docs)
+    monkeypatch.setattr(qa, 'load_qa_memory', memory)
+    monkeypatch.setattr(qa, 'get_chat_model', lambda *a, **k: object())
+    monkeypatch.setattr(qa, 'ainvoke_masked', model)
+    monkeypatch.setattr(qa, '_grounding_feedback', _real_checker)
+    monkeypatch.setattr(qa, 'save_qa_memory', remember)
+
+    async def run():
+        graph = qa._get_graph()
+        await graph.aupdate_state(qa._qa_config(thread), {'messages': followup_state()['messages'][:-1]}, as_node='remember')
+        context = {'thread_id': thread, 'version_id': thread + ':original'}
+        if streaming:
+            events = [event async for event in qa.stream_answer_events(QUESTION, 'synthetic-followup', 'groq', context=context)]
+            answer = next(json.loads(event.split('data: ', 1)[1])['answer'] for event in events if event.startswith('event: done'))
+        else:
+            answer = (await qa.answer_question(QUESTION, 'synthetic-followup', 'groq', context=context)).answer
+        snapshot = await graph.aget_state(qa._qa_config(thread))
+        history = await qa.get_conversation_history('synthetic-followup', thread)
+        assert answer == snapshot.values['messages'][-1].content == history[-1].answer
+        assert 'Kết hôn được nghỉ 3 ngày' in answer and 'phạt tiền' not in answer
+        assert saved == [answer] and len(attempts) == 2
+
+    asyncio.run(run())

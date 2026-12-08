@@ -2,6 +2,14 @@
 
 Đồ thị hỏi đáp trong `app/agents/qa_agent.py`.
 
+Trong `generate`, nhận diện câu hỏi về nghĩa vụ ghi hợp đồng dùng đúng ranh giới từ; nội dung bảo hiểm thất nghiệp trong bản cần kiểm không tự kích hoạt giới hạn cho câu hỏi “có cần ghi”. Bộ kiểm mã nguồn không dùng Điều của nhận định sau để bác trích dẫn diễn giải trước đó trên cùng dòng; mã đứng trước nhãn Điều vẫn được đối chiếu. Không thay node/cạnh, retry hay bộ kiểm chứng nhận định.
+
+Trong `retrieve`, ý định muốn sửa nhưng chưa có câu chữ và chưa yêu cầu đánh giá bản sửa đi vào `generate` với ngữ cảnh soạn mới; không đưa nguyên câu yêu cầu làm “Nội dung đề xuất cần kiểm tra”. Yêu cầu soạn chế độ bảo hiểm được bổ sung nguồn chi tiết về đóng/căn cứ lương khi đã có Điều 168 BLLĐ. Không thêm node/cạnh, không nới kiểm số liệu hoặc ngân sách thử lại.
+
+Trong `generate`, SSE `answer` phát snapshot phần diễn giải đang sinh từ JSON thông qua custom stream của LangGraph; Vilao đọc token bằng HTTP streaming. Client hiện nhãn đang kiểm chứng. Khi kiểm chứng thất bại, phát snapshot rỗng để xóa nháp trước lượt sửa; `done` thay bằng bản cuối đã kiểm chứng. Chỉ bản cuối vào checkpoint messages/history/memory; các node/cạnh và giới hạn thử lại giữ nguyên. Prompt đặt câu trả lời trực tiếp trước phần giải thích; không ép kết luận chắc chắn khi thiếu nguồn. Test: `test_qa_streaming.py`, `test_qa_self_correct.py`.
+
+Giải thích trực tiếp cho phép `proposals` vắng/null và chuẩn hóa thành danh sách rỗng trước kiểm định dạng; nhánh soạn sửa giữ kiểm cấu trúc. Retrieve nhận “dùng/trừ/sử dụng phép” để bổ sung căn cứ nghỉ hằng năm. Planner/generate/checker giữ thời điểm sự kiện của câu gốc (mang thai khác sinh con), không thay dữ kiện theo diễn đạt lại. Không thêm node/cạnh hoặc lượt thử.
+
 Trong retrieve/generate, câu “nhưng mà … thì sao?” nhận ngữ cảnh từ chuỗi câu hỏi người dùng tới câu độc lập gần nhất; không lấy chủ đề từ câu trả lời AI sai trước đó. Checker nhận cùng `followup_context` để kiểm phạm vi cả câu trả lời lẫn câu hỏi làm rõ. Câu hỏi làm rõ sai phạm vi đi cạnh validation failed hiện có; không thêm node/cạnh hoặc ngân sách retry. Hồi quy: `tests/unit/test_qa_leave_followup.py`.
 
 Trong generate của thảo luận phương án mới, prompt soạn tách khỏi kiểm bản sửa. Kiểm chứng bắt buộc từng proposal và điều kiện/ngoại lệ qua JSON Schema phẳng trên Groq, sau đó backend đối chiếu ID nguồn; không thay node/cạnh/retry. Guard trước lưu chặn bỏ khoản gốc hoặc tự đặt thủ tục hòa giải chung không giữ ngoại lệ. Số Điều hợp đồng được tách khỏi số Điều luật trong liên kết trích dẫn. Test JSON/SSE và kiểm chứng mô hình thật đã đối chiếu kết quả với Postgres checkpoint đọc lại từ graph mới.

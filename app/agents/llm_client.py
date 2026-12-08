@@ -3,12 +3,20 @@
 from __future__ import annotations
 
 import re
+import json
+from collections.abc import Callable
 import threading
 import time
 import traceback
 
+import httpx
+
 from langchain_core.callbacks import BaseCallbackHandler
-from langchain_core.messages import SystemMessage
+from langchain_core.language_models.chat_models import BaseChatModel
+from langchain_core.messages import AIMessage, AIMessageChunk, SystemMessage, convert_to_openai_messages
+from langchain_core.outputs import ChatGeneration, ChatGenerationChunk, ChatResult
+from langchain_core.utils.json import parse_partial_json
+from pydantic import SecretStr
 from langchain_google_genai import ChatGoogleGenerativeAI
 
 from app.core.logging import logger
@@ -98,7 +106,7 @@ def rotate_api_key_on_key_failure(exc: BaseException, failed_key: str | None = N
     Returns True when a different key is now active.
     """
     global _key_index, _gemini_chat, _gemini_chat_json
-    if _use_groq():  # a single Groq key: nothing to rotate to
+    if _use_groq() or _use_vilao():  # a single key: nothing to rotate to
         return False
     reason = "per-day quota exhausted" if _is_daily_quota(exc) else (
         "model unavailable for this key" if _is_model_unavailable(exc) else "")
@@ -124,12 +132,18 @@ def keys_remaining() -> int:
 
 def get_providers() -> dict[str, dict[str, str]]:
     settings = get_settings()
+    if _use_vilao():
+        label, model = f"Vilao {settings.vilao_model}", settings.vilao_model
+    elif _use_groq():
+        label, model = f"Groq {settings.groq_model}", settings.groq_model
+    else:
+        label, model = "Gemini 2.5 Flash", settings.gemini_model
     return {
         "gemini": {
             "public_id": "standard",
             "alias": "Chuẩn",
-            "label": f"Groq {settings.groq_model}" if _use_groq() else "Gemini 2.5 Flash",
-            "model": settings.groq_model if _use_groq() else settings.gemini_model,
+            "label": label,
+            "model": model,
         },
     }
 
@@ -151,10 +165,15 @@ def resolve_provider(value: str | None) -> str:
 
 
 _groq_chats: dict[bool, object] = {}
+_vilao_chats: dict[bool, object] = {}
 
 
 def _use_groq() -> bool:
     return str(getattr(get_settings(), "llm_provider", "gemini")).strip().lower() == "groq"
+
+
+def _use_vilao() -> bool:
+    return str(getattr(get_settings(), "llm_provider", "gemini")).strip().lower() == "vilao"
 
 
 def _groq_model(json_mode: bool):
@@ -175,6 +194,113 @@ def _groq_model(json_mode: bool):
     return _groq_chats[json_mode]
 
 
+class VilaoChatModel(BaseChatModel):
+    model: str
+    api_key: SecretStr
+    json_mode: bool = False
+
+    @property
+    def _llm_type(self) -> str:
+        return "vilao"
+
+    def _payload(self, messages, stop, **kwargs) -> dict:
+        payload = {
+            "model": self.model,
+            "messages": convert_to_openai_messages(messages),
+            "temperature": 0,
+            "stream": False,
+        }
+        if self.json_mode:
+            payload["response_format"] = {"type": "json_object"}
+        if stop is not None:
+            payload["stop"] = stop
+        return {**payload, **kwargs}
+
+    def _result(self, response: httpx.Response) -> ChatResult:
+        response.raise_for_status()
+        data = response.json()
+        choice = data["choices"][0]
+        usage = data.get("usage") or {}
+        message = AIMessage(
+            content=choice["message"]["content"] or "",
+            response_metadata={
+                "finish_reason": choice.get("finish_reason"),
+                "model_name": data.get("model", self.model),
+                "token_usage": usage,
+            },
+            usage_metadata={
+                "input_tokens": usage.get("prompt_tokens", 0),
+                "output_tokens": usage.get("completion_tokens", 0),
+                "total_tokens": usage.get("total_tokens", 0),
+            } if usage else None,
+        )
+        return ChatResult(generations=[ChatGeneration(message=message)])
+
+    def _generate(self, messages, stop=None, run_manager=None, **kwargs) -> ChatResult:
+        with httpx.Client(timeout=120) as client:
+            response = client.post(
+                "https://api.vilao.ai/v1/chat/completions",
+                headers={"Authorization": f"Bearer {self.api_key.get_secret_value()}"},
+                json=self._payload(messages, stop, **kwargs),
+            )
+        return self._result(response)
+
+    async def _agenerate(self, messages, stop=None, run_manager=None, **kwargs) -> ChatResult:
+        async with httpx.AsyncClient(timeout=120) as client:
+            response = await client.post(
+                "https://api.vilao.ai/v1/chat/completions",
+                headers={"Authorization": f"Bearer {self.api_key.get_secret_value()}"},
+                json=self._payload(messages, stop, **kwargs),
+            )
+        return self._result(response)
+
+    async def _astream(self, messages, stop=None, run_manager=None, **kwargs):
+        async with httpx.AsyncClient(timeout=120) as client:
+            async with client.stream(
+                "POST", "https://api.vilao.ai/v1/chat/completions",
+                headers={"Authorization": f"Bearer {self.api_key.get_secret_value()}"},
+                json=self._payload(messages, stop, **{**kwargs, "stream": True,
+                    "stream_options": {"include_usage": True}}),
+            ) as response:
+                response.raise_for_status()
+                async for line in response.aiter_lines():
+                    if not line.startswith("data:"):
+                        continue
+                    data = line[5:].strip()
+                    if data == "[DONE]":
+                        break
+                    event = json.loads(data)
+                    if event.get("error"):
+                        raise ValueError("Vilao streaming response failed")
+                    choice = next(iter(event.get("choices") or []), {})
+                    usage = event.get("usage") or {}
+                    chunk = ChatGenerationChunk(message=AIMessageChunk(
+                        content=(choice.get("delta") or {}).get("content") or "",
+                        response_metadata={"model_name": event.get("model", self.model),
+                            "finish_reason": choice["finish_reason"]} if choice.get("finish_reason") else {},
+                        usage_metadata={"input_tokens": usage.get("prompt_tokens", 0),
+                            "output_tokens": usage.get("completion_tokens", 0),
+                            "total_tokens": usage.get("total_tokens", 0)} if usage else None,
+                    ))
+                    if run_manager:
+                        await run_manager.on_llm_new_token(chunk.text, chunk=chunk)
+                    yield chunk
+
+
+def _vilao_model(json_mode: bool):
+    if json_mode not in _vilao_chats:
+        settings = get_settings()
+        if not settings.vilao_api_key.strip():
+            raise ValueError("VILAO_API_KEY is required when LLM_PROVIDER=vilao")
+        _vilao_chats[json_mode] = VilaoChatModel(
+            model=settings.vilao_model,
+            api_key=settings.vilao_api_key,
+            json_mode=json_mode,
+            callbacks=[UsageCallback(settings.vilao_model), RawResponseLog()],
+        )
+    return _vilao_chats[json_mode]
+
+
 def get_chat_model(provider: str = DEFAULT_PROVIDER, *, json_mode: bool = False, max_completion_tokens: int | None = None, response_schema: dict | None = None) -> ChatGoogleGenerativeAI:
     """Return the underlying LangChain chat model, for callers that need message-list
     invocation (e.g. a LangGraph node building its own SystemMessage/HumanMessage prompt)
@@ -183,15 +309,16 @@ def get_chat_model(provider: str = DEFAULT_PROVIDER, *, json_mode: bool = False,
     json_mode=True pins ``response_mime_type=="application/json"`` so the model emits a
     strict JSON envelope (no fences, no prose) for the structured-answer nodes; the
     plain-text instance is kept apart because other callers (query rewrite) need prose.
-    max_completion_tokens binds a limit to this Groq call without changing the cached model's defaults.
+    max_completion_tokens binds a per-call limit (max_tokens on Vilao) without changing cached defaults.
     """
     global _gemini_chat, _gemini_chat_json
-    if _use_groq():
-        model = _groq_model(json_mode)
+    if _use_groq() or _use_vilao():
+        model = _vilao_model(json_mode) if _use_vilao() else _groq_model(json_mode)
         options = {}
         if max_completion_tokens is not None:
-            options['max_completion_tokens'] = max_completion_tokens
-        if response_schema is not None:
+            options['max_tokens' if _use_vilao() else 'max_completion_tokens'] = max_completion_tokens
+        # DeepSeek uses JSON object mode; the QA checker still validates every field.
+        if response_schema is not None and _use_groq():
             options['response_format'] = {'type': 'json_schema', 'json_schema': {'name': 'qa_grounding', 'strict': True, 'schema': response_schema}}
         return model.bind(**options) if options else model
     if json_mode:
@@ -240,7 +367,7 @@ def _log_outgoing(text: str) -> None:
     logger.info("LLM request:\n%s", text)
 
 
-async def ainvoke_masked(model, messages: list) -> str:
+async def ainvoke_masked(model, messages: list, *, on_partial_json: Callable[[dict], None] | None = None) -> str:
     """``model.ainvoke(messages).content`` with personal data masked going out and restored coming back."""
     vault = PiiVault()
     for message in messages:
@@ -253,7 +380,35 @@ async def ainvoke_masked(model, messages: list) -> str:
     if vault.masking_notice():
         masked.insert(0, SystemMessage(content=vault.masking_notice()))
     _log_outgoing("\n---\n".join(f"[{m.type}] {m.content}" for m in masked))
-    return vault.unmask((await model.ainvoke(masked)).content)
+    if on_partial_json is None:
+        response = await model.ainvoke(masked)
+    else:
+        response = None
+        async for chunk in model.astream(masked):
+            response = chunk if response is None else response + chunk
+            try:
+                partial = parse_partial_json(response.content)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(partial, dict):
+                # Restore PII only after closing the partial envelope so quotes stay escaped.
+                restored = vault.unmask(json.dumps(partial, ensure_ascii=False))
+                try:
+                    restored.encode("utf-8")
+                except UnicodeEncodeError:
+                    # Wait for the second half of an escaped UTF-16 surrogate pair.
+                    continue
+                on_partial_json(json.loads(restored))
+        if response is None:
+            raise ValueError("Empty LLM stream")
+    metadata = getattr(response, 'response_metadata', None) or {}
+    usage = getattr(response, 'usage_metadata', None) or {}
+    logger.info(
+        'LLM response model=%s finish_reason=%s content_chars=%s input_tokens=%s output_tokens=%s',
+        metadata.get('model_name', 'unknown'), metadata.get('finish_reason', 'unknown'),
+        len(response.content), usage.get('input_tokens'), usage.get('output_tokens'),
+    )
+    return vault.unmask(response.content)
 
 
 def chat_completion(prompt: str, provider: str = DEFAULT_PROVIDER, *, json_mode: bool = False) -> str:

@@ -7,6 +7,8 @@ from app.agents.labor_red_flags import matching_law_blurbs
 from app.infrastructure.retrieval.query_rewrite import (
     augment_qa_retrieval_query,
     expand_legal_topic_query,
+    is_qa_followup,
+    qa_followup_context,
 )
 
 
@@ -69,3 +71,48 @@ def test_followup_uses_only_latest_exchange():
                HumanMessage(content='Tôi bị sa thải vì mang thai.'), AIMessage(content='Điều 4 hợp đồng.')]
     out = augment_qa_retrieval_query('Vậy có đúng luật không?', history)
     assert 'mang thai' in out and 'CCCD' not in out and '17' not in out
+
+
+@pytest.mark.parametrize('question', [
+    'đóng tối ta bao nhiêu phần trăm',
+    'đóng tối đa bao nhiêu phần trăm?',
+    'Vậy đóng tối thiểu bao nhiêu %?',
+    'mức đóng là bao nhiêu?',
+    'bao nhiêu phần trăm?',
+])
+def test_rate_followup_keeps_insurance_from_user_question(question):
+    previous = 'công ty phải đóng bảo hiểm bao nhiêu'
+    history = [HumanMessage(content='Lương làm thêm giờ tính thế nào?'),
+               AIMessage(content='OLD_TOPIC: làm thêm giờ.'),
+               HumanMessage(content=previous + '\n\nTrích đoạn đính kèm:\nOLD_ATTACHMENT'),
+               AIMessage(content='OLD_WRONG_ANSWER: tỷ lệ trái phiếu ngân hàng.')]
+    assert is_qa_followup(question)
+    assert qa_followup_context(question, history) == previous
+    query = augment_qa_retrieval_query(question, history)
+    assert previous in query and 'OLD_' not in query and 'làm thêm' not in query
+
+
+@pytest.mark.parametrize('question', [
+    'Đóng thuế thu nhập cá nhân bao nhiêu phần trăm?',
+    'Vậy mức phạt đi muộn tối đa là bao nhiêu?',
+    'Công ty phải đóng bảo hiểm bao nhiêu?',
+])
+def test_explicit_rate_question_does_not_inherit_another_topic(question):
+    history = [HumanMessage(content='Công ty phải đóng bảo hiểm bao nhiêu?')]
+    assert not is_qa_followup(question)
+    assert qa_followup_context(question, history) == ''
+    assert augment_qa_retrieval_query(question, history) == augment_qa_retrieval_query(question, [])
+
+
+def test_rate_followup_without_history_does_not_invent_insurance():
+    question = 'đóng tối đa bao nhiêu phần trăm?'
+    assert qa_followup_context(question, []) == ''
+    assert 'bảo hiểm' not in augment_qa_retrieval_query(question, [])
+
+
+def test_rate_followup_keeps_topics_without_a_keyword_booster():
+    previous = 'Quỹ đầu tư được mua trái phiếu với tỷ lệ nào'
+    history = [HumanMessage(content=previous)]
+    query = augment_qa_retrieval_query('bao nhiêu phần trăm?', history)
+    assert 'Quỹ đầu tư' in query and 'trái phiếu' in query
+    assert 'Bộ luật Lao động' not in query

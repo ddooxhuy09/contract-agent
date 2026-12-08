@@ -205,7 +205,7 @@ def test_logged_report_drift_is_repaired_before_checkpoint_and_memory(monkeypatc
         calls.append('search')
         return documents
 
-    async def model(_model, messages):
+    async def model(_model, messages, **kwargs):
         text = '\n'.join(m.content for m in messages)
         assert 'OLD_REPORT' not in text
         assert 'Công ty chấm dứt khi kết hôn.' not in text

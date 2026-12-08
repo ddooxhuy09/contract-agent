@@ -26,6 +26,12 @@ def test_topic_index_uses_every_heading_topic_and_ignores_incidental_body_words(
     assert evidence.topic_articles("Điều 14. Chấm dứt hợp đồng")[0] == 35
 
 
+@pytest.mark.parametrize('wording', ['dùng phép', 'trừ phép', 'sử dụng phép'])
+def test_bare_leave_question_includes_annual_leave_instead_of_only_maternity(wording):
+    question = f'tôi không thấy quy định về việc nghỉ chăm vợ bầu thì có cần {wording} không'
+    assert evidence.topic_articles(question)[:2] == (115, 113)
+
+
 def test_pregnancy_overtime_retrieves_special_protection_before_general_rules():
     for text in ['Không yêu cầu người mang thai làm thêm giờ.',
                  'Người mang thai phải làm thêm giờ nếu đã đồng ý.']:

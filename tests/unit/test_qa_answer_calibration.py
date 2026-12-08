@@ -12,6 +12,16 @@ from langchain_core.documents import Document
 LABOR = "Hợp đồng lao động; kỷ luật lao động theo pháp luật."
 
 
+def test_unemployment_insurance_word_does_not_become_contract_writing_intent():
+    question = ('Tôi muốn sửa Điều 3 thành: Người lao động thuộc đối tượng tham gia bảo hiểm '
+                'xã hội bắt buộc, bảo hiểm y tế bắt buộc và bảo hiểm thất nghiệp. '
+                'Kiểm tra bản sửa này, nêu rủi ro còn lại và căn cứ.')
+    assert not qa._asks_contract_writing_only(question)
+    answer = 'Căn cứ tiền lương đóng gồm khoản bổ sung trả thường xuyên. Cần đối chiếu các khoản theo nguồn, kể cả mốc 3 tháng.'
+    assert not qa._answer_calibration_feedback(answer, LABOR, question)
+    assert qa._asks_contract_writing_only('Có bắt buộc ghi thủ tục vào hợp đồng không?')
+
+
 def test_referenced_clause_does_not_displace_question_intent_after_query_rewrite(
     monkeypatch,
 ):
