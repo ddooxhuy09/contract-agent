@@ -9,10 +9,12 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.shared import Pt, Cm, RGBColor
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
+from docx.opc.constants import RELATIONSHIP_TYPE
 
 from app.core.dates import format_display_dates
 
-_INLINE = re.compile(r"(\*\*.+?\*\*|`[^`]+`)")  # odd split() parts are **bold** / `code`
+_INLINE = re.compile(r"(\*\*.+?\*\*|`[^`]+`|\[[^\]\n]+\]\(https?://[^\s<>]+\))")
+_LINK = re.compile(r"\[([^\]\n]+)\]\((https?://[^\s<>]+)\)")
 _TABLE_RULE = re.compile(r"\|[-| :]+\|")
 _HEADING = re.compile(r"(#{1,4}) (.*)")
 _CLAUSE = re.compile(r"Điều\s+\d+[.:]?")
@@ -67,6 +69,23 @@ def contract_blocks(text: str) -> list[tuple[str, str]]:
 def _add_runs(paragraph, text: str, bold: bool = False, italic: bool = False) -> None:
     for i, part in enumerate(_INLINE.split(text)):
         if not part:
+            continue
+        if link := _LINK.fullmatch(part):
+            hyperlink = OxmlElement("w:hyperlink")
+            hyperlink.set(qn("r:id"), paragraph.part.relate_to(link[2], RELATIONSHIP_TYPE.HYPERLINK, is_external=True))
+            run = OxmlElement("w:r")
+            props = OxmlElement("w:rPr")
+            color = OxmlElement("w:color")
+            color.set(qn("w:val"), "1E3A8A")
+            underline = OxmlElement("w:u")
+            underline.set(qn("w:val"), "single")
+            props.extend([color, underline])
+            run.append(props)
+            text_node = OxmlElement("w:t")
+            text_node.text = link[1]
+            run.append(text_node)
+            hyperlink.append(run)
+            paragraph._p.append(hyperlink)
             continue
         token = i % 2 == 1
         strong = token and part.startswith("**")
@@ -134,7 +153,7 @@ def to_docx(blocks: list[tuple[str, object]], title: str) -> bytes:
             continue
         if kind in ("h1", "h2", "h3", "h4"):
             paragraph = doc.add_heading(level=int(kind[1]))
-            if kind == "h2" and value.startswith("2. "):
+            if kind == "h2" and value.startswith(("2. ", "3. ", "4. ")):
                 paragraph.paragraph_format.page_break_before = True
         else:
             paragraph = doc.add_paragraph(style=_DOCX_STYLE.get(kind))
@@ -155,12 +174,17 @@ def to_docx(blocks: list[tuple[str, object]], title: str) -> bytes:
 
 
 def _inline_html(text: str) -> str:
-    return "".join(
-        html.escape(part) if i % 2 == 0
-        else f"<strong>{html.escape(part[2:-2])}</strong>" if part.startswith("**")
-        else f"<code>{html.escape(part[1:-1])}</code>"
-        for i, part in enumerate(_INLINE.split(text))
-    )
+    out = []
+    for i, part in enumerate(_INLINE.split(text)):
+        if link := _LINK.fullmatch(part):
+            out.append(f'<a href="{html.escape(link[2], quote=True)}">{html.escape(link[1])}</a>')
+        elif i % 2 == 0:
+            out.append(html.escape(part))
+        elif part.startswith("**"):
+            out.append(f"<strong>{html.escape(part[2:-2])}</strong>")
+        else:
+            out.append(f"<code>{html.escape(part[1:-1])}</code>")
+    return "".join(out)
 
 
 _HTML_TAG = {

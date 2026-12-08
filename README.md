@@ -151,6 +151,8 @@ Test unit không cần Postgres/Gemini (hiện 227 passed, 1 skipped khi có th�
 
 ## Đánh giá
 
+Vòng v9 ngày 07/12/2026 chỉ chạy DS48 một lần: [nguồn chính thống và đối chiếu](outputs/defense_eval_20261207_v9/REPORT.md). Nhãn máy khớp gold Đúng, nhưng vẫn chưa đủ căn cứ xác nhận quy tắc ngày nghỉ cho hạn thực tế; không coi khớp nhãn là đã thẩm định pháp lý hoàn toàn. Đã kiểm Phụ lục IX Báo cáo 5159/BC-VPCP năm 2023 và các điều liên quan của cơ chế một cửa; không lấy nội dung kiến nghị làm quy định. QA chặn việc hỏi người dùng giải thích luật, vẫn cho phép hỏi dữ kiện hồ sơ/giấy hẹn còn thiếu. Đề/nhãn giữ nguyên.
+
 Vòng chọn lọc v8 ngày 07/12/2026: [C028 và thẩm định DS48](outputs/defense_eval_20261207_v8/index.html). C028 đạt rubric **3/3 lượt cùng phiên bản**, Điều 2 giữ góp ý `info/gop_y` sau kiểm nguyên văn, không chứng nhận toàn hợp đồng. DS48 giữ gold Đúng và cờ mơ hồ về hạn ngày nghỉ; lượt cuối chưa kết luận, không tính đạt. Lưu cả mô hình thô và kết quả sau bộ kiểm, toàn bộ lượt thất bại; chỉ hai ID, không chạy toàn bộ hay sửa đề/nhãn.
 
 Vòng hồi quy chọn lọc v7 ngày 07/12/2026: [đối chiếu 7 ca và giới hạn còn lại](outputs/defense_eval_20261207_v7/index.html). Khôi phục TN10, TN29, C020, VG091, VG101; C028 chặn được suy diễn loại trừ nhưng còn chưa kết luận. DS48 tính được ngày nghỉ cuối kỳ nên khác gold gốc, giữ nguyên nhãn và đánh dấu cần thẩm định. Không chạy toàn bộ, không suy ra điểm toàn tập mới. Mọi lần thử và snapshot được lưu; đề/nhãn giữ nguyên SHA-256.
@@ -404,6 +406,10 @@ Chat JSON/SSE thêm tùy chọn `conversation_id`, `version_id`, `report_context
 - `GET /health`
 
 ### Hiển thị và xuất báo cáo
+
+Vòng sửa ba ca còn lại lưu tại [`outputs/remaining_regressions_20261207_v2/`](outputs/remaining_regressions_20261207_v2/): lần sửa suy luận yêu cầu đối chiếu câu nghĩa vụ với câu luật trước khi kết luận và đưa schema JSON đầy đủ kiểu danh sách. Giữ nguyên validator, budget retry, đề/gold; không coi điểm chạy chọn lọc là một lượt đầy đủ. DS48 có ghi chú riêng về khác biệt giữa ngày sự kiện 2024 và nguồn quy tắc ban hành năm 2025.
+
+Sửa hồi quy 07/12/2026: bộ trích bối cảnh chỉ lấy tên doanh nghiệp trong phần định danh trước các Điều, tránh mang hành vi ở Điều khác sang điều đang xét. Kiểm tra đầu ra phân biệt hành vi không được pháp luật cho phép với việc hợp đồng thiếu trích dẫn; điểm trong danh sách nội dung bắt buộc được đọc cùng đúng khoản cha. Vòng sửa suy luận tái đọc nguyên văn và nguồn, không tăng số lần thử hoặc sửa nhãn. QA kiểm suy diễn cam kết giai đoạn, câu hỏi yêu cầu người dùng giải thích luật và lập luận hạn chót từ việc nguồn không nhắc ngày nghỉ. Hồ sơ chạy chọn lọc, giữ nguyên đề/gold và mọi lần thử: [`outputs/fix_final_regressions_20261207/`](outputs/fix_final_regressions_20261207/).
 
 App/web và báo cáo dùng ngày `dd/mm/yyyy`; thời điểm có giờ được đổi sang giờ Việt Nam (UTC+7), còn ngày ký/ngày hiệu lực chỉ có ngày thì giữ nguyên ngày. Dữ liệu API/JSON vẫn giữ định dạng ISO để xử lý; liên kết nguồn không đổi.
 

@@ -8,12 +8,14 @@ export default function DiscussionPicker({ contractId, discussion, onClose, onOp
   const [conversations, setConversations] = useState([]);
   const [mode, setMode] = useState("new");
   const [selected, setSelected] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(Boolean(discussion));
+  const [perspective, setPerspective] = useState("neutral");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
     const element = dialog.current;
     element.showModal();
+    if (!discussion) return () => element.close();
     let cancelled = false;
     fetchConversations(contractId).then(res => {
       if (cancelled) return;
@@ -23,44 +25,49 @@ export default function DiscussionPicker({ contractId, discussion, onClose, onOp
     }).catch(err => { if (!cancelled) setError(err.message); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; element.close(); };
-  }, [contractId]);
+  }, [contractId, discussion]);
   const open = async event => {
     event.preventDefault();
     if (opening.current || (mode === "existing" && !selected)) return;
     opening.current = true; setBusy(true); setError("");
     try {
-      const id = mode === "new" ? (await createConversation(contractId, "neutral")).conversation_id : selected;
-      onOpen(id, discussion);
+      const created = mode === "new" ? await createConversation(contractId, perspective) : null;
+      onOpen(created?.conversation_id || selected, discussion, created);
     } catch (err) {
       setError(err.message); opening.current = false; setBusy(false);
     }
   };
   return <dialog ref={dialog} aria-labelledby="discussion-picker-title" onCancel={event => { event.preventDefault(); if (!busy) onClose(); }}
-    className="m-auto w-[calc(100%_-_2rem)] max-w-2xl max-h-[90dvh] overflow-y-auto rounded-xl border border-rule bg-paper-raised p-5 text-ink shadow-soft backdrop:bg-ink/40">
+    className={`m-auto w-[calc(100%_-_2rem)] ${discussion ? "max-w-2xl" : "max-w-md"} max-h-[90dvh] overflow-y-auto rounded-xl border border-rule bg-paper-raised p-5 text-ink shadow-soft backdrop:bg-ink/40`}>
     <form onSubmit={open}>
-      <h2 id="discussion-picker-title" className="text-lg font-semibold">Mở thảo luận</h2>
-      <p className="mt-2 text-sm text-ink-muted break-words">{reportText(discussion.title)}</p>
+      <h2 id="discussion-picker-title" className="text-lg font-semibold">{discussion ? "Mở thảo luận" : "Cuộc trò chuyện mới"}</h2>
+      {discussion && <p className="mt-2 text-sm text-ink-muted break-words">{reportText(discussion.title)}</p>}
       <fieldset disabled={busy} className="my-5 min-w-0 space-y-3">
-        <legend className="mb-2 text-sm font-medium">Chọn phiên thảo luận</legend>
+        {discussion && <><legend className="mb-2 text-sm font-medium">Chọn cuộc trò chuyện</legend>
         <label className="flex min-h-11 items-center gap-3 rounded-lg border border-rule p-3 cursor-pointer">
           <input autoFocus type="radio" name="discussion-mode" checked={mode === "new"} onChange={() => setMode("new")} />
-          <span>Tạo phiên mới <span className="text-xs text-ink-faint">· Mặc định</span></span>
+          <span>Tạo cuộc trò chuyện mới</span>
         </label>
         <label className={`flex min-h-11 items-center gap-3 rounded-lg border border-rule p-3 ${!conversations.length || loading ? "opacity-50" : "cursor-pointer"}`}>
           <input type="radio" name="discussion-mode" checked={mode === "existing"} disabled={loading || !conversations.length} onChange={() => setMode("existing")} />
-          <span>Tiếp tục phiên cũ</span>
+          <span>Tiếp tục cuộc trò chuyện cũ</span>
         </label>
-        {loading ? <p role="status" className="text-sm text-ink-muted">Đang tải danh sách phiên…</p> : !conversations.length && <p className="text-sm text-ink-muted">Chưa có phiên cũ để tiếp tục.</p>}
-        {mode === "existing" && <label className="block text-sm font-medium">Phiên thảo luận
-          <SelectField aria-label="Phiên thảo luận" disabled={busy} value={selected} onChange={event => setSelected(event.target.value)} className="mt-2 w-full">
+        {loading ? <p role="status" className="text-sm text-ink-muted">Đang tải danh sách cuộc trò chuyện…</p> : !conversations.length && <p className="text-sm text-ink-muted">Chưa có cuộc trò chuyện cũ để tiếp tục.</p>}</>}
+        {mode === "new" && <label className="block text-sm font-medium">Góc nhìn
+          <SelectField aria-label="Góc nhìn cuộc trò chuyện mới" className="mt-2 w-full" disabled={busy} value={perspective} onChange={event => setPerspective(event.target.value)}>
+            <option value="neutral">Trung lập</option><option value="party_a">Bảo vệ bên A</option><option value="party_b">Bảo vệ bên B</option>
+          </SelectField>
+        </label>}
+        {mode === "existing" && <label className="block text-sm font-medium">Cuộc trò chuyện
+          <SelectField aria-label="Cuộc trò chuyện" disabled={busy} value={selected} onChange={event => setSelected(event.target.value)} className="mt-2 w-full">
             {conversations.map(item => <option key={item.conversation_id} value={item.conversation_id} label={conversationTitle(item.title)}>{item.title} · {formatDate(item.updated_at, true)}</option>)}
           </SelectField>
         </label>}
       </fieldset>
       {error && <p role="alert" className="mb-3 text-sm text-stamp">{error}</p>}
-      <div className="flex justify-end gap-3">
-        <button type="button" disabled={busy} onClick={onClose} className="min-h-11 rounded-lg border border-rule px-4 disabled:opacity-50"><span className="material-symbols-outlined button-icon" aria-hidden="true" title="Hủy">close</span><span className="sr-only">Hủy</span></button>
-        <button type="submit" disabled={busy || (mode === "existing" && !selected)} className="min-h-11 rounded-lg bg-quiet px-4 font-medium text-white disabled:opacity-50"><span className="material-symbols-outlined button-icon" aria-hidden="true" title="Mở thảo luận">{busy ? "hourglass_empty" : "forum"}</span><span className="sr-only">{busy ? "Đang mở…" : "Mở thảo luận"}</span></button>
+      <div className="flex flex-wrap justify-end gap-2 text-sm">
+        <button type="button" disabled={busy} onClick={onClose} className="min-h-11 rounded-lg border border-rule px-4 disabled:opacity-50"><span className="material-symbols-outlined button-icon" aria-hidden="true" title="Hủy">close</span><span className="action-label">Hủy</span></button>
+        <button type="submit" disabled={busy || (mode === "existing" && !selected)} className="min-h-11 rounded-lg bg-quiet px-4 font-medium text-white disabled:opacity-50"><span className="material-symbols-outlined button-icon" aria-hidden="true">{busy ? "hourglass_empty" : "forum"}</span><span className="action-label">{busy ? "Đang mở…" : discussion ? "Mở thảo luận" : "Tạo cuộc trò chuyện"}</span></button>
       </div>
     </form>
   </dialog>;

@@ -195,12 +195,12 @@ export default function ProvisionGraph({ paths }) {
     const { color, label } = relationStyle(e.relation_type, true);
     // Label near the acting document: curves into one target would stack their labels at the middle.
     const at = (t, k) => (1 - t) ** 2 * a[k] + 2 * t * (1 - t) * c[k] + t ** 2 * b[k];
-    const mid = { x: at(0.5, "x"), y: at(0.5, "y") };
+    const mid = { x: at(0.22, "x"), y: at(0.22, "y") };
     return [
       <g key={i} opacity={edgeActive(e) ? 1 : 0.12}>
         <title>{`${s.label} → ${label} → ${t.label}`}</title>
         <path d={`M${a.x},${a.y} Q${c.x},${c.y} ${b.x},${b.y}`} fill="none" stroke={color} strokeWidth={(selected && edgeActive(e) ? 2 : 1.3) / view.zoom} markerEnd={marker(color)} />
-        <text x={mid.x} y={mid.y - 4} textAnchor="middle" fontSize={Math.max(10.5, 11 * zoom)} fontWeight="600" fill={color} stroke="#fff" strokeWidth={3} paintOrder="stroke">
+        <text x={mid.x} y={mid.y - 7 * zoom} textAnchor="middle" fontSize={11 * zoom} fontWeight="500" fill={color} stroke="#fff" strokeWidth={3 * zoom} paintOrder="stroke">
           {label}
         </text>
       </g>,
@@ -310,7 +310,7 @@ export default function ProvisionGraph({ paths }) {
         {planes.map(({ name, pts, left }) => (
           <g key={name}>
             <line x1={pts[0].x} y1={left.y} x2={pts[1].x} y2={left.y} stroke="#e2e8f0" strokeWidth={0.6 / view.zoom} />
-            <text x={left.x - 10} y={left.y + 4} textAnchor="end" fontSize={12} fill="#6B7489">
+            <text x={left.x - 14 * zoom} y={left.y} dominantBaseline="middle" textAnchor="end" fontSize={13 * zoom} fontWeight="500" fill="#6B7489">
               {name}
             </text>
           </g>
@@ -347,7 +347,7 @@ export default function ProvisionGraph({ paths }) {
                   strokeDasharray={!active && n.cited ? `${4 / view.zoom} ${3 / view.zoom}` : undefined}
                 />
                 <text x={b.x} y={b.y - 5 * zoom} textAnchor="middle"
-                  fontSize={(n.isDoc ? 12.5 : 12) * zoom} fontWeight="700" fill="#1e293b">
+                  fontSize={(n.isDoc ? 13 : 12.5) * zoom} fontWeight="600" fill="#1e293b">
                   {b.label}
                 </text>
                 <circle cx={b.x - b.hw + 15 * zoom} cy={b.y + 12 * zoom} r={3 * zoom} fill={b.fill} />

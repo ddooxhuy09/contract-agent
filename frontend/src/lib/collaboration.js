@@ -43,3 +43,16 @@ export function sourcePaths(sources = []) {
     ? source.path?.match(/^.*?\.D\d+(?=\.|$)/)?.[0] || source.path
     : source.path).filter(Boolean))].slice(0, 12);
 }
+
+export function sourceCitations(sources = []) {
+  return sources.map((source, index) => ({
+    title: source.title || source.doc_number || "Nguồn pháp luật",
+    docNumber: source.doc_number,
+    article: source.article == null ? undefined : String(source.article),
+    clause: source.clause == null ? undefined : String(source.clause),
+    point: source.point == null ? undefined : String(source.point),
+    quote: source.quote, evidencePath: source.path,
+    deepLink: source.deep_link, sourceUrl: source.source_url,
+    sourceNumber: index + 1,
+  }));
+}

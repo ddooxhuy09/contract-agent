@@ -53,7 +53,7 @@ function Tip({ tip, risk, tipRef, onEnter, onLeave }) {
                   {formatDisplayText(c.title)}
                 </p>
                 {(c.quote || c.summary) && (
-                  <p className="mt-1 pl-5 text-[0.75rem] text-ink-muted leading-relaxed whitespace-pre-line line-clamp-5">
+                  <p className="mt-1 pl-5 text-[0.75rem] text-ink-muted leading-[1.6] whitespace-pre-line line-clamp-5">
                     {formatDisplayText(c.quote || c.summary)}
                   </p>
                 )}
@@ -146,7 +146,7 @@ export default function HighlightedClause({ text, risk }) {
 
   return (
     <>
-      <p className="ui-text text-ink whitespace-pre-wrap leading-[1.8]">{parts}</p>
+      <p className="ui-text text-ink whitespace-pre-wrap leading-[1.6]">{parts}</p>
       {spans.length > 0 && (
         <p className="mt-2 text-[0.75rem] text-ink-faint">Rê chuột hoặc chạm vào chỗ tô vàng để xem điều luật bị vi phạm.</p>
       )}

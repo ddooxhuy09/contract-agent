@@ -55,13 +55,15 @@ export default function UploadScreen({ onSubmit, statusText, phase, error, mainC
   const openTerms = (e) => {
     e.preventDefault();
     e.stopPropagation();
+    e.currentTarget.focus();
     setTermsOpen(true);
   };
 
   return (
     <main className={mainClassName}>
       <div className="page-pad max-w-content mx-auto w-full animate-fade-in">
-        <div className="mb-5 max-w-2xl">
+        <div className="workspace-heading mb-4 max-w-2xl">
+          <p className="workspace-eyebrow">HỢP ĐỒNG MỚI</p>
           <h1 className="page-title">Tải hợp đồng lên</h1>
           <p className="ui-text text-ink-muted mt-1">
             Trích xuất điều khoản và nhận ý kiến rủi ro pháp lý.
@@ -70,7 +72,17 @@ export default function UploadScreen({ onSubmit, statusText, phase, error, mainC
         <AiDisclaimer className="mb-4 max-w-2xl" />
 
         <div
-          className={`upload-zone relative px-4 py-10 sm:p-14 border-2 border-dashed rounded-2xl flex flex-col items-center justify-center transition-colors cursor-pointer bg-paper-raised max-w-2xl ${
+          role="button"
+          tabIndex={busy ? -1 : 0}
+          aria-label={selectedFile ? "Chọn tệp hợp đồng khác" : "Chọn tệp hợp đồng"}
+          aria-disabled={busy}
+          onKeyDown={(e) => {
+            if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+              e.preventDefault();
+              if (!busy) inputRef.current?.click();
+            }
+          }}
+          className={`upload-zone relative px-4 py-8 sm:p-10 border border-dashed rounded-lg flex flex-col items-center justify-center transition-colors cursor-pointer bg-paper-raised max-w-2xl ${
             dragActive ? "border-quiet bg-quiet-soft/60" : "border-rule-strong"
           }`}
           onDragOver={(e) => {
@@ -84,6 +96,8 @@ export default function UploadScreen({ onSubmit, statusText, phase, error, mainC
           <input
             ref={inputRef}
             type="file"
+            aria-label="Tệp hợp đồng"
+            disabled={busy}
             accept=".docx,.pdf,.png,.jpg,.jpeg"
             className="hidden"
             onChange={(e) => pickFile(e.target.files?.[0])}
@@ -120,7 +134,7 @@ export default function UploadScreen({ onSubmit, statusText, phase, error, mainC
           </p>
         )}
 
-        <div className="mt-5 max-w-2xl space-y-4">
+        <div className="mt-4 max-w-2xl space-y-3">
           <div className="flex items-start gap-2.5">
             <input
               id="accept-terms"
@@ -131,15 +145,15 @@ export default function UploadScreen({ onSubmit, statusText, phase, error, mainC
               className="mt-1 w-4 h-4 rounded border-rule accent-quiet shrink-0 cursor-pointer disabled:cursor-not-allowed"
             />
             <div className="min-w-0">
-              <label htmlFor="accept-terms" className="text-[0.875rem] text-ink leading-relaxed cursor-pointer">
+              <label htmlFor="accept-terms" className="text-[0.875rem] text-ink leading-[1.6] cursor-pointer">
                 Đã đọc và chấp nhận các điều khoản
               </label>
-              <p className="text-[0.8125rem] text-ink-faint leading-relaxed mt-0.5">
+              <p className="text-[0.8125rem] text-ink-faint leading-[1.6] mt-0.5">
                 <button
                   type="button"
                   onClick={openTerms}
                   className="text-quiet underline underline-offset-2 hover:text-ink transition-colors"
-                ><span className="material-symbols-outlined button-icon" aria-hidden="true" title="Chính sách sử dụng dịch vụ và bảo vệ thông tin">policy</span><span className="sr-only">Chính sách sử dụng dịch vụ và bảo vệ thông tin</span></button>
+                ><span className="material-symbols-outlined button-icon" aria-hidden="true" title="Chính sách sử dụng dịch vụ và bảo vệ thông tin">policy</span><span className="action-label">Chính sách sử dụng và bảo vệ thông tin</span></button>
               </p>
             </div>
           </div>
@@ -161,7 +175,7 @@ export default function UploadScreen({ onSubmit, statusText, phase, error, mainC
                         aria-checked={active}
                         disabled={busy}
                         onClick={() => setProvider(m.provider)}
-                        className={`px-3.5 py-1.5 rounded-lg text-[0.875rem] font-medium transition-colors disabled:cursor-not-allowed ${
+                        className={`min-h-11 px-3.5 py-1.5 rounded-md text-[0.875rem] font-medium transition-colors disabled:cursor-not-allowed ${
                           active
                             ? "bg-paper-raised text-quiet shadow-sm"
                             : "text-ink-muted hover:text-ink"

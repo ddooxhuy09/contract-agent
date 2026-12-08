@@ -201,6 +201,51 @@ def test_docx_and_print_html_keep_headings_and_repeat_table_headers():
     assert "<h4>Cách xử lý</h4>" in to_html(blocks, "Tên hợp đồng")
 
 
+def test_export_keeps_each_verified_source_link_in_word_and_print_html():
+    from docx import Document
+    from docx.oxml.ns import qn
+
+    href = "https://vbpl.vn/TW/Pages/vbpq-toanvan.aspx?ItemID=139264#D17"
+    risk = {**_RISK, "legal_citations": [
+        {"title": "Điều 17 khoản 2 — Bộ luật Lao động", "source_url": "https://vbpl.vn/", "deep_link": href},
+        {"title": "Điều 17 khoản 2 — Bộ luật Lao động", "deep_link": href},
+        {"title": "Nguồn không an toàn", "source_url": "javascript:alert(1)"},
+    ]}
+    report = BuildContractReport(_Repo(_contract({"clauses": []}, [risk]))).execute("abcd1234-0000", _USER)
+    blocks = markdown_blocks(render_markdown(report))
+    doc = Document(io.BytesIO(to_docx(blocks, "Báo cáo")))
+    links = doc.element.body.xpath(".//w:hyperlink")
+    assert len(links) == 1
+    assert doc.part.rels[links[0].get(qn("r:id"))].target_ref == href
+    assert "Mở nguồn: Điều 17 khoản 2" in "".join(links[0].itertext())
+    printed = to_html(blocks, "Báo cáo")
+    assert printed.count(f'href="{href}"') == 1
+    assert 'href="javascript:' not in printed
+
+
+def test_export_links_escape_html_and_preserve_surrounding_bold_text():
+    blocks = markdown_blocks('**Đối chiếu** [<nguồn>](https://example.com/?a=1&b=2)')
+    printed = to_html(blocks, "Báo cáo")
+    assert '<strong>Đối chiếu</strong>' in printed
+    assert '<a href="https://example.com/?a=1&amp;b=2">&lt;nguồn&gt;</a>' in printed
+
+
+def test_word_report_starts_each_main_section_on_its_own_page():
+    from docx import Document
+
+    blocks = markdown_blocks(
+        "## 1. Kết quả cần biết\nTổng quan\n"
+        "## 2. Chi tiết vấn đề\nNội dung\n"
+        "## 3. Kiểm tra nội dung bắt buộc\nTheo Điều 21\n"
+        "| Nội dung | Trạng thái | Còn thiếu |\n|---|---|---|\n| Lương | Đã có | — |\n"
+        "## 4. Phạm vi đối chiếu và lưu ý\nPhạm vi\n_Lưu ý cuối báo cáo_"
+    )
+    doc = Document(io.BytesIO(to_docx(blocks, "Báo cáo")))
+    headings = [p for p in doc.paragraphs if p.style.name == "Heading 2"]
+    assert not headings[0].paragraph_format.page_break_before
+    assert all(p.paragraph_format.page_break_before for p in headings[1:])
+
+
 def test_usage_reaches_the_use_case_through_langgraph_fan_out():
     """The real mechanism: LangGraph Send fan-out whose nodes call the model from worker threads."""
     from langgraph.graph import END, START, StateGraph

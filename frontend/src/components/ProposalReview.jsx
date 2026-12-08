@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { reviewProposals, applyProposals } from "../api";
 import ChatAnswer from "./ChatAnswer";
 
@@ -8,10 +8,18 @@ export default function ProposalReview({ proposals, contractId, conversationId, 
   const [operation, setOperation] = useState(null);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
-  const checked = async () => {
-    setBusy(true); setError(""); setStatus("Đang kiểm tra câu chữ bạn đã chọn…");
+  const confirmation = useRef(null);
+  useEffect(() => {
+    if (review) {
+      confirmation.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+      confirmation.current?.focus({ preventScroll: true });
+    }
+  }, [review]);
+  const checked = async (proposal) => {
+    setReview(null); setOperation(null);
+    setBusy(true); setError(""); setStatus("Đang kiểm tra câu chữ đề xuất…");
     try {
-      setReview(await reviewProposals(contractId, { conversation_id: conversationId, provider, edits: Object.entries(edits).map(([proposal_id, revised_text]) => ({ proposal_id, revised_text })) }));
+      setReview(await reviewProposals(contractId, { conversation_id: conversationId, provider, edits: [{ proposal_id: proposal.proposal_id, revised_text: edits[proposal.proposal_id] ?? proposal.revised_text }] }));
       setOperation(crypto.randomUUID());
     } catch (err) { setError(err.message); } finally { setBusy(false); setStatus(""); }
   };
@@ -22,36 +30,33 @@ export default function ProposalReview({ proposals, contractId, conversationId, 
       setEdits({}); setReview(null); onApplied(result);
     } catch (err) { setError(err.message); } finally { setBusy(false); setStatus(""); }
   };
-  const button = "rounded-lg border border-rule bg-paper-raised px-3 py-2 text-xs disabled:opacity-50";
   if (!proposals.length) return null;
-  return <section className="space-y-3 border-t border-rule pt-4 text-xs" aria-label="Các đề xuất sửa hợp đồng">
-    <h4 className="font-semibold">Câu chữ đang cân nhắc</h4>
-    <p className="text-xs text-ink-muted">Chọn tối đa 8 đề xuất cho một lần áp dụng.</p>
-    {!review && <div className="flex flex-wrap items-center gap-2">
-      <button type="button" className={button} disabled={busy || !Object.keys(edits).length} onClick={checked}><span className="material-symbols-outlined button-icon" aria-hidden="true" title="Xem và kiểm tra đề xuất">fact_check</span><span className="sr-only">Xem và kiểm tra đề xuất</span><span className="sr-only">{Object.keys(edits).length} đề xuất</span></button>
-      <span className="text-ink-muted">Chọn ô ở đầu Điều để chỉnh sửa, kiểm tra rồi xác nhận áp dụng.</span>
-    </div>}
-    {proposals.map((p) => <div key={p.proposal_id} className="border border-rule rounded-lg overflow-hidden">
-      <label className="flex gap-2 items-center px-3 py-2 bg-quiet-soft text-xs font-medium">
-        <input type="checkbox" disabled={busy || Boolean(p.applied_version_id) || (!(p.proposal_id in edits) && Object.keys(edits).length >= 8)} checked={p.proposal_id in edits} onChange={(e) => {
-          setReview(null); setEdits((current) => { const next = { ...current }; if (e.target.checked) next[p.proposal_id] = p.revised_text; else delete next[p.proposal_id]; return next; });
-        }} />{p.kind === "insert" ? "Bổ sung" : "Sửa"} Điều {p.clause_number}{p.applied_version_id && " · Đã áp dụng"}
-      </label>
-      <div className="grid sm:grid-cols-2 gap-px bg-rule">
-        <div className="p-3 bg-paper text-xs"><p className="text-xs text-ink-muted mb-2">Hiện tại{p.kind === "insert" ? ` · thêm sau Điều ${p.after_clause}` : ""}</p><p className="whitespace-pre-wrap">{p.original_text || "Chưa có Điều này"}</p></div>
-        <div className="p-3 bg-paper-raised"><label htmlFor={`edit-${p.proposal_id}`} className="block text-xs text-quiet mb-2">Đề xuất · chọn để chỉnh câu chữ</label><textarea id={`edit-${p.proposal_id}`} rows={6} className="w-full border border-rule rounded bg-transparent p-2 text-xs" disabled={busy || !(p.proposal_id in edits)} value={edits[p.proposal_id] ?? p.revised_text} onChange={(e) => { setEdits((v) => ({ ...v, [p.proposal_id]: e.target.value })); setReview(null); }} /></div>
+  const allApplied = proposals.every(proposal => Boolean(proposal.applied_version_id));
+  return <section className="proposal-review space-y-3 text-sm" aria-label="Các đề xuất sửa hợp đồng">
+    <ol className="proposal-workflow" aria-label="Quy trình soạn sửa"><li aria-current={!review && !allApplied ? "step" : undefined}><span>1</span>Soạn sửa</li><li aria-current={review ? "step" : undefined}><span>2</span>Kiểm tra</li><li aria-current={allApplied ? "step" : undefined}><span>3</span>{allApplied ? "Đã áp dụng" : "Áp dụng"}</li></ol>
+    <p className="workspace-hint">{allApplied ? "Các thay đổi này đã được áp dụng vào bản hợp đồng mới." : "Chỉnh từng điều khoản, kiểm tra rồi xác nhận áp dụng."}</p>
+    {proposals.map((p) => <div key={p.proposal_id} className="proposal-card border border-rule rounded-lg overflow-hidden">
+      <header className="proposal-card-header">
+        <h5>{p.kind === "insert" ? "Bổ sung" : "Sửa"} Điều {p.clause_number}</h5>
+        <span className={`workspace-badge ${p.applied_version_id ? "is-applied" : ""}`}>{p.applied_version_id ? "Đã áp dụng" : "Bản đề xuất"}</span>
+      </header>
+      <div className="divide-y divide-rule">
+        <details className="content-detail px-3 bg-paper text-sm"><summary>{p.applied_version_id ? "Câu chữ trước thay đổi" : "Câu chữ hiện tại"}{p.kind === "insert" ? ` · thêm sau Điều ${p.after_clause}` : ""}</summary><p className="pb-3 whitespace-pre-wrap break-words leading-[1.6]">{p.original_text || "Chưa có Điều này"}</p></details>
+        <div className="proposal-editor">{p.applied_version_id ? <><p className="workspace-hint mb-2">Câu chữ đã áp dụng</p><div className="proposal-final-text" role="region" aria-label={`Câu chữ đã áp dụng Điều ${p.clause_number}`}>{p.revised_text}</div></> : <><label htmlFor={`edit-${p.proposal_id}`}>Câu chữ đề xuất</label><textarea id={`edit-${p.proposal_id}`} spellCheck={false} rows={9} className="w-full min-h-48" disabled={busy} value={edits[p.proposal_id] ?? p.revised_text} onChange={(e) => { setEdits((v) => ({ ...v, [p.proposal_id]: e.target.value })); setReview(null); }} /></>}</div>
       </div>
-      {p.rationale && <p className="p-3 text-xs text-ink-muted">{p.rationale}</p>}
+      {p.rationale && <details className="content-detail proposal-rationale"><summary>Lý do đề xuất</summary><p className="pb-3 text-sm text-ink-muted">{p.rationale}</p></details>}
+      {!p.applied_version_id && <div className="proposal-card-actions"><span className="workspace-hint">Chưa áp dụng vào hợp đồng</span><button type="button" className="workspace-action" aria-label={`Kiểm tra câu chữ Điều ${p.clause_number}`} disabled={busy || !(edits[p.proposal_id] ?? p.revised_text).trim()} onClick={() => checked(p)}><span className="material-symbols-outlined" aria-hidden="true">fact_check</span>Kiểm tra câu chữ</button></div>}
     </div>)}
-    {review && <div className="border-2 border-quiet rounded-lg p-3 space-y-3 bg-paper-raised">
+    {review && <div ref={confirmation} tabIndex={-1} aria-label="Kết quả kiểm tra câu chữ" className="proposal-confirmation space-y-3">
       <h4 className="font-semibold">Xác nhận câu chữ đã kiểm tra</h4>
-      {review.proposals.map((p) => <div key={p.proposal_id} className="border-t border-rule pt-3 space-y-2"><strong>Điều {p.clause_number}</strong><div className="grid sm:grid-cols-2 gap-3 text-xs"><div><p className="text-xs text-ink-muted mb-2">Bản hiện hành đã đối chiếu</p><p className="whitespace-pre-wrap">{p.original_text || `Bổ sung sau Điều ${p.after_clause}`}</p></div><div><p className="text-xs text-quiet mb-2">Câu chữ sẽ áp dụng</p><p className="whitespace-pre-wrap">{p.revised_text}</p></div></div><details open><summary className="text-xs cursor-pointer text-quiet">Kết quả kiểm tra và rủi ro còn lại</summary><ChatAnswer text={p.review_answer} /></details></div>)}
-      <p className="text-xs text-ink-muted">Tạo bản hợp đồng và báo cáo mới từ các thay đổi trên. Bản gốc và các báo cáo cũ được giữ lại.</p>
-      <button type="button" className={`${button} !bg-quiet text-white`} disabled={busy} onClick={apply}><span className="material-symbols-outlined button-icon" aria-hidden="true" title="Xác nhận áp dụng và tạo phiên bản">check</span><span className="sr-only">Xác nhận áp dụng và tạo phiên bản</span></button>
-      <button type="button" className={`${button} ml-2`} disabled={busy} onClick={() => setReview(null)}><span className="material-symbols-outlined button-icon" aria-hidden="true" title="Quay lại chỉnh sửa">edit</span><span className="sr-only">Quay lại chỉnh sửa</span></button>
+      {review.proposals.map((p) => <div key={p.proposal_id} className="border-t border-rule pt-3 space-y-2"><strong>Điều {p.clause_number}</strong><div className="revision-comparison"><div><p className="text-sm text-ink-muted mb-2">Bản hiện hành đã đối chiếu</p><p className="whitespace-pre-wrap break-words leading-[1.6]">{p.original_text || `Bổ sung sau Điều ${p.after_clause}`}</p></div><div><p className="text-sm text-quiet mb-2">Câu chữ sẽ áp dụng</p><p className="whitespace-pre-wrap break-words leading-[1.6]">{p.revised_text}</p></div></div><details open className="content-detail"><summary>Kết quả kiểm tra và rủi ro còn lại</summary><ChatAnswer text={p.review_answer} /></details></div>)}
+      <p className="workspace-note"><span className="material-symbols-outlined" aria-hidden="true">info</span><span>Khi xác nhận, một bản hợp đồng và báo cáo mới sẽ được tạo. Bản gốc và báo cáo cũ vẫn được giữ lại.</span></p>
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+        <button type="button" className="workspace-action is-primary" disabled={busy} onClick={apply}><span className="material-symbols-outlined" aria-hidden="true">check</span><span>Xác nhận áp dụng</span></button>
+        <button type="button" className="workspace-action is-ghost" disabled={busy} onClick={() => setReview(null)}><span className="material-symbols-outlined" aria-hidden="true">edit</span><span>Tiếp tục chỉnh sửa</span></button>
+      </div>
     </div>}
-    {!review && Object.keys(edits).length > 0 && <button type="button" className={button} disabled={busy} onClick={checked}><span className="material-symbols-outlined button-icon" aria-hidden="true" title="Xem và kiểm tra đề xuất">fact_check</span><span className="sr-only">Xem và kiểm tra đề xuất</span><span className="sr-only">{Object.keys(edits).length} đề xuất</span></button>}
-    {status && <p role="status" className="text-xs text-quiet">{status}</p>}
-    {error && <p role="alert" className="text-xs text-stamp">{error}</p>}
+    {status && <p role="status" className="workspace-note"><span className="material-symbols-outlined" aria-hidden="true">hourglass_top</span><span>{status}</span></p>}
+    {error && <p role="alert" className="workspace-note is-error"><span className="material-symbols-outlined" aria-hidden="true">error</span><span>{error}</span></p>}
   </section>;
 }

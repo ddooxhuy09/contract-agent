@@ -19,7 +19,7 @@ const TONES = {
 function Paras({ items }) {
   if (!items?.length) return null;
   return items.map((text) => (
-    <p key={text} className="text-[0.9375rem] text-ink-muted leading-relaxed">
+    <p key={text} className="text-[0.9375rem] text-ink-muted leading-[1.6]">
       {text}
     </p>
   ));
@@ -30,7 +30,7 @@ function List({ items, ordered = false }) {
   return (
     <ul className="space-y-1.5">
       {items.map((text, i) => (
-        <li key={text} className="flex gap-2.5 text-[0.9375rem] text-ink-muted leading-relaxed">
+        <li key={text} className="flex gap-2.5 text-[0.9375rem] text-ink-muted leading-[1.6]">
           {ordered ? (
             <span className="w-5 h-5 mt-0.5 rounded-full bg-quiet-soft text-quiet text-[0.75rem] font-semibold flex items-center justify-center shrink-0">
               {i + 1}
@@ -81,26 +81,27 @@ function Section({ section, index, open, onToggle }) {
 }
 
 export default function TermsModal({ open, onClose, onAccept }) {
+  const dialogRef = useRef(null);
   const closeRef = useRef(null);
   const scrollRef = useRef(null);
   const [openIds, setOpenIds] = useState(() => new Set());
 
   useEffect(() => {
     if (!open) return undefined;
+    const element = dialogRef.current;
+    const previousFocus = document.activeElement;
+    element.showModal();
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     closeRef.current?.focus();
     scrollRef.current?.scrollTo(0, 0);
 
-    const onKey = (e) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
     return () => {
       document.body.style.overflow = prev;
-      window.removeEventListener("keydown", onKey);
+      element.close();
+      previousFocus?.focus();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 
@@ -114,12 +115,9 @@ export default function TermsModal({ open, onClose, onAccept }) {
     });
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <dialog ref={dialogRef} aria-labelledby="terms-title" onCancel={(event) => { event.preventDefault(); onClose(); }} className="fixed inset-0 m-0 h-full w-full max-h-none max-w-none border-0 bg-transparent p-0 text-ink open:flex items-end sm:items-center justify-center sm:p-4 backdrop:bg-transparent">
       <button type="button" className="absolute inset-0 bg-ink/50 backdrop-blur-[2px]" aria-label="Đóng chính sách" onClick={onClose} />
       <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="terms-title"
         className="relative w-full sm:max-w-3xl max-h-[94vh] sm:max-h-[min(46rem,90vh)] flex flex-col bg-paper-raised sm:rounded-2xl rounded-t-2xl shadow-lift overflow-hidden"
       >
         <header className="shrink-0 px-4 sm:px-6 py-4 border-b border-rule">
@@ -142,15 +140,15 @@ export default function TermsModal({ open, onClose, onAccept }) {
               type="button"
               aria-label="Đóng"
               onClick={onClose}
-              className="w-9 h-9 rounded-lg flex items-center justify-center text-ink-muted hover:text-ink hover:bg-paper shrink-0"
+              className="w-11 h-11 rounded-lg flex items-center justify-center text-ink-muted hover:text-ink hover:bg-paper shrink-0"
             >
               <span className="material-symbols-outlined">close</span>
             </button>
           </div>
         </header>
 
-        <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 sm:px-6 py-5 space-y-6 bg-paper/50">
-          <p className="text-[0.9375rem] text-ink-muted leading-relaxed">{TERMS_INTRO}</p>
+        <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 space-y-4 bg-paper/50">
+          <p className="text-[0.9375rem] text-ink-muted leading-[1.6]">{TERMS_INTRO}</p>
 
           <div>
             <h3 className="text-[0.75rem] font-semibold uppercase tracking-wide text-ink-faint mb-2.5">
@@ -167,7 +165,7 @@ export default function TermsModal({ open, onClose, onAccept }) {
                     </span>
                     <p className="text-[0.9375rem] font-semibold text-ink leading-snug">{h.title}</p>
                   </div>
-                  <p className="text-[0.875rem] text-ink-muted leading-relaxed">{h.text}</p>
+                  <p className="text-[0.875rem] text-ink-muted leading-[1.6]">{h.text}</p>
                 </div>
               ))}
             </div>
@@ -203,14 +201,14 @@ export default function TermsModal({ open, onClose, onAccept }) {
             type="button"
             onClick={onClose}
             className="px-4 py-2.5 rounded-lg border border-rule bg-paper-raised text-[0.875rem] font-medium text-ink-muted hover:text-ink hover:bg-paper transition-colors"
-          ><span className="material-symbols-outlined button-icon" aria-hidden="true" title="Đóng">close</span><span className="sr-only">Đóng</span></button>
+          ><span className="material-symbols-outlined button-icon" aria-hidden="true" title="Đóng">close</span><span className="action-label">Đóng</span></button>
           <button
             type="button"
             onClick={onAccept}
             className="px-5 py-2.5 rounded-lg bg-quiet text-white text-[0.875rem] font-semibold shadow-sm hover:bg-quiet/90 transition-colors"
-          ><span className="material-symbols-outlined button-icon" aria-hidden="true" title="Đồng ý và tiếp tục">check</span><span className="sr-only">Đồng ý và tiếp tục</span></button>
+          ><span className="material-symbols-outlined button-icon" aria-hidden="true" title="Đồng ý và tiếp tục">check</span><span className="action-label">Đồng ý và tiếp tục</span></button>
         </footer>
       </div>
-    </div>
+    </dialog>
   );
 }

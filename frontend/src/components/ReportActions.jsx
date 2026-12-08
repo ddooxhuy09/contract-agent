@@ -15,7 +15,7 @@ const FORMATS = [
 ];
 
 /** Header actions of a result: download the report or the fixed contract, re-run the analysis. */
-export default function ReportActions({ contractId, filename, onReanalyze, disabled, reportId }) {
+export default function ReportActions({ contractId, filename, onReanalyze, disabled, reportId, hasRevisions = false }) {
   const [downloading, setDownloading] = useState(null);
   const [error, setError] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -40,13 +40,13 @@ export default function ReportActions({ contractId, filename, onReanalyze, disab
   };
 
   const btn =
-    "inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-rule bg-paper-raised text-[0.8125rem] font-medium text-ink hover:bg-quiet-soft hover:border-quiet/30 hover:text-quiet transition-colors disabled:opacity-40 disabled:cursor-not-allowed";
+    "inline-flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-lg border border-rule bg-paper-raised text-[0.8125rem] font-medium text-ink hover:bg-quiet-soft hover:border-quiet/30 hover:text-quiet transition-colors disabled:opacity-40 disabled:cursor-not-allowed";
   const icon = "material-symbols-outlined !text-[1.125rem]";
   const busy = Boolean(downloading);
 
   return (
-    <div className="ml-auto flex items-center gap-2 shrink-0">
-      {error && <span className="text-[0.75rem] text-stamp hidden sm:inline">{error}</span>}
+    <div className="report-actions ml-auto flex flex-wrap items-center gap-2 min-w-0">
+      {error && <p role="alert" className="order-last basis-full text-sm text-stamp">{error}</p>}
       <div
         className="relative"
         onKeyDown={(e) => e.key === "Escape" && setMenuOpen(false)}
@@ -56,15 +56,13 @@ export default function ReportActions({ contractId, filename, onReanalyze, disab
           aria-label="Tải báo cáo" aria-expanded={menuOpen}
           title="Chọn tài liệu và định dạng xuất file">
           <span className={icon}>description</span>
-          <span className="sr-only">{busy ? "Đang tạo..." : "Báo cáo"}</span>
+          <span>{busy ? "Đang tạo..." : "Xuất tài liệu"}</span>
           <span className={icon} aria-hidden="true">{menuOpen ? "expand_less" : "expand_more"}</span>
         </button>
         {menuOpen && (
-          <div className="absolute right-0 top-full mt-1.5 z-30 w-72 max-w-[calc(100vw-2rem)] rounded-lg border border-rule bg-paper-raised shadow-lg p-1.5">
+          <div className="absolute left-0 sm:left-auto sm:right-0 top-full mt-1.5 z-30 max-h-[65dvh] overflow-y-auto w-72 max-w-[calc(100vw-2rem)] rounded-lg border border-rule bg-paper-raised shadow-lg p-1.5">
             {EXPORTS.map(([kind, label, hint]) => (
-              <details key={kind} className="group px-2.5 py-2 rounded-md hover:bg-quiet-soft/50"
-                onMouseEnter={(e) => { e.currentTarget.open = true; }}
-                onMouseLeave={(e) => { if (!e.currentTarget.contains(document.activeElement)) e.currentTarget.open = false; }}>
+              <details key={kind} className="group px-2.5 py-2 rounded-md hover:bg-quiet-soft/50">
                 <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-quiet [&::-webkit-details-marker]:hidden">
                   <span className="min-w-0 flex-1">
                     <span className="block text-[0.8125rem] font-medium text-ink">{label}</span>
@@ -75,12 +73,14 @@ export default function ReportActions({ contractId, filename, onReanalyze, disab
                 <div className="flex gap-1.5 mt-2">
                   {FORMATS.filter(([format]) => kind === "report" || ["docx", "pdf"].includes(format)).map(([format, text, tip]) => (
                     <button key={format} type="button" title={tip}
-                      className="min-h-11 px-2.5 py-1 rounded-md border border-rule text-[0.75rem] font-medium text-ink hover:bg-quiet-soft hover:border-quiet/30 hover:text-quiet transition-colors"
+                      disabled={kind === "revised" && !hasRevisions}
+                      className="min-h-11 px-2.5 py-1 rounded-md border border-rule text-[0.75rem] font-medium text-ink hover:bg-quiet-soft hover:border-quiet/30 hover:text-quiet transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                       onClick={() => download(format, kind)}>
                       {text}
                     </button>
                   ))}
                 </div>
+                {kind === "revised" && !hasRevisions && <p className="mt-2 text-xs text-ink-muted">Báo cáo này chưa có câu chữ đề xuất để xuất. Chọn “Hợp đồng đã chốt” để tải bản đang xem.</p>}
               </details>
             ))}
           </div>
@@ -89,7 +89,7 @@ export default function ReportActions({ contractId, filename, onReanalyze, disab
       <button type="button" className={btn} disabled={disabled} onClick={reanalyze}
         aria-label="Phân tích lại" title="Chạy lại AI trên hợp đồng này">
         <span className={icon}>refresh</span>
-        <span className="sr-only">Phân tích lại</span>
+        <span>Phân tích lại</span>
       </button>
     </div>
   );

@@ -2,20 +2,21 @@
   box-sizing: border-box;
   min-width: 0;
   height: 100dvh;
-  padding: 16px 20px;
+  padding: 24px;
   display: flex;
   flex-direction: column;
   gap: 10px;
-  background: #f7f9fc;
-  color: #334155;
+  background: theme('colors.paper');
+  color: theme('colors.ink');
 }
 .lkg-page button {
+  min-height: 44px;
   font: inherit;
   font-size: 12px;
   line-height: 1.4;
   cursor: pointer;
   padding: 7px 11px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid theme('colors.rule');
   border-radius: 8px;
   background: white;
   color: inherit;
@@ -31,16 +32,16 @@
 .lkg-page .lkg-primary {
   display: inline-block;
   padding: 8px 16px;
-  border: 1px solid #1e3a5f;
+  border: 1px solid theme('colors.quiet');
   border-radius: 8px;
-  background: #1e3a5f;
+  background: theme('colors.quiet');
   color: white;
   font-size: 12px;
   font-weight: 600;
   text-align: center;
 }
 .lkg-page .lkg-primary:hover {
-  background: #2b4f7e;
+  background: theme('colors.ink');
 }
 
 .lkg-heading {
@@ -52,13 +53,13 @@
 }
 .lkg-heading h1 {
   margin: 0;
-  font-size: 19px;
+  font-size: 24px;
   font-weight: 600;
   color: #161b26;
 }
 .lkg-heading p {
   margin: 2px 0 0;
-  color: #64748b;
+  color: theme('colors.ink-muted');
   font-size: 12px;
 }
 .lkg-search {
@@ -75,7 +76,7 @@
   border: 1px solid #cbd5e1;
   border-radius: 8px;
   background: white;
-  font-size: 13px;
+  font-size: 16px;
 }
 .lkg-results {
   position: absolute;
@@ -86,7 +87,7 @@
   max-height: 60dvh;
   overflow-y: auto;
   padding: 6px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid theme('colors.rule');
   border-radius: 10px;
   background: white;
   box-shadow: 0 12px 32px #0f172a26;
@@ -97,8 +98,8 @@
   justify-content: space-between;
   margin: 0;
   padding: 2px 6px;
-  font-size: 11px;
-  color: #64748b;
+  font-size: 12px;
+  color: theme('colors.ink-muted');
 }
 .lkg-results > button,
 .lkg-panel li button {
@@ -132,8 +133,8 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  font-size: 11px;
-  color: #64748b;
+  font-size: 12px;
+  color: theme('colors.ink-muted');
 }
 
 .lkg-bar {
@@ -156,11 +157,11 @@
 }
 .lkg-trail button + button::before {
   content: "‹ ";
-  color: #94a3b8;
+  color: theme('colors.ink-faint');
 }
 .lkg-page .lkg-trail button[aria-current="page"] {
-  background: #1e3a5f;
-  border-color: #1e3a5f;
+  background: theme('colors.quiet');
+  border-color: theme('colors.quiet');
   color: white;
   font-weight: 600;
 }
@@ -171,8 +172,8 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 11px;
-  color: #64748b;
+  font-size: 12px;
+  color: theme('colors.ink-muted');
 }
 .lkg-legend li {
   display: flex;
@@ -200,7 +201,7 @@
   flex: 1;
   min-height: 460px;
   overflow: hidden;
-  border: 1px solid #e2e8f0;
+  border: 1px solid theme('colors.rule');
   border-radius: 12px;
   background: white;
 }
@@ -229,6 +230,10 @@
   position: absolute;
   inset: 0;
 }
+.lkg-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; pointer-events: none; }
+.lkg-empty > span { font-size: 32px; color: theme('colors.quiet'); }
+.lkg-empty h2 { font-size: 16px; color: theme('colors.ink'); }
+.lkg-empty p { max-width: 28rem; color: theme('colors.ink-muted'); font-size: 14px; line-height: 1.7; }
 .lkg-hint {
   position: absolute;
   left: 12px;
@@ -238,8 +243,8 @@
   border-radius: 6px;
   background: rgb(255 255 255 / 0.9);
   margin: 0;
-  font-size: 11px;
-  color: #64748b;
+  font-size: 12px;
+  color: theme('colors.ink-muted');
   pointer-events: none;
 }
 .lkg-zoom {
@@ -251,7 +256,7 @@
   gap: 5px;
 }
 .lkg-page .lkg-zoom button {
-  min-width: 34px;
+  min-width: 44px;
 }
 .lkg-hover {
   position: absolute;
@@ -262,7 +267,7 @@
   border-radius: 10px;
   background: white;
   box-shadow: 0 8px 28px #0f172a1f;
-  font-size: 11px;
+  font-size: 12px;
   overflow-wrap: anywhere;
   pointer-events: none;
 }
@@ -275,7 +280,7 @@
 }
 .lkg-hover p {
   margin: 5px 0 0;
-  color: #64748b;
+  color: theme('colors.ink-muted');
 }
 
 .lkg-panel {
@@ -285,7 +290,7 @@
   min-height: 0;
   overflow-y: auto;
   padding: 14px;
-  border-right: 1px solid #e2e8f0;
+  border-right: 1px solid theme('colors.rule');
   background: #fbfcfe;
   font-size: 12px;
 }
@@ -310,12 +315,12 @@
   padding: 2px 9px;
   border: 1px solid;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 .lkg-meta {
-  font-size: 11px;
-  color: #94a3b8;
+  font-size: 12px;
+  color: theme('colors.ink-faint');
 }
 .lkg-warning {
   display: flex;
@@ -348,11 +353,11 @@
   padding: 0 7px;
   border-radius: 999px;
   background: #f1f5f9;
-  font-size: 11px;
+  font-size: 12px;
 }
 .lkg-group em {
   font-style: normal;
-  color: #94a3b8;
+  color: theme('colors.ink-faint');
 }
 .lkg-panel ul {
   margin: 4px 0 0;
@@ -367,7 +372,7 @@
   background: #eff6ff;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1200px) {
   .lkg-focus {
     grid-template-columns: 240px minmax(0, 1fr);
   }
@@ -385,15 +390,16 @@
 @media (max-width: 600px) {
   .lkg-body {
     flex: none;
-    height: 130dvh;
+    height: 75dvh;
+    min-height: 560px;
   }
   .lkg-focus {
     grid-template-columns: 1fr;
-    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(240px, 0.85fr) minmax(280px, 1fr);
   }
   .lkg-panel {
     order: 2;
     border-right: 0;
-    border-top: 1px solid #e2e8f0;
+    border-top: 1px solid theme('colors.rule');
   }
 }

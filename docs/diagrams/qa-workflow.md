@@ -2,6 +2,8 @@
 
 Đồ thị hỏi đáp trong `app/agents/qa_agent.py`.
 
+Vòng v9 giữ nguyên node/cạnh và hai lượt sinh: khi câu pháp luật độc lập yêu cầu người dùng tự cung cấp/giải thích quy tắc luật, nhánh generate trả feedback để mô hình nêu phần có căn cứ và phần còn thiếu trong answer. Câu hỏi dữ kiện (ngày hợp lệ, giấy hẹn, tỉnh, bản quyết định) vẫn được phép. Không dùng guard này để tự chọn Đúng/Sai. DS48 được chạy riêng một lần; kết quả khớp gold không thay thế thẩm định pháp lý về ngày nghỉ.
+
 Vòng v8 giữ nguyên đồ thị: ngày tháng đơn lẻ không tự đưa thủ tục hành chính vào phạm vi BLDS. Ánh xạ 145/147/148 chỉ bổ sung khi câu nêu quan hệ dân sự; dữ kiện lịch ghi riêng khoảng cách hai ngày. Bộ kiểm câu trả lời yêu cầu sửa phép đếm bao gồm mâu thuẫn và không suy từ nguồn không nhắc ngày nghỉ thành hạn chót chắc chắn. DS48 giữ gold, cờ mơ hồ và kết quả không kết luận thay vì chọn lượt khớp nhãn nhưng sai lý do. Không đổi schema hay số lượt thử.
 
 Vòng hồi quy v7 giữ nguyên đồ thị: tìm luật độc lập để tên do planner chọn sai không loại luật điều chỉnh; nạp một bước dẫn chiếu cùng văn bản; ngày trong đề nhận thêm Điều 145/147/148 và dữ kiện thứ trong tuần từ thư viện chuẩn. Việc áp dụng quy tắc ngày nghỉ vẫn phải đối chiếu phạm vi. Topic lao động của câu độc lập dùng câu gốc, tránh rewrite tự thêm ngành; nhận diện thêm “lương … thanh toán”. Không thay model hoặc số lượt thử. Kết quả chọn lọc không phải điểm toàn bộ mới.
@@ -70,3 +72,5 @@ Các nguồn đã chọn giữ nguyên toàn văn thay vì cắt ở 6.000 ký t
 Đề xuất giữ trong metadata được đưa vào bản sao history gửi LLM đúng phiên bản; không thêm vào câu trả lời hiển thị. Khi hỏi “bản sửa đó”, truy hồi lấy câu chữ của thẻ đúng Điều, không lấy nhận định cũ làm kết luận. Nhánh soạn chỉ dẫn chiếu dùng prompt ngắn và vẫn đi qua các bộ kiểm tra/retry ở node `generate` hiện có.
 
 Nhánh rà toàn hợp đồng nhận các câu hỏi tổng quát tự nhiên như “hợp đồng của tôi sai cái gì sửa như nào?”. Hệ thống lấy đủ các Điều của phiên bản, thay vì để AI trả lời toàn hợp đồng từ một số chunk gần nghĩa; câu hỏi chỉ rõ Điều hoặc chủ đề riêng vẫn dùng nhánh truy hồi hẹp. Log trích dẫn bị loại có kèm danh sách Điều đã truy hồi và phạm vi, không kèm nội dung hợp đồng.
+
+Hồi quy sau lượt chốt: cùng cạnh retry `generate` kiểm tra kết luận Sai có tự thêm tính loại trừ vào cam kết giai đoạn hay không, hỏi quy tắc tính hạn thay vì hỏi dữ kiện, và khẳng định hạn chót chỉ từ việc nguồn không nhắc ngày nghỉ (cả khi lý do đứng sau kết luận). Không tự đổi nhãn; thiếu căn cứ vẫn nêu giới hạn hoặc kết thúc theo `finalize` hiện có. Không thêm node, cạnh hay lượt retry.

@@ -56,7 +56,7 @@ export function clauseParagraphs(value) {
 
 export function conversationTitle(value) {
   const title = String(value || '').replace(/\s+/gu, ' ').trim()
-    .replace(/^Tôi muốn thảo luận và tìm phương án sửa cho\s+/iu, '') || 'Phiên thảo luận';
+    .replace(/^Tôi muốn thảo luận và tìm phương án sửa cho\s+/iu, '') || 'Cuộc trò chuyện';
   if (title.length <= 64) return title;
   const shortened = title.slice(0, 63).replace(/\s+\S*$/u, '').trimEnd();
   return shortened + '…';

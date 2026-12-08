@@ -46,8 +46,8 @@ export default function ContractProfile({ analysis, defaultOpen = true }) {
       </button>
 
       {open && (
-        <div className="px-4 sm:px-5 pb-5 pt-4 space-y-5 border-t border-rule">
-          <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4">
+        <div className="px-4 sm:px-5 pb-3 pt-3 space-y-4 border-t border-rule">
+          <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-3">
             <Field icon="gavel" label="Loại hợp đồng" value={analysis.contract_type} />
             <Field icon="payments" label="Giá trị" value={analysis.contract_value} />
             <Field icon="schedule" label="Thời hạn" value={duration} />

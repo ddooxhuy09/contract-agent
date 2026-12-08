@@ -132,7 +132,7 @@ export default function LegalOverview({ hidden, onOpen }) {
         cy.layout({ name: "cose", animate: false, randomize: false, numIter: 220, nodeRepulsion: 14000, idealEdgeLength: 120 }).run();
         cy.fit(undefined, 40);
         restyle(cy);
-        setStatus({ loading: false, message: `${cy.nodes().length} văn bản · ${cy.edges().length} liên kết (một phần của kho dữ liệu)` });
+        setStatus({ loading: false, empty: cy.nodes().length === 0, message: `${cy.nodes().length} văn bản · ${cy.edges().length} liên kết (một phần của kho dữ liệu)` });
       } catch (error) {
         if (!task.signal.aborted) setStatus({ loading: false, error: error.message || "Không tải được đồ thị." });
       }
@@ -151,6 +151,11 @@ export default function LegalOverview({ hidden, onOpen }) {
   return (
     <section className={`lkg-stage lkg-overview ${hidden ? "lkg-hidden" : ""}`} aria-label="Mạng lưới văn bản" aria-busy={status.loading}>
       <div className="lkg-canvas" ref={canvasRef} />
+      {(status.loading || status.empty || status.error) && <div className="lkg-empty" role={status.error ? "alert" : "status"}>
+        <span className="material-symbols-outlined" aria-hidden="true">{status.error ? "cloud_off" : "hub"}</span>
+        <h2>{status.loading ? "Đang tải mạng lưới pháp luật…" : status.error ? "Chưa tải được mạng lưới" : "Chưa có văn bản trong mạng lưới"}</h2>
+        <p>{status.error || (status.loading ? "Các văn bản và quan hệ sẽ xuất hiện tại đây." : "Thử tìm một văn bản theo số hiệu hoặc tên ở phía trên.")}</p>
+      </div>}
       <p className="lkg-hint" role="status">
         {status.error || status.message} · Rê chuột để xem, bấm để mở, cuộn để phóng to
       </p>

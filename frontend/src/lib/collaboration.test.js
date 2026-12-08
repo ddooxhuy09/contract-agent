@@ -1,7 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { canCreateConversation, discussionQuestion, historyMessages, sourcePaths, reportDiscussion } from "./collaboration.js";
-import { riskKey } from "./riskDisplay.js";
+import { canCreateConversation, discussionQuestion, historyMessages, sourcePaths, sourceCitations, reportDiscussion } from "./collaboration.js";
+import { riskKey, citationHeading, citationHref } from "./riskDisplay.js";
+
+test("source panel preserves exact evidence without inferring a clause from a graph path", () => {
+  const [cite] = sourceCitations([{ path: "139264.C3.D17.K1", article: 17, doc_number: "45/2019/QH14", quote: "Toàn Điều 17", deep_link: "https://vbpl.vn/example#:~:text=abc" }]);
+  assert.equal(citationHeading(cite), "Điều 17 văn bản số 45/2019/QH14");
+  assert.equal(cite.clause, undefined);
+  assert.equal(cite.quote, "Toàn Điều 17");
+  assert.equal(citationHref(cite), "https://vbpl.vn/example#:~:text=abc");
+  assert.equal(citationHref(sourceCitations([{ deep_link: "javascript:alert(1)" }])[0]), null);
+});
 
 test("attached report excerpts accompany the edited question without entering the draft", () => {
   assert.equal(discussionQuestion("  Kiểm tra giúp tôi  ", "Điều 2\n48 giờ/tuần"), "Kiểm tra giúp tôi\n\nTrích đoạn đính kèm:\nĐiều 2\n48 giờ/tuần");

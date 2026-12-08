@@ -37,6 +37,7 @@ from app.agents.labor_red_flags import matching_law_blurbs
 from app.agents.legal_citations import build_source_deep_link, format_path_location, scope_header
 from app.document.chunker import SECTION_LABELS
 from app.agents.qa_evidence import augment_legal_evidence, topic_articles
+from app.agents.risk_flagger import _positive_period_commitments, _period_exclusion_feedback
 from app.infrastructure.retrieval.context import get_contract_chunks
 from app.infrastructure.retrieval.query_rewrite import (
     augment_qa_retrieval_query,
@@ -539,16 +540,39 @@ def _focused_answer_note(question: str) -> str:
         notes.append("Lượt này chỉ hỏi báo trước có tự động đủ cho NSDLĐ không. answer đúng hai câu: 'Báo trước không tự tạo quyền chấm dứt.' và 'Chỉ không muốn thuê tiếp chưa đủ; cần căn cứ và đáp ứng điều kiện tại Điều 36 trong nguồn [Lx].' Không thêm danh sách căn cứ, ví dụ, mốc số ngày, điều kiện hình thức hay khuyến nghị thủ tục cho tình huống chưa có căn cứ. proposals=[].")
     return "\n".join(notes)
 
-def _calendar_answer_feedback(answer: str, question: str) -> str:
+def _period_answer_feedback(answer: str, contract_context: str) -> str:
+    plain = answer.replace('**', '').replace('`', '')
+    if not re.match(r"^\s*(?:(?:\#+\s*)?Kết\s*luận\s*:?\s*)?Sai\b", plain, re.I):
+        return ''
+    return _period_exclusion_feedback({'severity': 'warning', 'issue': answer}, contract_context)
+
+
+def _calendar_answer_feedback(answer: str, question: str, legal_context: str = "") -> str:
     """Check calendar arithmetic and silence-based deadline claims without choosing a label."""
     facts = _calendar_facts(question)
+    first_day = re.search(r"ngày\s*(?:nhận|nộp)[^.\n]{0,80}(?:được\s*tính|là|tính)\s*(?:là\s*)?ngày\s*thứ\s*(?:1|nhất)", answer, re.I)
+    if facts and first_day and not re.search(
+        r"ngày\s*(?:nhận|nộp)[^.\n]{0,80}(?:được\s*tính|là|tính)\s*(?:là\s*)?ngày\s*thứ\s*(?:1|nhất)", legal_context, re.I,
+    ):
+        return ("Chưa có nguồn xác nhận ngày nhận/nộp là ngày thứ nhất của thời hạn trong quan hệ đang xét. "
+                "Không tự giả định quy tắc ngày bắt đầu để chọn Đúng/Sai. Nêu độ dài có nguồn và dữ kiện lịch; "
+                "chưa chốt hạn chót khi thiếu căn cứ ngày bắt đầu/ngày cuối. Không hỏi người dùng giải thích luật.")
     distance = re.search(r"Khoảng cách lịch[^;]+: (-?\d+) ngày", facts)
     inclusive = re.search(r"(?:cộng|thời\s*hạn)\s+(\d+)\s+ngày[^.\n]{0,60}(?:kể|tính)\s*cả\s+ngày\s*(?:nhận|đầu)", answer, re.I)
     if distance and inclusive and int(distance[1]) >= 0 and int(inclusive[1]) != int(distance[1]) + 1:
         return ("Phép đếm ngày trong answer mâu thuẫn. " + facts +
                 ". Nếu đếm gồm cả hai ngày thì cộng thêm một vào khoảng cách lịch; không nói kể cả ngày nhận "
                 "rồi dùng kết quả của phép cộng khoảng cách. Quy tắc pháp lý cần nguồn đúng phạm vi, không tự chọn nhãn.")
-    if re.search(r"không\s*(?:quy\s*định|nêu|đề\s*cập)[^.\n]{0,65}ngày\s*nghỉ[^.\n]{0,100}(?:do\s*đó|vì\s*vậy|vẫn)[^.\n]{0,70}(?:ngày\s*cuối|hạn\s*chót)", answer, re.I):
+    for sentence in re.split(r"[.\n]", answer):
+        silence = re.search(r"không\s*(?:có\s*)?(?:quy\s*định|nêu|đề\s*cập)[^.;]{0,85}(?:ngày\s*nghỉ|cuối\s*tuần)", sentence, re.I)
+        certainty = re.search(r"bất\s*kể|vẫn\s*là|hạn\s*chót|(?:thời\s*hạn[^.;]{0,50})?kết\s*thúc\s*vào", sentence, re.I)
+        uncertain = re.search(r"(?:chưa|không)\s*(?:thể\s*)?(?:khẳng\s*định|xác\s*định|chốt)|chưa\s*xác\s*minh", sentence, re.I)
+        if silence and certainty and not uncertain:
+            return ("Không dùng việc nguồn không nêu ngày nghỉ để chứng minh hạn chót, kể cả khi kết luận "
+                    "đứng trước lý do. Nêu thời lượng có nguồn và mốc lịch riêng; nếu chưa có nguồn đúng phạm vi "
+                    "cho cách tính ngày đầu/ngày cuối và điều chỉnh ngày nghỉ thì chưa chốt Đúng/Sai về hạn chót. "
+                    "Không hỏi người dùng giải thích quy tắc pháp luật.")
+    if re.search(r"không\s*(?:có\s*)?(?:quy\s*định|nêu|đề\s*cập)[^.\n]{0,65}ngày\s*nghỉ[^.\n]{0,160}(?:(?:do\s*đó|vì\s*vậy|vẫn)[^.\n]{0,70}(?:ngày\s*cuối|hạn\s*chót)|(?:hạn\s*chót|ngày\s*cuối(?:\s*hạn)?)\s*(?:vẫn\s*)?(?:là|vào))", answer, re.I) and not re.search(r"(?:chưa|không)\s*(?:thể\s*)?(?:khẳng\s*định|xác\s*định|chốt)[^.\n]{0,40}(?:ngày\s*cuối|hạn\s*chót)", answer, re.I):
         return ("Không suy từ một điều luật không nhắc ngày nghỉ thành kết luận chắc chắn về hạn chót. "
                 "Tách mốc cộng lịch khỏi hạn sau điều chỉnh; chỉ áp dụng quy tắc ngày nghỉ khi có nguồn đúng quan hệ. "
                 "Thiếu nguồn đó thì nêu rõ giới hạn, không khẳng định ngày Chủ nhật chắc chắn vẫn là hạn cuối.")
@@ -557,7 +581,7 @@ def _calendar_answer_feedback(answer: str, question: str) -> str:
 
 def _answer_calibration_feedback(answer: str, contract_context: str, question: str = "") -> str:
     """Reject observed labor-answer overclaims; never silently weaken or rewrite the answer."""
-    calendar_feedback = _calendar_answer_feedback(answer, question)
+    calendar_feedback = _calendar_answer_feedback(answer, question, contract_context)
     if calendar_feedback:
         return calendar_feedback
     if not re.search(r"lao\s*động|\bHĐLĐ\b|\bNLĐ\b|\bNSDLĐ\b", contract_context, re.I):
@@ -647,6 +671,8 @@ def _asks_user_for_legal_rule(text: str) -> bool:
     return bool(re.search(
         r"(?:cung\s*cấp|gửi|nêu|cho\s*biết)[^?\n]{0,80}(?:điều\s*luật|quy\s*định\s*pháp\s*luật|căn\s*cứ\s*pháp\s*lý)|"
         r"có\s*áp\s*dụng[^?\n]{0,50}quy\s*tắc[^?\n]{0,50}(?:ngày\s*nghỉ|thời\s*hạn)|"
+        r"ngày\s*(?:nhận|nộp)[^?\n]{0,60}(?:có\s*được\s*)?tính\s*vào\s*(?:thời\s*hạn|hạn)|"
+        r"(?:thời\s*hạn|tính)[^?\n]{0,90}(?:bao\s*gồm|kể\s*cả|tính\s*cả)[^?\n]{0,35}ngày\s*(?:nhận|nộp)|"
         r"ngày\s*đầu\s*tiên\s*tính[^?\n]{0,70}ngày\s*nhận[^?\n]{0,60}hay\s*ngày\s*kế\s*tiếp",
         text, re.I,
     ))
@@ -680,6 +706,14 @@ async def _generate_node(state: QAState) -> dict:
         long_term_memory=fence(state.get("_long_term_memory") or "Không có ký ức nào từ các phiên trước."),
         question=question + "\n\n" + fence(revision) if revision else question,
     )
+    period_commitments = _positive_period_commitments(state.get('_contract_context') or '')
+    if period_commitments:
+        human_content += ("\n## Đọc phạm vi cam kết trước khi kết luận\n" + fence("\n".join(period_commitments)) +
+                          "\nTách việc cam kết thực hiện trong giai đoạn được nêu khỏi việc miễn/ngừng nghĩa vụ "
+                          "sau giai đoạn đó. Muốn kết luận giới hạn trái luật, phải có câu loại trừ thực sự trong "
+                          "hợp đồng; không thêm từ chỉ, sau đó ngừng hoặc thời gian chờ vào nguyên văn. "
+                          "Vẫn kiểm tra riêng mức đóng, đối tượng, thời điểm bắt đầu và mọi điều kiện thực sự có. "
+                          "Nếu còn mơ hồ thì nêu đúng giới hạn, không tự đổi thành phù hợp.")
     if state.get("_whole_contract"):
         human_content += "\n" + QA_WHOLE_CONTRACT_NOTE
     collaboration = state.get("collaboration") or {}
@@ -692,7 +726,9 @@ async def _generate_node(state: QAState) -> dict:
         calendar = _calendar_facts(question)
         if calendar:
             human_content += ("\n## Dữ kiện lịch tính bằng thư viện chuẩn\n" + calendar +
-                              "\nĐây chỉ là thứ trong tuần, không phải kết luận pháp luật. Nếu tính hạn chót, "
+                              "\nĐây chỉ là dữ kiện lịch, không phải kết luận pháp luật. Việc có tính ngày nhận "
+                              "vào thời hạn hay không cũng cần nguồn đúng quan hệ, không tự mặc định ngày nhận là ngày thứ nhất. "
+                              "Nếu tính hạn chót, "
                               "kiểm điều chỉnh ngày nghỉ theo nguồn và phạm vi áp dụng; "
                               "không bỏ quy tắc ngày cuối kỳ hoặc đồng nhất mốc cộng lịch với hạn chót. "
                               "Nếu nguồn chỉ xác định độ dài mà chưa xác minh quy tắc xử lý ngày nghỉ, "
@@ -838,7 +874,8 @@ async def _generate_node(state: QAState) -> dict:
             state['contract_id'], dropped, sorted(valid_clause_numbers, key=str), bool(state.get('_whole_contract')),
         )
 
-    answer_feedback = _answer_calibration_feedback(answer, (state.get('_contract_context') or '') + '\n' + (state.get('_legal_context') or ''), question)
+    period_feedback = _period_answer_feedback(answer, state.get('_contract_context') or '')
+    answer_feedback = period_feedback or _answer_calibration_feedback(answer, (state.get('_contract_context') or '') + '\n' + (state.get('_legal_context') or ''), question)
     if answer_feedback:
         return {'generate_attempts':attempts, '_parse_ok':False, '_answer_feedback':answer_feedback}
     if state.get("_revision_context"):

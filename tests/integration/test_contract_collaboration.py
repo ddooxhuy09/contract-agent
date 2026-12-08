@@ -18,6 +18,9 @@ from app.infrastructure.db.contract_repository import PgContractRepository
 from app.infrastructure.db.contract_chunk_repository import PgContractChunkRepository
 from app.infrastructure.vector.pg_search import PgContractVectorSearch
 from app.application.use_cases.report import BuildWorkingContract
+from app.application.use_cases.collaboration import ContractCollaboration, prepare_change
+from types import SimpleNamespace
+import asyncio
 
 
 @pytest.fixture
@@ -223,3 +226,48 @@ def test_expired_workers_cannot_release_new_lock_or_publish_after_retry(isolated
     store.fail_application('op',old)
     assert store.publish('c','new','c:original',{},[],'c:default',[],'op',new)['version_id']=='new'
     store.claim_conversation('c:default',False,second)
+
+
+def test_edit_review_apply_report_and_retry_end_to_end(isolated):
+    store = PgCollaborationRepository()
+    repo = PgContractRepository()
+    text = 'Điều 1. Mới\nTrả lương ngày 5.'
+    store.save_proposal(dict(
+        **prepare_change('Điều 1. Cũ', dict(kind='replace', clause_number='1', revised_text=text)),
+        proposal_id='draft', contract_id='c', conversation_id='c:default', version_id='c:original',
+    ))
+
+    async def answer(*args, **kwargs):
+        return dict(answer='Đã đối chiếu.', legal_sources=[dict(path='law.D1')])
+
+    async def run(full_text, contract_id, provider):
+        assert full_text.startswith(text)
+        assert PgContractChunkRepository().get_text_by_clause('c', '1').startswith(text)
+        # The new revision is staged; the public report still points to the old text.
+        assert repo.get('c').full_text == 'Điều 1. Cũ'
+        assert len(store.versions('c')) == 1
+        return dict(clauses=[dict(clause_number='1', summary=text)]), []
+
+    async def history(*args, **kwargs):
+        return []
+
+    uc = ContractCollaboration(repo, store, SimpleNamespace(answer=answer, history=history),
+        SimpleNamespace(run=run), SimpleNamespace(embed_documents=lambda texts: [[0.2] * 1024 for _ in texts]))
+    reviewed = asyncio.run(uc.review('c', isolated, 'c:default', [dict(proposal_id='draft', revised_text=text)], 'fake'))
+    assert len(store.versions('c')) == 1
+    assert store.current('c')['version_id'] == 'c:original'
+    pids = [p['proposal_id'] for p in reviewed['proposals']]
+    result = asyncio.run(uc.apply('c', isolated, 'c:default', reviewed['version_id'], pids, 'apply-once', 'fake'))
+    assert result['version_id'] != 'c:original'
+    assert result['analysis']['version_id'] == result['version_id']
+    assert result['analysis']['report_id'] == result['report_id']
+    assert store.current('c') == dict(version_id=result['version_id'], report_id=result['report_id'])
+    assert store.report('c', result['report_id'])['full_text'].startswith(text)
+    assert store.report('c', 'c:legacy-report')['full_text'] == 'Điều 1. Cũ'
+    assert store.proposal('c', 'draft')['applied_version_id'] == result['version_id']
+    assert store.proposal('c', pids[0])['applied_version_id'] == result['version_id']
+    assert asyncio.run(uc.apply('c', isolated, 'c:default', reviewed['version_id'], pids, 'apply-once', 'fake')) == result
+    assert len(store.versions('c')) == 2
+    repo.save_analysis('c', dict(clauses=[dict(clause_number='1')], version_id=result['version_id']), [])
+    transitions = asyncio.run(uc.history('c', isolated, 'c:default'))['transitions']
+    assert len(transitions) == 1 and transitions[0]['report_id'] == result['report_id']

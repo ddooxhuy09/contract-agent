@@ -316,3 +316,20 @@ def test_grouped_and_list_citations_resolve_to_verified_links():
     assert '(L1, L2)' not in answer and '**L2**' not in answer
     assert 'https://example.org/129' in answer
     assert [s['article'] for s in verified]==[102,129]
+
+
+def test_history_has_one_transition_per_version_not_per_analysis():
+    uc = service()
+    uc.store.versions = lambda c: [
+        dict(report_id='r3', version_id='v2', created_at='3', reason='applied', conversation_id='chat'),
+        dict(report_id='r2', version_id='v2', created_at='2', reason='applied', conversation_id='chat'),
+        dict(report_id='r1', version_id='v1', created_at='1', reason='upload', conversation_id=None),
+    ]
+
+    async def history(*args, **kwargs):
+        return []
+
+    uc.qa = SimpleNamespace(history=history)
+    result = asyncio.run(uc.history('c', 'owner', 'chat'))
+    assert [r['report_id'] for r in result['transitions']] == ['r2']
+    assert [r['version_id'] for r in result['transitions']] == ['v2']

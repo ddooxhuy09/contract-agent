@@ -400,6 +400,10 @@ class ContractCollaboration:
                 except (ValidationError, NotFoundError, AttributeError):
                     continue
             item["proposals"] = proposals
+        # A re-analysis is another report, not another contract revision.
+        first_reports = {}
+        for report in reversed(self.store.versions(contract_id)):
+            first_reports.setdefault(report["version_id"], report)
         transitions = [
             dict(
                 report_id=r["report_id"],
@@ -407,7 +411,7 @@ class ContractCollaboration:
                 created_at=r["created_at"],
                 reason=r["reason"],
             )
-            for r in self.store.versions(contract_id)
+            for r in first_reports.values()
             if r.get("conversation_id") == conv["conversation_id"]
         ]
         return dict(

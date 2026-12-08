@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /**
  * Unified app shell. Single "Tải hợp đồng mới" CTA.
@@ -44,17 +44,23 @@ export default function Sidebar({
   onMobileOpenChange,
 }) {
   const setMobileOpen = onMobileOpenChange;
+  const mobileDialog = useRef(null);
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const element = mobileDialog.current;
+    const previousOverflow = document.body.style.overflow;
+    element.showModal();
+    document.body.style.overflow = "hidden";
+    const desktop = window.matchMedia("(min-width: 768px)");
+    const closeOnDesktop = () => { if (desktop.matches) setMobileOpen(false); };
+    desktop.addEventListener("change", closeOnDesktop);
+    return () => {
+      element.close();
+      document.body.style.overflow = previousOverflow;
+      desktop.removeEventListener("change", closeOnDesktop);
+    };
+  }, [mobileOpen, setMobileOpen]);
   const [expanded, setExpanded] = useState({ report: true, chat: true });
-
-  // Close the mobile menu when the navigation target changes
-  // (state adjusted during render instead of in an effect).
-  const [seenNav, setSeenNav] = useState(activeNav);
-  const [seenTab, setSeenTab] = useState(analysisTab);
-  if (seenNav !== activeNav || seenTab !== analysisTab) {
-    setSeenNav(activeNav);
-    setSeenTab(analysisTab);
-    setMobileOpen(false);
-  }
 
   const closeMobile = () => setMobileOpen(false);
 
@@ -106,6 +112,7 @@ export default function Sidebar({
     <button
       key={item.key}
       type="button"
+      aria-label={item.label}
       title={item.label}
       onClick={item.onClick}
       aria-current={active ? "page" : undefined}
@@ -142,6 +149,7 @@ export default function Sidebar({
       <div className={`mb-3 ${compact ? "px-0" : "px-0.5"}`}>
         <button
           type="button"
+          aria-label="Tải hợp đồng mới"
           title="Tải hợp đồng mới"
           className={`w-full bg-quiet text-white py-2.5 rounded-lg text-[0.875rem] font-semibold shadow-sm hover:bg-quiet/90 transition-colors flex items-center justify-center gap-2 ${
             uploadActive ? "ring-2 ring-quiet ring-offset-2 ring-offset-paper-raised" : ""
@@ -198,7 +206,7 @@ export default function Sidebar({
         onClick={onSignOut}
       >
         <span className="material-symbols-outlined !text-[1.25rem]">logout</span>
-        <span className="sr-only">Đăng xuất</span>
+        <span className={compact ? "sr-only" : ""}>Đăng xuất</span>
       </button>
     </>
   );
@@ -210,7 +218,7 @@ export default function Sidebar({
         <button
           type="button"
           aria-label="Mở menu"
-          className="w-8 h-8 rounded-md flex items-center justify-center text-ink hover:bg-paper"
+          className="w-11 h-11 rounded-md flex items-center justify-center text-ink hover:bg-paper"
           onClick={() => setMobileOpen(true)}
         >
           <span className="material-symbols-outlined !text-[1.25rem]">menu</span>
@@ -219,6 +227,8 @@ export default function Sidebar({
       </header>
 
       {/* Mobile drawer overlay */}
+      <dialog ref={mobileDialog} aria-label="Menu điều hướng" onCancel={(event) => { event.preventDefault(); closeMobile(); }}
+        className="m-0 h-dvh w-full max-h-none max-w-none border-0 bg-transparent p-0 text-ink md:hidden backdrop:bg-transparent">
       {mobileOpen && (
         <button
           type="button"
@@ -228,7 +238,8 @@ export default function Sidebar({
         />
       )}
       <aside
-        className={`md:hidden fixed top-0 left-0 z-[70] h-full w-[min(20rem,90vw)] bg-paper-raised border-r border-rule flex flex-col py-3 px-2.5 transition-transform duration-200 ease-out ${
+        inert={!mobileOpen}
+        className={`workspace-sidebar md:hidden fixed top-0 left-0 z-[70] h-full w-[min(20rem,90vw)] bg-paper-raised border-r border-rule flex flex-col py-3 px-2.5 transition-transform duration-200 ease-out ${
           mobileOpen ? "translate-x-0" : "-translate-x-full"
         }`}
         aria-hidden={!mobileOpen}
@@ -238,7 +249,7 @@ export default function Sidebar({
           <button
             type="button"
             aria-label="Đóng"
-            className="w-8 h-8 rounded-md flex items-center justify-center text-ink-muted hover:bg-paper"
+            className="w-11 h-11 rounded-md flex items-center justify-center text-ink-muted hover:bg-paper"
             onClick={closeMobile}
           >
             <span className="material-symbols-outlined !text-[1.125rem]">close</span>
@@ -246,20 +257,21 @@ export default function Sidebar({
         </div>
         {navBody(false, true)}
       </aside>
+      </dialog>
 
       {/* Desktop sidebar */}
       <aside
-        className={`hidden md:flex fixed left-0 top-0 h-full bg-paper-raised border-r border-rule flex-col py-4 z-50 transition-[width] duration-200 ease-out ${
+        className={`workspace-sidebar hidden md:flex fixed left-0 top-0 h-full bg-paper-raised border-r border-rule flex-col py-4 z-50 transition-[width] duration-200 ease-out ${
           collapsed ? "w-16 px-2" : "w-[17rem] px-3"
         }`}
       >
-        <div className={`flex items-center mb-5 ${collapsed ? "flex-col gap-3" : "justify-between px-0.5"}`}>
+        <div className={`flex items-center mb-4 ${collapsed ? "flex-col gap-3" : "justify-between px-0.5"}`}>
           <Brand iconOnly={collapsed} />
           <button
             type="button"
             aria-label={collapsed ? "Mở rộng menu" : "Thu gọn menu"}
             title={collapsed ? "Mở rộng" : "Thu gọn"}
-            className="w-8 h-8 rounded-md flex items-center justify-center text-ink-muted hover:bg-paper hover:text-ink shrink-0"
+            className="w-11 h-11 rounded-md flex items-center justify-center text-ink-muted hover:bg-paper hover:text-ink shrink-0"
             onClick={() => onCollapsedChange?.(!collapsed)}
           >
             <span className="material-symbols-outlined !text-[1.125rem]">

@@ -72,8 +72,19 @@ test('discussion titles stay concise without changing the stored title', async (
   const { conversationTitle } = await import('./presentation.js');
   assert.equal(conversationTitle('Tôi muốn thảo luận và tìm phương án sửa cho Điều 2. Làm thêm giờ'), 'Điều 2. Làm thêm giờ');
   assert.equal(conversationTitle('tôi có thể kiện công ty không?'), 'tôi có thể kiện công ty không?');
-  assert.equal(conversationTitle('  '), 'Phiên thảo luận');
+  assert.equal(conversationTitle('  '), 'Cuộc trò chuyện');
   const long = 'Điều 2. Hợp đồng bắt làm thêm và không trả lương '.repeat(5);
   assert.ok(conversationTitle(long).length <= 64);
   assert.ok(conversationTitle(long).endsWith('…'));
+});
+
+
+test("risk headings preserve full text and recover truncated titles from findings", () => {
+  const title = "Không đóng bảo hiểm xã hội / bảo hiểm y tế · Giữ giấy tờ gốc · Tước lương tháng cuối · Bồi thường chi phí đào tạo";
+  assert.equal(normalizeRiskView({ issue: title }).title, title);
+  assert.equal(normalizeRiskView({ title }).title, title);
+  const findings = [{ title: "Không đóng bảo hiểm" }, { title: "Bồi thường chi phí đào tạo bằng số tháng lương cố định" }];
+  for (const suffix of ["…", "..."]) {
+    assert.equal(normalizeRiskView({ title: "Không đóng bảo hiểm · Bồi thường" + suffix, findings }).title, findings.map(f => f.title).join(" · "));
+  }
 });

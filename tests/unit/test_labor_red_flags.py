@@ -296,3 +296,26 @@ def test_fine_as_discipline_pattern_does_not_match_explicit_prohibition():
     text='Các hình thức phạt tiền hoặc cắt giảm tiền lương không được coi là hình thức kỷ luật và bị cấm theo Điều 127 khoản 2.'
     assert not flag.pattern.search(text)
     assert flag.pattern.search('Việc phạt tiền được coi là hình thức kỷ luật lao động thay cho khiển trách.')
+
+
+def test_deposit_rewrite_removes_retention_sentence_and_keeps_unrelated_pay():
+    original = (
+        "Điều 4. Bảo đảm thực hiện hợp đồng\n"
+        "Bên B phải nộp cho Bên A khoản đặt cọc 10.000.000 đồng để bảo đảm thực hiện hợp đồng lao động. "
+        "Bên A giữ tiền đặt cọc trong suốt thời hạn hợp đồng và chỉ hoàn trả khi Bên B hoàn tất bàn giao. "
+        "Tiền lương được thanh toán ngày 05 hằng tháng."
+    )
+    revised = revise_clause_text(original, ["employment_deposit"])
+    assert revised and "Bên A giữ tiền đặt cọc" not in revised
+    assert "chỉ hoàn trả khi" not in revised
+    assert "Tiền lương được thanh toán ngày 05 hằng tháng." in revised
+    assert revised_clause_problems(original, revised) == []
+    assert revised_clause_problems(None, "Bên A giữ lại tiền cọc đến khi hoàn tất bàn giao.")
+
+
+def test_deposit_revalidation_accepts_prohibition_and_immediate_refund():
+    revised = (
+        "Điều 4. Bên A không giữ tiền đặt cọc để bảo đảm thực hiện hợp đồng lao động. "
+        "Bên A hoàn trả ngay toàn bộ tiền đặt cọc đã nhận cho Bên B."
+    )
+    assert revised_clause_problems(None, revised) == []

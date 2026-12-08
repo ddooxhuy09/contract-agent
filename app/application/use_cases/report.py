@@ -164,6 +164,15 @@ def _risk_lines(risk: dict) -> list[str]:
         label = "; ".join(dict.fromkeys(references))
         source = law or number
         lines.append(f"- **{label}**" + (f" — {source}" if source else "") + (f". {status}" if status else ""))
+    source_links = set()
+    for cite in risk.get("legal_citations") or []:
+        url = cite.get("deep_link") or cite.get("source_url") or cite.get("url") or ""
+        if not re.fullmatch(r"https?://[^\s<>]+", url) or url in source_links:
+            continue
+        source_links.add(url)
+        label = (cite.get("title") or "Văn bản nguồn").replace("[", "(").replace("]", ")")
+        url = url.replace("(", "%28").replace(")", "%29")
+        lines.append(f"- [Mở nguồn: {label}]({url})")
     if risk.get("confidence") is not None:
         confidence = risk["confidence"]
         lines += ["", f"Mức tin cậy của phân tích: {confidence * 100 if confidence <= 1 else confidence:.0f}%."]

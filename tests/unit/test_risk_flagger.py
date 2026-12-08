@@ -621,8 +621,9 @@ def test_reading_error_can_be_corrected_within_existing_attempts(env, monkeypatc
     ])
     assert rf.evaluate_clause(CLAUSE, contract_id="c1") is None
     assert len(env.prompts) == 2
-    assert "Nhận xét trước bị loại" in env.prompts[1]
-    assert '"issue": "Chưa có chữ ký số."' in env.prompts[1]
+    assert '"current_clause":' in env.prompts[1]
+    assert '"issue": "Chưa có chữ ký số."' not in env.prompts[1]
+    assert 'Nội dung bị cho là thiếu đã có' in env.prompts[1]
 
 
 def test_absence_of_legal_quotes_is_not_a_contract_defect(env):

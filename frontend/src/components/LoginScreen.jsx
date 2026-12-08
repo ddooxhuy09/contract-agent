@@ -29,9 +29,24 @@ export default function LoginScreen() {
   };
 
   return (
-    <div className="min-h-screen bg-paper text-ink flex items-center justify-center px-4 py-8">
+    <div className="login-layout min-h-screen bg-paper text-ink">
+      <aside className="login-intro">
+        <p className="login-wordmark">ContractLens<span aria-hidden="true"> /</span></p>
+        <div>
+          <p className="login-eyebrow">KHÔNG GIAN RÀ SOÁT HỢP ĐỒNG</p>
+          <h1>Đọc rõ điều khoản.<br />Chủ động trước khi ký.</h1>
+          <p className="login-description">Tập trung hợp đồng, đối chiếu pháp luật và trao đổi từng điểm cần sửa trong một không gian làm việc.</p>
+          <div className="login-workflow">
+            <p><span className="material-symbols-outlined" aria-hidden="true">description</span> Đọc và phân tích hợp đồng</p>
+            <p><span className="material-symbols-outlined" aria-hidden="true">fact_check</span> Xem rủi ro cùng căn cứ pháp luật</p>
+            <p><span className="material-symbols-outlined" aria-hidden="true">edit_document</span> Thảo luận và hoàn thiện câu chữ</p>
+          </div>
+        </div>
+        <p className="login-footnote">AI hỗ trợ rà soát. Bạn quyết định nội dung cuối cùng.</p>
+      </aside>
+      <div className="login-form-panel">
       <div className="w-full max-w-sm animate-fade-in">
-        <div className="mb-6 text-center">
+        <div className="mb-4 text-center">
           <span className="mx-auto w-14 h-14 rounded-2xl bg-quiet text-white flex items-center justify-center shadow-sm mb-3">
             <span className="material-symbols-outlined !text-[1.75rem]" style={{ fontVariationSettings: "'FILL' 1" }}>balance</span>
           </span>
@@ -52,6 +67,7 @@ export default function LoginScreen() {
             <input
               id="email"
               type="email"
+              autoComplete="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -66,6 +82,7 @@ export default function LoginScreen() {
             <input
               id="password"
               type="password"
+              autoComplete={mode === "signin" ? "current-password" : "new-password"}
               required
               minLength={mode === "signup" ? 8 : undefined}
               value={password}
@@ -83,7 +100,7 @@ export default function LoginScreen() {
             disabled={busy}
             className="mt-1 px-4 py-2.5 bg-quiet text-white text-[0.9375rem] font-semibold rounded-lg shadow-sm hover:bg-quiet/90 transition-colors disabled:opacity-50"
           >
-            <span className="material-symbols-outlined button-icon" aria-hidden="true" title={mode === "signin" ? "Đăng nhập" : "Đăng ký"}>{busy ? "hourglass_empty" : mode === "signin" ? "login" : "person_add"}</span><span className="sr-only">{busy ? "Đang xử lý..." : mode === "signin" ? "Đăng nhập" : "Đăng ký"}</span>
+            <span>{busy ? "Đang xử lý..." : mode === "signin" ? "Đăng nhập" : "Tạo tài khoản"}</span>
           </button>
         </form>
 
@@ -98,9 +115,10 @@ export default function LoginScreen() {
               setInfo(null);
             }}
           >
-            <span className="material-symbols-outlined button-icon" aria-hidden="true" title={mode === "signin" ? "Đăng ký ngay" : "Đăng nhập"}>{mode === "signin" ? "person_add" : "login"}</span><span className="sr-only">{mode === "signin" ? "Đăng ký ngay" : "Đăng nhập"}</span>
+            {mode === "signin" ? "Đăng ký ngay" : "Đăng nhập"}
           </button>
         </p>
+      </div>
       </div>
     </div>
   );

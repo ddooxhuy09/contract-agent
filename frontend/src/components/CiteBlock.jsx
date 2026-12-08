@@ -18,7 +18,7 @@ export default function CiteBlock({ cite, compact = false, defaultExpanded = fal
         className="chat-source-title" title="Mở đúng vị trí điều luật">
         {heading} <span className="material-symbols-outlined !text-base" aria-hidden="true">open_in_new</span>
       </a> : <span className="chat-source-title">{heading}</span>}
-      {body.text && <details open={defaultExpanded} className="chat-source-excerpt">
+      {body.text && <details open={defaultExpanded} className="chat-source-excerpt content-detail">
         <summary>Trích đoạn</summary>
         <blockquote>{body.text}</blockquote>
       </details>}
@@ -26,18 +26,18 @@ export default function CiteBlock({ cite, compact = false, defaultExpanded = fal
     </div>
   </div>;
   return (
-    <div className="rounded-lg border border-quiet/25 bg-quiet-soft/30 p-3 min-w-0">
-      <p className="flex items-start gap-2 text-base font-semibold text-ink leading-snug">
+    <div className="legal-citation min-w-0">
+      <p className="flex items-start gap-2 text-sm font-semibold text-ink leading-snug">
         <span className="material-symbols-outlined text-quiet !text-[1rem] shrink-0 mt-px" aria-hidden="true">
           menu_book
         </span>
         <span className="min-w-0 break-words">{heading}</span>
       </p>
-      {meta && <p className="mt-0.5 pl-6 text-sm text-ink-faint break-words">{meta}</p>}
+      {meta && <p className="mt-1 pl-6 text-xs leading-[1.6] text-ink-faint break-words">{meta}</p>}
       {body.text ? (
         <div className="mt-2 pl-6">
           <blockquote
-            className={`border-l-2 border-quiet/40 pl-2.5 text-base leading-relaxed text-ink whitespace-pre-wrap break-words ${
+            className={`text-sm leading-[1.6] text-ink-muted whitespace-pre-wrap break-words ${
               long && !full ? "line-clamp-3" : ""
             }`}
           >
@@ -49,12 +49,12 @@ export default function CiteBlock({ cite, compact = false, defaultExpanded = fal
       )}
       <div className="mt-1.5 ml-6 flex flex-wrap items-center gap-x-4 gap-y-1">
         {long && <button type="button" onClick={() => setFull(v => !v)} aria-expanded={full}
-          className="min-h-9 text-sm font-medium text-quiet hover:underline">
+          className="min-h-11 text-sm font-medium text-quiet hover:underline">
           {full ? "Thu gọn" : "Xem đầy đủ"}
         </button>}
         {href && <a href={href}
           target="_blank" rel="noopener noreferrer"
-          className="min-h-9 inline-flex items-center gap-1 text-sm font-medium text-quiet hover:underline">
+          className="min-h-11 inline-flex items-center gap-1 text-sm font-medium text-quiet hover:underline">
           {href.includes(":~:text=") || cite.deepLink ? "Mở nguồn tại vị trí trích dẫn" : "Mở văn bản nguồn"}
           <span className="material-symbols-outlined !text-base" aria-hidden="true">open_in_new</span>
         </a>}

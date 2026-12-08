@@ -239,7 +239,8 @@ def extract_job_context(text: str, analysis: ContractAnalysis | None = None) -> 
             if any(k in title for k in ("công việc", "thời hạn", "chức danh", "bối cảnh", "điều kiện áp dụng")):
                 parts.append(f"{clause.title or ''} {clause.summary or ''}")
     # Identity lines often carry company industry hint
-    m2 = re.search(r"công\s*ty[^\n]{5,160}", body, re.I)
+    identity = re.split(r"(?im)^\s*(?:\*{0,2}\s*)?Điều\s+\d+\b", body, maxsplit=1)[0]
+    m2 = re.search(r"công\s*ty[^\n]{5,160}", identity, re.I)
     if m2:
         parts.append(m2.group(0))
     # Harvest distinctive workplace tokens even if Điều 1 regex misses.

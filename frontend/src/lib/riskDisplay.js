@@ -1,6 +1,25 @@
 /** Normalize + parse risk payloads for Legal Consultant Report UI. */
 import { formatDisplayText } from "./presentation.js";
 
+export function completenessNotes(risks, items) {
+  const key = text => cleanText(text).replace(/\s+/g, " ").replace(/[.;]+$/, "").toLocaleLowerCase("vi");
+  const displayed = new Set(items.flatMap(item => [
+    ...(item.con_thieu || []), ...(item.can_xac_minh || []), ...(item.da_co || []),
+    item.note || item.ghi_chu || "",
+  ]).filter(Boolean).map(key));
+  const views = risks.map(risk => normalizeRiskView(risk));
+  const remaining = field => {
+    const seen = new Set(displayed);
+    return views.flatMap(view => view[field]).filter(text => {
+      const value = key(text);
+      if (!value || seen.has(value)) return false;
+      seen.add(value);
+      return true;
+    });
+  };
+  return { impact: remaining("impact"), actions: remaining("actions") };
+}
+
 export function severityLabel(severity) {
   if (severity === "critical") return "Nghiêm trọng";
   if (severity === "warning") return "Cần chú ý";
@@ -160,15 +179,6 @@ export function parseRecommendation(recommendation) {
   return { sections: pruned, draft };
 }
 
-function shortenTitle(text, max = 72) {
-  const t = cleanText(text);
-  if (!t) return "Vấn đề cần xử lý";
-  if (t.length <= max) return t;
-  const cut = t.slice(0, max);
-  const at = Math.max(cut.lastIndexOf(" "), cut.lastIndexOf(","));
-  return `${(at > 40 ? cut.slice(0, at) : cut).trim()}…`;
-}
-
 function deriveTopics(reasons, conclusion) {
   const src = [...reasons, conclusion].join(" ").toLowerCase();
   const catalog = [
@@ -192,9 +202,11 @@ export function normalizeRiskView(risk, clauseFallback) {
   const parsedIssue = parseIssue(risk.issue);
   const parsedRec = parseRecommendation(risk.recommendation);
 
-  const title =
-    (risk.title && formatDisplayText(risk.title).trim()) ||
-    shortenTitle(parsedIssue.conclusion, 64);
+  const suppliedTitle = risk.title && formatDisplayText(risk.title).trim();
+  const findingTitles = (risk.findings || []).map(finding => cleanText(finding.title)).filter(Boolean);
+  const title = suppliedTitle && /(?:…|\.{3})$/u.test(suppliedTitle) && findingTitles.length
+    ? findingTitles.join(" · ")
+    : suppliedTitle || parsedIssue.conclusion || "Vấn đề cần xử lý";
 
   const description = parsedIssue.conclusion;
 
