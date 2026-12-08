@@ -160,6 +160,7 @@ def test_whole_contract_keeps_last_clause_and_full_law_after_old_caps(monkeypatc
 
 
 def test_whole_contract_without_clauses_does_not_fall_back_to_partial_context(monkeypatch):
+    legal_calls = []
     class Repo:
         def list_clauses(self, contract_id):
             return []
@@ -169,12 +170,13 @@ def test_whole_contract_without_clauses_does_not_fall_back_to_partial_context(mo
 
     monkeypatch.setattr(qa, "get_contract_chunks", lambda: Repo())
     monkeypatch.setattr(qa, "retrieve_contract", lambda *a, **k: pytest.fail("must not review only top-k"))
-    monkeypatch.setattr(qa, "retrieve_legal", lambda *a, **k: pytest.fail("contract is missing"))
+    monkeypatch.setattr(qa, "retrieve_legal", lambda query, **k: legal_calls.append(query) or [])
     monkeypatch.setattr(qa, "load_qa_memory", no_memory)
     result = asyncio.run(qa._retrieve_node({
         "messages": [HumanMessage(content="Rà soát toàn bộ hợp đồng giúp tôi")], "contract_id": "missing",
     }))
     assert result["_has_context"] is False
+    assert len(legal_calls) == 1
     assert result["_valid_clause_numbers"] == []
     assert qa._route_after_retrieve({**result, "attempts": qa._MAX_RETRIEVAL_ATTEMPTS}) == "refusal"
 

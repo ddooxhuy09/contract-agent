@@ -1,6 +1,7 @@
 """Unit tests for QA / legal query rewrite (follow-up + topic boost)."""
 
 from langchain_core.messages import AIMessage, HumanMessage
+import pytest
 
 from app.agents.labor_red_flags import matching_law_blurbs
 from app.infrastructure.retrieval.query_rewrite import (
@@ -48,3 +49,23 @@ def test_matching_blurbs_pregnancy_fire():
     blurbs = matching_law_blurbs(text)
     assert blurbs
     assert any("137" in b or "141" in b or "mang thai" in b.lower() for b in blurbs)
+
+
+@pytest.mark.parametrize('question', [
+    'trong hợp đồng có quy định gì về nghỉ đám cưới không? tôi buộc phải dùng ngày phép à?',
+    'Tôi được nghỉ mấy ngày?',
+    'Lương thử việc 70% có đúng luật không?',
+    'Vậy tiền làm thêm giờ tính thế nào?',
+    'Con tôi cưới thì quyền nghỉ thế nào?',
+])
+def test_new_question_is_independent_of_history(question):
+    history = [HumanMessage(content='Công ty sa thải người mang thai?'),
+               AIMessage(content='Điều 4: mang thai, BHXH, giấy tờ tùy thân.')]
+    assert augment_qa_retrieval_query(question, history) == augment_qa_retrieval_query(question, [])
+
+
+def test_followup_uses_only_latest_exchange():
+    history = [HumanMessage(content='Giữ CCCD có được không?'), AIMessage(content='Điều 17.'),
+               HumanMessage(content='Tôi bị sa thải vì mang thai.'), AIMessage(content='Điều 4 hợp đồng.')]
+    out = augment_qa_retrieval_query('Vậy có đúng luật không?', history)
+    assert 'mang thai' in out and 'CCCD' not in out and '17' not in out

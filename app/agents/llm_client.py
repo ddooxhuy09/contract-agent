@@ -175,7 +175,7 @@ def _groq_model(json_mode: bool):
     return _groq_chats[json_mode]
 
 
-def get_chat_model(provider: str = DEFAULT_PROVIDER, *, json_mode: bool = False) -> ChatGoogleGenerativeAI:
+def get_chat_model(provider: str = DEFAULT_PROVIDER, *, json_mode: bool = False, max_completion_tokens: int | None = None, response_schema: dict | None = None) -> ChatGoogleGenerativeAI:
     """Return the underlying LangChain chat model, for callers that need message-list
     invocation (e.g. a LangGraph node building its own SystemMessage/HumanMessage prompt)
     rather than the flattened single-string helper below.
@@ -183,10 +183,17 @@ def get_chat_model(provider: str = DEFAULT_PROVIDER, *, json_mode: bool = False)
     json_mode=True pins ``response_mime_type=="application/json"`` so the model emits a
     strict JSON envelope (no fences, no prose) for the structured-answer nodes; the
     plain-text instance is kept apart because other callers (query rewrite) need prose.
+    max_completion_tokens binds a limit to this Groq call without changing the cached model's defaults.
     """
     global _gemini_chat, _gemini_chat_json
     if _use_groq():
-        return _groq_model(json_mode)
+        model = _groq_model(json_mode)
+        options = {}
+        if max_completion_tokens is not None:
+            options['max_completion_tokens'] = max_completion_tokens
+        if response_schema is not None:
+            options['response_format'] = {'type': 'json_schema', 'json_schema': {'name': 'qa_grounding', 'strict': True, 'schema': response_schema}}
+        return model.bind(**options) if options else model
     if json_mode:
         if _gemini_chat_json is None:
             settings = get_settings()

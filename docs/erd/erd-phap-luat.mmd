@@ -1,0 +1,169 @@
+---
+config:
+  theme: base
+  themeVariables:
+    primaryColor: '#ffffff'
+    primaryTextColor: '#111111'
+    primaryBorderColor: '#333333'
+    lineColor: '#333333'
+    fontFamily: Arial
+    fontSize: 16px
+  er:
+    minEntityWidth: 260
+    minEntityHeight: 80
+    entityPadding: 14
+    nodeSpacing: 55
+    rankSpacing: 85
+---
+erDiagram
+    direction LR
+    legal_documents {
+        TEXT doc_id PK "NOT NULL"
+        TEXT doc_num "NOT NULL"
+        TEXT title "NOT NULL"
+        TEXT doc_type "NOT NULL"
+        TEXT_array majors "NULL"
+        TEXT_array fields "NULL"
+        DATE issue_date "NULL"
+        DATE eff_from "NULL"
+        DATE eff_to "NULL"
+        TEXT eff_flag "NULL"
+        SMALLINT status_flag "NOT NULL"
+        TEXT agency "NULL"
+        TEXT signer_name "NULL"
+        TEXT signer_title "NULL"
+        TEXT source_url "NULL"
+        TEXT full_text "NULL"
+        ltree path "NULL"
+        TIMESTAMPTZ crawled_at "NULL"
+        TIMESTAMPTZ updated_at "NOT NULL"
+    }
+    legal_parts {
+        BIGSERIAL id PK "NOT NULL"
+        TEXT doc_id FK "NOT NULL"
+        TEXT title "NOT NULL"
+        TEXT content "NOT NULL"
+        ltree path "NOT NULL"
+        ltree parent_path "NULL"
+        DATE eff_from "NULL"
+        DATE eff_to "NULL"
+        TEXT eff_flag "NULL"
+        SMALLINT status_flag "NOT NULL"
+        TIMESTAMPTZ created_at "NOT NULL"
+    }
+    legal_chapters {
+        BIGSERIAL id PK "NOT NULL"
+        BIGINT part_id FK "NOT NULL"
+        TEXT title "NOT NULL"
+        TEXT content "NOT NULL"
+        ltree path UK "NOT NULL"
+        ltree parent_path "NULL"
+        DATE eff_from "NULL"
+        DATE eff_to "NULL"
+        TEXT eff_flag "NULL"
+        SMALLINT status_flag "NOT NULL"
+        TIMESTAMPTZ created_at "NOT NULL"
+    }
+    legal_sections {
+        BIGSERIAL id PK "NOT NULL"
+        BIGINT chapter_id FK "NOT NULL"
+        TEXT title "NOT NULL"
+        TEXT content "NOT NULL"
+        ltree path UK "NOT NULL"
+        ltree parent_path "NULL"
+        DATE eff_from "NULL"
+        DATE eff_to "NULL"
+        TEXT eff_flag "NULL"
+        SMALLINT status_flag "NOT NULL"
+        TIMESTAMPTZ created_at "NOT NULL"
+    }
+    legal_sub_sections {
+        BIGSERIAL id PK "NOT NULL"
+        BIGINT section_id FK "NOT NULL"
+        TEXT title "NOT NULL"
+        TEXT content "NOT NULL"
+        ltree path UK "NOT NULL"
+        ltree parent_path "NULL"
+        DATE eff_from "NULL"
+        DATE eff_to "NULL"
+        TEXT eff_flag "NULL"
+        SMALLINT status_flag "NOT NULL"
+        TIMESTAMPTZ created_at "NOT NULL"
+    }
+    legal_articles {
+        BIGSERIAL id PK "NOT NULL"
+        BIGINT sub_section_id FK "NOT NULL"
+        TEXT title "NOT NULL"
+        TEXT content "NOT NULL"
+        ltree path UK "NOT NULL"
+        ltree parent_path "NULL"
+        DATE eff_from "NULL"
+        DATE eff_to "NULL"
+        TEXT eff_flag "NULL"
+        SMALLINT status_flag "NOT NULL"
+        TIMESTAMPTZ created_at "NOT NULL"
+    }
+    legal_clauses {
+        BIGSERIAL id PK "NOT NULL"
+        BIGINT article_id FK "NOT NULL"
+        TEXT title "NOT NULL"
+        TEXT content "NOT NULL"
+        ltree path UK "NOT NULL"
+        ltree parent_path "NULL"
+        DATE eff_from "NULL"
+        DATE eff_to "NULL"
+        TEXT eff_flag "NULL"
+        SMALLINT status_flag "NOT NULL"
+        TIMESTAMPTZ created_at "NOT NULL"
+    }
+    legal_points {
+        BIGSERIAL id PK "NOT NULL"
+        BIGINT clause_id FK "NOT NULL"
+        VARCHAR_10 symbol "NOT NULL"
+        TEXT title "NOT NULL"
+        TEXT content "NOT NULL"
+        ltree path UK "NOT NULL"
+        ltree parent_path "NULL"
+        DATE eff_from "NULL"
+        DATE eff_to "NULL"
+        TEXT eff_flag "NULL"
+        SMALLINT status_flag "NOT NULL"
+        TIMESTAMPTZ created_at "NOT NULL"
+    }
+    legal_embeddings {
+        BIGSERIAL id PK "NOT NULL"
+        TEXT doc_id FK "NOT NULL"
+        TEXT chunk_type "NOT NULL"
+        TEXT chunk_text "NOT NULL"
+        vector_1024 embedding "NULL"
+        BOOLEAN is_effective "NOT NULL"
+        tsvector tsv "NULL"
+        ltree path UK "NOT NULL"
+        ltree root_path "NULL"
+        TEXT source_element_id "NULL"
+        TIMESTAMPTZ created_at "NOT NULL"
+    }
+    legal_document_relations {
+        BIGSERIAL id PK "NOT NULL"
+        TEXT from_doc_id FK "NOT NULL"
+        TEXT to_doc_id FK "NOT NULL"
+        TEXT relation_type "NOT NULL"
+        TIMESTAMPTZ created_at "NOT NULL"
+    }
+    legal_path_relations {
+        BIGSERIAL id PK "NOT NULL"
+        ltree source_path "NOT NULL"
+        ltree target_path "NOT NULL"
+        VARCHAR_50 ref_type "NOT NULL"
+        TIMESTAMPTZ created_at "NOT NULL"
+    }
+    legal_documents ||..o{ legal_parts : "doc_id = doc_id"
+    legal_parts ||..o{ legal_chapters : "id = part_id"
+    legal_chapters ||..o{ legal_sections : "id = chapter_id"
+    legal_sections ||..o{ legal_sub_sections : "id = section_id"
+    legal_sub_sections ||..o{ legal_articles : "id = sub_section_id"
+    legal_articles ||..o{ legal_clauses : "id = article_id"
+    legal_clauses ||..o{ legal_points : "id = clause_id"
+    legal_documents ||..o{ legal_embeddings : "doc_id = doc_id"
+    legal_documents ||..o{ legal_document_relations : "doc_id = from_doc_id"
+    legal_documents ||..o{ legal_document_relations : "doc_id = to_doc_id"

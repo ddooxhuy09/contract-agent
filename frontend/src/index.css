@@ -264,7 +264,9 @@ button:has(> .button-icon) { display: inline-flex; align-items: center; justify-
 .action-label { margin-inline-start: 0.35rem; }
 .chat-toolbar { background: theme('colors.paper-raised'); }
 .chat-feed { background: #fff; overscroll-behavior: contain; scroll-behavior: smooth; scrollbar-gutter: stable; }
-.chat-user { border: 1px solid theme('colors.rule'); line-height: 1.6; padding: 0.85rem 1.1rem; background: #fff; color: theme('colors.ink'); }
+.chat-user { border: 1px solid theme('colors.quiet'); line-height: 1.6; padding: 0.85rem 1.1rem; background: theme('colors.quiet'); color: theme('colors.on-primary'); }
+.chat-user button { color: inherit; }
+.chat-user :focus-visible { outline-color: currentColor; }
 .line-clamp-6 { display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
 .discussion-workspace .chat-answer > section + section { border-top: 0; margin-top: 0.75rem; padding-top: 0; }
 .discussion-workspace .chat-answer .chat-conclusion { padding: 0; border: 0; border-radius: 0; background: transparent; margin-bottom: 0.75rem; }

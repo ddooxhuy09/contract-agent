@@ -67,7 +67,8 @@ _TOPIC_BOOSTS: tuple[tuple[re.Pattern[str], str], ...] = (
 )
 
 _TOPIC_LABELS: tuple[tuple[re.Pattern[str], str], ...] = (
-    (re.compile(r"mang\s*thai|thai\s*sản|kết\s*hôn", re.I), "mang thai thai sản"),
+    (re.compile(r"mang\s*thai|thai\s*sản", re.I), "mang thai thai sản"),
+    (re.compile(r"đám\s*cưới|nghỉ.{0,40}kết\s*hôn|phép\s*năm|nghỉ\s*việc\s*riêng", re.I), "nghỉ việc riêng nghỉ phép năm"),
     (re.compile(r"đơn\s*phương|chấm\s*dứt|sa\s*thải", re.I), "đơn phương chấm dứt sa thải"),
     (re.compile(r"nghỉ\s*thai\s*sản", re.I), "nghỉ thai sản"),
     (re.compile(r"làm\s*thêm|overtime|\bOT\b", re.I), "làm thêm giờ"),
@@ -233,6 +234,12 @@ def _previous_suggested_revision(question: str, history: list) -> str:
     )
 
 
+def split_qa_turn(question: str) -> tuple[str, str]:
+    """The UI's attachment envelope carries reference data, not the user's instruction."""
+    request, separator, attachment = (question or '').replace('\r\n', '\n').partition('\n\nTrích đoạn đính kèm:\n')
+    return request.strip(), attachment.strip() if separator else ''
+
+
 def revision_review_context(question: str, history: list | None = None) -> str:
     """Resolve proposed wording without carrying over earlier AI legal conclusions."""
     question = unicodedata.normalize("NFC", question or "").strip()
@@ -286,38 +293,55 @@ def augment_qa_retrieval_query(
     instead of BLLĐ termination-for-pregnancy. We now pull topic keywords + Điều refs.
     """
     q = unicodedata.normalize("NFC", (question or "").strip())
-    if not history:
+    if not history or not is_qa_followup(q):
         return expand_legal_topic_query(q, max_chars=max_chars)
 
-    prior_parts: list[str] = []
-    for m in history[-4:]:
-        content = getattr(m, "content", None)
-        if content:
-            prior_parts.append(_strip_answer_prose(str(content)))
-    prior = " ".join(prior_parts)
+    # Resolve a chain from user questions; an earlier off-topic AI answer is not its subject.
+    prior = qa_followup_context(q, history)
 
     clause_nums = re.findall(r"(?i)Điều\s*(\d+)", prior)
     topics = _extract_topic_labels(f"{prior} {q}")
-    short_or_deictic = len(q) < 48 or bool(_LEGALITY_FOLLOWUP.search(q))
+    short_or_deictic = is_qa_followup(q)
 
     if short_or_deictic and (topics or clause_nums):
-        parts: list[str] = ["Bộ luật Lao động", *topics]
+        parts: list[str] = [q, "Bộ luật Lao động", *topics]
         if clause_nums:
             parts.append(f"Điều {clause_nums[-1]} hợp đồng")
-        # Prefer the legal issue in prior human turns over AI conclusion prose
-        for m in history[-4:]:
-            name = type(m).__name__
-            if name == "HumanMessage":
-                hc = _strip_answer_prose(str(getattr(m, "content", "") or ""))
-                if hc:
-                    parts.append(hc[:160])
-                    break
-        parts.append(q)
+        parts.append(prior)
         return expand_legal_topic_query(" ".join(parts), max_chars=max_chars)
 
     if topics:
         return expand_legal_topic_query(f"{' '.join(topics)} {q}", max_chars=max_chars)
     return expand_legal_topic_query(q, max_chars=max_chars)
+
+
+def qa_followup_context(question: str, history: list | None) -> str:
+    """Use the nearest independent user question to resolve a follow-up chain."""
+    if not is_qa_followup(question):
+        return ""
+    questions = []
+    for message in reversed(history or []):
+        if type(message).__name__ != "HumanMessage":
+            continue
+        previous = split_qa_turn(str(message.content))[0]
+        if previous:
+            questions.append(previous)
+            if not is_qa_followup(previous):
+                break
+    return "\n".join(reversed(questions))[-2000:]
+
+
+def is_qa_followup(question: str) -> bool:
+    """History resolves explicit references, never merely short or legal questions."""
+    text = unicodedata.normalize("NFC", question or "").strip().rstrip("?!. ")
+    return bool(re.fullmatch(
+        r"(?:(?:vậy|thế|như\s*vậy)(?:\s*thì)?\s*)?"
+        r"(?:(?:có\s*)?(?:đúng\s*luật|hợp\s*pháp|trái\s*luật|vi\s*phạm|được|ổn|sao)\s*không|"
+        r"giải\s*thích\s*(?:thêm|rõ\s*hơn)|nói\s*rõ\s*hơn)|"
+        r"(?:điều\s*khoản|quy\s*định|trường\s*hợp|việc|bản\s*sửa|phương\s*án)\s*(?:đó|này)[\s\S]*|"
+        r"nhưng(?:\s*mà)?\s+[\s\S]+\s+thì\s*sao",
+        text, re.I,
+    ))
 
 
 def rewrite_legal_query(

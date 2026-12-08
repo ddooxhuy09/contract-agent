@@ -1,0 +1,79 @@
+import asyncio
+import json
+from types import SimpleNamespace
+
+import httpx
+import pytest
+from groq import AsyncGroq
+from langchain_core.messages import HumanMessage, SystemMessage
+
+from app.agents import llm_client as llm
+from app.agents import qa_agent as qa
+
+_real_checker = qa._grounding_feedback
+
+
+@pytest.mark.parametrize('draft', [False, True])
+def test_checker_http_payload_is_valid_json_mode_with_explicit_output_budget(monkeypatch, draft):
+    """Exercise the real LangChain + Groq serializer without any network or real API key."""
+    monkeypatch.setattr(llm, '_groq_chats', {})
+    monkeypatch.setattr(llm, 'get_settings', lambda: SimpleNamespace(
+        llm_provider='groq', groq_model='openai/gpt-oss-120b', groq_api_key='synthetic-not-a-real-key'))
+    captured = []
+
+    def handler(request):
+        assert request.url.path == '/openai/v1/chat/completions'
+        payload = json.loads(request.content)
+        captured.append(payload)
+        if draft and payload.get('response_format', {}).get('type') == 'json_schema':
+            prompt = payload['messages'][0]['content']
+            assert 'Khi có proposal_check_format, legal_claims chỉ chứa các dòng A' in prompt
+            assert 'conditions_preserved đặt ở proposal_claims[P], không đặt trong legal_claims' in prompt
+            assert 'MỖI P trong statements phải có legal_claims kiểm riêng' not in prompt
+        result = {'supported': True, 'in_scope': True, 'issues': [], 'legal_claims': []}
+        if draft and payload.get('response_format', {}).get('type') == 'json_schema':
+            result['legal_claims'] = [{'claim_id': 'A1', 'source_id': 'L1', 'provision_ids': ['L1.1'], 'comparison': 'Synthetic evidence check.'}]
+            result['proposal_claims'] = {'P1': {'conditions_preserved': True, 'claims': [
+                {'source_id': 'L1', 'provision_ids': ['L1.1'], 'comparison': 'Synthetic draft check.'}]}}
+            result['contract_facts_supported'] = True
+        return httpx.Response(200, json={'id': 'chatcmpl-test', 'object': 'chat.completion', 'created': 0,
+            'model': payload['model'], 'choices': [{'index': 0, 'message': {
+                'role': 'assistant', 'content': json.dumps(result)}, 'finish_reason': 'stop'}],
+            'usage': {'prompt_tokens': 1, 'completion_tokens': 1, 'total_tokens': 2}})
+
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+            sdk = AsyncGroq(api_key='synthetic-not-a-real-key', http_client=http)
+            base = llm.get_chat_model('groq', json_mode=True)
+            base.async_client = sdk.chat.completions
+            base.callbacks = []
+            await base.ainvoke([SystemMessage(content='Return JSON only.'), HumanMessage(content='Synthetic test.')])
+            state = qa._qa_input('Thảo luận phương án sửa Điều 5.', 'synthetic', 'groq')
+            result = {'answer': 'Chưa đủ căn cứ để kết luận.', 'proposals': []}
+            if draft:
+                state['_legal_context'] = '[L1] Điều 4. Quyền yêu cầu Tòa án.'
+                state['_legal_provisions'] = {'L1.1': {'source_id': 'L1', 'path': 'law.D4.K1', 'text': 'Quyền yêu cầu Tòa án.'}}
+                result = {'answer': 'Quyền yêu cầu Tòa án theo Điều 4 [L1].', 'cited_legal_sources': ['L1'],
+                          'proposals': [{'revised_text': 'Điều 5. Giải quyết tranh chấp theo pháp luật.'}]}
+            feedback = await _real_checker(result, state, False)
+            assert not feedback
+        normal, checker = captured
+        assert 'max_completion_tokens' not in normal and 'max_tokens' not in normal
+        assert checker['max_completion_tokens'] == 8192 and 'max_tokens' not in checker
+        if draft:
+            fmt = checker['response_format']
+            assert fmt['type'] == 'json_schema' and fmt['json_schema']['strict'] is True
+            schema = fmt['json_schema']['schema']
+            assert schema['additionalProperties'] is False
+            assert schema['properties']['proposal_claims']['required'] == ['P1']
+            assert schema['properties']['legal_claims']['items']['properties']['claim_id']['enum'] == ['A1', 'P1']
+            assert 'anyOf' not in json.dumps(schema)
+        else:
+            assert checker['response_format'] == {'type': 'json_object'}
+        assert checker['model'] == 'openai/gpt-oss-120b' and checker['stream'] is False
+        assert [m['role'] for m in checker['messages']] == ['system', 'user']
+        assert all(isinstance(m['content'], str) for m in checker['messages'])
+        assert 'tools' not in checker and checker.get('reasoning_format') != 'raw'
+        assert json.loads(checker['messages'][-1]['content'].split('>', 1)[1].rsplit('<', 1)[0])['check_source_coverage'] is False
+
+    asyncio.run(run())

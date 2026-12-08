@@ -2,6 +2,17 @@ import pytest
 
 
 @pytest.fixture(autouse=True)
+def stub_qa_grounding_check(monkeypatch):
+    """Graph tests fake generation; the evidence verifier has dedicated tests."""
+    from app.agents import qa_agent
+
+    async def supported(*args):
+        return ''
+
+    monkeypatch.setattr(qa_agent, '_grounding_feedback', supported)
+
+
+@pytest.fixture(autouse=True)
 def stub_general_qa_planner(monkeypatch):
     """Existing graph tests fake retrieval; do not add a real provider call to them."""
     from app.agents import qa_agent

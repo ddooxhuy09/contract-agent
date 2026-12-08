@@ -70,7 +70,10 @@ function clip(p, b) {
 export default function ProvisionGraph({ paths }) {
   const uid = useId().replace(/:/g, "");
   const svgRef = useRef(null);
+  const dialogRef = useRef(null);
+  const expandButtonRef = useRef(null);
   const drag = useRef(null);
+  const [expanded, setExpanded] = useState(false);
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [view, setView] = useState(DEFAULT_VIEW);
@@ -102,7 +105,19 @@ export default function ProvisionGraph({ paths }) {
     };
     svg.addEventListener("wheel", onWheel, { passive: false });
     return () => svg.removeEventListener("wheel", onWheel);
-  }, [data]);
+  }, [data, expanded]);
+
+  useEffect(() => {
+    if (!expanded) return;
+    const dialog = dialogRef.current;
+    const previousOverflow = document.body.style.overflow;
+    dialog.showModal();
+    document.body.style.overflow = "hidden";
+    return () => {
+      dialog.close();
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [expanded]);
 
   const graph = useMemo(() => {
     if (!data) return null;
@@ -242,13 +257,20 @@ export default function ProvisionGraph({ paths }) {
     setTimeout(() => (drag.current = null), 0);
   };
   const pick = (id) => {
-    if (!drag.current?.moved) setSelected((cur) => (cur === id ? null : id));
+    if (!drag.current?.moved) {
+      setSelected((cur) => (cur === id ? null : id));
+      setExpanded(true);
+    }
+  };
+  const closeExpanded = () => {
+    setExpanded(false);
+    requestAnimationFrame(() => expandButtonRef.current?.focus());
   };
 
   const sel = selected && boxes.get(selected)?.node;
   const selDoc = sel && data.documents.find((d) => d.id === (sel.isDoc ? sel.id : `doc:${sel.document_id}`));
 
-  return (
+  const content = (
     <div className="mt-3 rounded-md border border-rule bg-paper overflow-hidden">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2 border-b border-rule text-[0.8125rem] text-ink-muted">
         <label className="flex items-center gap-2">
@@ -285,15 +307,23 @@ export default function ProvisionGraph({ paths }) {
           Đặt lại góc nhìn
         </button>
         {selected && <button type="button" className="underline" onClick={() => setSelected(null)}><span className="material-symbols-outlined button-icon" aria-hidden="true" title="Bỏ chọn">deselect</span><span className="sr-only">Bỏ chọn</span></button>}
+        {!expanded && <button ref={expandButtonRef} type="button" aria-haspopup="dialog" onClick={() => setExpanded(true)} className="ml-auto inline-flex min-h-11 items-center gap-1.5 rounded border border-rule px-3 text-ink hover:bg-quiet-soft/40">
+          <span className="material-symbols-outlined button-icon" aria-hidden="true">open_in_full</span>
+          Phóng to
+        </button>}
       </div>
 
       <svg
         ref={svgRef}
         viewBox={`0 0 ${W} ${graph.fit.h}`}
-        className="w-full h-auto block select-none touch-none cursor-grab active:cursor-grabbing"
+        className={`w-full block select-none touch-none ${expanded ? "h-[60dvh] min-h-80 cursor-grab active:cursor-grabbing" : "h-auto cursor-zoom-in"}`}
         role="group"
         aria-label="Đồ thị vị trí điều khoản được trích dẫn theo tầng văn bản"
-        onClick={(e) => { if (e.target === e.currentTarget && !drag.current?.moved) setSelected(null); }}
+        onClick={(e) => {
+          if (drag.current?.moved) return;
+          if (e.target === e.currentTarget) setSelected(null);
+          setExpanded(true);
+        }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
@@ -359,7 +389,7 @@ export default function ProvisionGraph({ paths }) {
         </g>
       </svg>
 
-      <p className="px-3 pb-1 text-[0.75rem] text-ink-faint">Cuộn tại vị trí cần xem để phóng to · Kéo để di chuyển · Bấm một ô để làm nổi bật các đường liên quan</p>
+      <p className="px-3 pb-1 text-[0.75rem] text-ink-faint">{!expanded && "Bấm vào đồ thị để mở khung lớn · "}Cuộn tại vị trí cần xem để phóng to · Kéo để di chuyển · Bấm một ô để làm nổi bật các đường liên quan</p>
 
       {sel && (
         <div className="mx-3 mb-2 rounded-md border border-rule bg-paper-raised p-2.5 text-[0.8125rem] text-ink">
@@ -444,4 +474,18 @@ export default function ProvisionGraph({ paths }) {
       </div>
     </div>
   );
+
+  return expanded ? (
+    <dialog ref={dialogRef} aria-labelledby={`${uid}-expanded-title`} onCancel={(event) => { event.preventDefault(); closeExpanded(); }} className="m-auto h-[calc(100dvh_-_2rem)] max-h-none w-[calc(100%_-_2rem)] max-w-none rounded-xl border border-rule bg-paper-raised p-3 text-ink shadow-soft backdrop:bg-ink/40 sm:p-5">
+      <div className="flex h-full min-h-0 flex-col">
+        <header className="flex shrink-0 items-center justify-between gap-3">
+          <h2 id={`${uid}-expanded-title`} className="text-base font-semibold">Quan hệ giữa các căn cứ pháp luật</h2>
+          <button type="button" autoFocus aria-label="Đóng đồ thị phóng to" onClick={closeExpanded} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg hover:bg-quiet-soft/40">
+            <span className="material-symbols-outlined" aria-hidden="true">close</span>
+          </button>
+        </header>
+        <div className="min-h-0 flex-1 overflow-y-auto">{content}</div>
+      </div>
+    </dialog>
+  ) : content;
 }

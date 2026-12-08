@@ -23,6 +23,7 @@ _TOPICS = (
     (r"thời\s*giờ\s*làm\s*việc|giờ\s*làm\s*việc|ca\s*làm\s*việc", (105,)),
     (r"làm\s*thêm|tăng\s*ca|overtime|\bOT\b", (98, 107)),
     (r"bảo\s*hiểm|BHXH|BHYT", (168,)),
+    (r"đám\s*cưới|phép\s*năm|nghỉ\s*việc\s*riêng|nghỉ[^.\n]{0,40}kết\s*hôn", (115, 113)),
     (r"thai\s*sản|mang\s*thai|lao\s*động\s*nữ|kết\s*hôn|sinh\s*con", (137, 138, 34)),
     (r"tranh\s*chấp|khởi\s*kiện|khiếu\s*nại|tòa\s*án", (190, 187, 188)),
     (r"chấm\s*dứt|thôi\s*việc|nghỉ\s*việc|tịch\s*thu|giữ.{0,30}lương|lương.{0,30}(?:tháng\s*cuối|kỳ\s*cuối)", (35, 48, 40, 94)),
@@ -79,6 +80,32 @@ def _article_text(rows: list[tuple]) -> str:
                 seen.add(line)
                 lines.append(line)
     return "\n".join(lines)
+
+
+def complete_legal_articles(docs: list[Document]) -> list[Document]:
+    """Give QA the whole provision found by retrieval, including fallback GraphRAG hits."""
+    result, seen = [], set()
+    for doc in docs:
+        meta = doc.metadata
+        match = re.search(r'(?:^|\.)D(\d+)(?:\.|$)', meta.get('path') or '')
+        if not meta.get('doc_id') or not match:
+            result.append(doc)
+            continue
+        key = (meta['doc_id'], match[1])
+        if key in seen:
+            continue
+        seen.add(key)
+        parts = meta.get('evidence_chunks')
+        if not parts:
+            repo = get_legal_chunks()
+            parts = repo.find_article_chunks(key[0], rf'\.D{key[1]}(\.|$)', 64) if repo else []
+        if parts:
+            doc = Document(page_content=_article_text(parts), metadata={
+                **meta, 'article': int(key[1]), 'evidence_paths': [path for _, path in parts],
+                'evidence_chunks': parts,
+            })
+        result.append(doc)
+    return result
 
 
 def _exact_documents(repo, law, articles):

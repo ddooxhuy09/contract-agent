@@ -1,0 +1,120 @@
+---
+config:
+  theme: base
+  themeVariables:
+    primaryColor: '#ffffff'
+    primaryTextColor: '#111111'
+    primaryBorderColor: '#333333'
+    lineColor: '#333333'
+    fontFamily: Arial
+    fontSize: 16px
+  er:
+    minEntityWidth: 260
+    minEntityHeight: 80
+    entityPadding: 14
+    nodeSpacing: 55
+    rankSpacing: 85
+---
+erDiagram
+    direction LR
+    users {
+        UUID id PK "NOT NULL"
+        TEXT email UK "NOT NULL"
+        TEXT password_hash "NOT NULL"
+        TIMESTAMPTZ created_at "NOT NULL"
+    }
+    uploaded_contracts {
+        TEXT contract_id PK "NOT NULL"
+        UUID user_id FK "NOT NULL"
+        TEXT filename "NOT NULL"
+        TEXT file_type "NOT NULL"
+        TEXT storage_key "NOT NULL"
+        TEXT full_text "NULL"
+        TEXT status "NOT NULL"
+        TEXT message "NULL"
+        INTEGER chunk_count "NOT NULL"
+        JSONB analysis "NULL"
+        JSONB risks "NULL"
+        TIMESTAMPTZ created_at "NOT NULL"
+        TIMESTAMPTZ updated_at "NOT NULL"
+        TEXT current_version_id "NULL"
+    }
+    contract_chunks {
+        BIGSERIAL id PK "NOT NULL"
+        TEXT contract_id FK "NOT NULL"
+        INTEGER chunk_index "NOT NULL"
+        TEXT clause_number "NOT NULL"
+        TEXT content "NOT NULL"
+        vector_1024 embedding "NULL"
+    }
+    contract_versions {
+        TEXT version_id PK "NOT NULL"
+        TEXT contract_id FK "NOT NULL"
+        TEXT parent_id FK "NULL"
+        TEXT full_text "NOT NULL"
+        TEXT reason "NOT NULL"
+        TEXT conversation_id "NULL"
+        JSONB changes "NOT NULL"
+        TIMESTAMPTZ created_at "NOT NULL"
+    }
+    contract_reports {
+        TEXT report_id PK "NOT NULL"
+        TEXT contract_id FK "NOT NULL"
+        TEXT version_id FK "NOT NULL"
+        JSONB analysis "NOT NULL"
+        JSONB risks "NOT NULL"
+        TIMESTAMPTZ created_at "NOT NULL"
+    }
+    contract_version_chunks {
+        TEXT version_id PK,FK "NOT NULL"
+        TEXT contract_id FK "NOT NULL"
+        INTEGER chunk_index PK "NOT NULL"
+        TEXT clause_number "NOT NULL"
+        TEXT content "NOT NULL"
+        vector_1024 embedding "NULL"
+    }
+    contract_conversations {
+        TEXT conversation_id PK "NOT NULL"
+        TEXT contract_id FK "NOT NULL"
+        TEXT thread_id UK "NOT NULL"
+        TEXT title "NOT NULL"
+        TEXT perspective "NOT NULL"
+        TEXT version_id FK "NOT NULL"
+        BOOLEAN busy "NOT NULL"
+        TEXT busy_token "NULL"
+        TIMESTAMPTZ updated_at "NOT NULL"
+        TIMESTAMPTZ created_at "NOT NULL"
+    }
+    contract_proposals {
+        TEXT proposal_id PK "NOT NULL"
+        TEXT contract_id FK "NOT NULL"
+        TEXT conversation_id FK "NOT NULL"
+        TEXT version_id FK "NOT NULL"
+        JSONB payload "NOT NULL"
+        TEXT applied_version_id FK "NULL"
+        TIMESTAMPTZ created_at "NOT NULL"
+    }
+    contract_applications {
+        TEXT operation_id PK "NOT NULL"
+        TEXT contract_id FK "NOT NULL"
+        TEXT fingerprint "NOT NULL"
+        TEXT attempt_id "NOT NULL"
+        TEXT status "NOT NULL"
+        JSONB result "NULL"
+        TIMESTAMPTZ updated_at "NOT NULL"
+    }
+    users ||..o{ uploaded_contracts : "id = user_id"
+    uploaded_contracts ||..o{ contract_chunks : "contract_id = contract_id"
+    uploaded_contracts ||..o{ contract_versions : "contract_id = contract_id"
+    contract_versions |o..o{ contract_versions : "version_id = parent_id"
+    uploaded_contracts ||..o{ contract_reports : "contract_id = contract_id"
+    contract_versions ||..o{ contract_reports : "version_id = version_id"
+    contract_versions ||--o{ contract_version_chunks : "version_id = version_id"
+    uploaded_contracts ||..o{ contract_version_chunks : "contract_id = contract_id"
+    uploaded_contracts ||..o{ contract_conversations : "contract_id = contract_id"
+    contract_versions ||..o{ contract_conversations : "version_id = version_id"
+    uploaded_contracts ||..o{ contract_proposals : "contract_id = contract_id"
+    contract_conversations ||..o{ contract_proposals : "conversation_id = conversation_id"
+    contract_versions ||..o{ contract_proposals : "version_id = version_id"
+    contract_versions |o..o{ contract_proposals : "version_id = applied_version_id"
+    uploaded_contracts ||..o{ contract_applications : "contract_id = contract_id"

@@ -1,4 +1,5 @@
 from langchain_core.documents import Document
+import pytest
 
 from app.agents import qa_evidence as evidence
 from app.agents.qa_agent import _verified_contract_citations
@@ -42,6 +43,42 @@ def test_article_merge_removes_next_article_and_duplicate_overlap():
     result = evidence._article_text(rows)
     assert result == "Điều 17. Giấy tờ\n1. Giữ bản chính.\n2. Bảo đảm bằng tiền."
     assert "Điều 18" not in result
+
+
+@pytest.mark.parametrize('role', ['seed', 'labor_scope', 'related'])
+def test_qa_completes_partial_sources_with_all_clauses_and_paths(monkeypatch, role):
+    rows = [
+        ('Điều 115. Nghỉ việc riêng\n1. Hưởng nguyên lương.\nc) Cha, mẹ, vợ, chồng, con chết: nghỉ 03 ngày;', 'law.C7.D115.K1.c'),
+        ('Điều 115. Nghỉ việc riêng\n2. Anh chị em ruột chết: nghỉ không hưởng lương 01 ngày.', 'law.C7.D115.K2'),
+        ('Điều 115. Nghỉ việc riêng\n3. Thỏa thuận nghỉ không lương.\n## Điều 116. Công việc đặc biệt', 'law.C7.D115.K3'),
+    ]
+    calls = []
+
+    class Repo:
+        def find_article_chunks(self, doc_id, pattern, limit):
+            calls.append((doc_id, pattern))
+            return rows
+
+    monkeypatch.setattr(evidence, 'get_legal_chunks', lambda: Repo())
+    docs = [Document(page_content=rows[1][0], metadata={
+        'doc_id': 'law', 'path': 'law.C7.D115.K2', 'role': role, 'doc_number': '45/2019/QH14'}),
+        Document(page_content=rows[2][0], metadata={'doc_id': 'law', 'path': 'law.C7.D115.K3'})]
+    result = evidence.complete_legal_articles(docs)
+    assert len(result) == 1 and result[0].metadata['role'] == role
+    assert '03 ngày' in result[0].page_content and '01 ngày' in result[0].page_content
+    assert 'Điều 116' not in result[0].page_content
+    assert result[0].metadata['evidence_paths'] == [path for _, path in rows]
+    assert calls == [('law', r'\.D115(\.|$)')]
+
+
+def test_qa_reuses_hydrated_source_and_does_not_guess_from_title(monkeypatch):
+    monkeypatch.setattr(evidence, 'get_legal_chunks', lambda: pytest.fail('must reuse exact source chunks'))
+    doc = Document(page_content='partial', metadata={'doc_id': 'law', 'path': 'law.D115.K2',
+        'evidence_chunks': [('Điều 115. Nghỉ việc riêng\n1. Quyền nghỉ.', 'law.D115.K1')]})
+    result = evidence.complete_legal_articles([doc])
+    assert '1. Quyền nghỉ.' in result[0].page_content
+    unknown = Document(page_content='Điều 115. Unverified title', metadata={})
+    assert evidence.complete_legal_articles([unknown]) == [unknown]
 
 
 def test_exact_statute_evidence_uses_repository_and_actual_paths(monkeypatch):

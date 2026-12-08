@@ -165,7 +165,8 @@ def test_retrieval_and_generation_separate_original_from_proposal(monkeypatch, f
     review_text = revision.split("\n\nYêu cầu tiếp theo của người dùng:", 1)[0]
     assert review_text in seen["prompt"]
     assert review_text in seen["prompt"].split("## Câu hỏi\n", 1)[1].split("## Nội dung đề xuất cần kiểm tra", 1)[0]
-    assert seen["prompt"].rstrip().endswith("</du_lieu_nguoi_dung>")
+    assert '## Bảng mã nguồn của riêng lượt này' in seen['prompt']
+    assert '[L1]' in seen['prompt'].split('## Bảng mã nguồn của riêng lượt này', 1)[1]
     assert "Bản cũ sai luật vì phạt tiền" not in seen["prompt"]
     assert "không coi lỗi của bản cũ là lỗi bản mới" in seen["prompt"]
     assert "không khuyên giữ nội dung bị luật cấm" in seen["prompt"]
