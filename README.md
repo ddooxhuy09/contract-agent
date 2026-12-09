@@ -135,6 +135,25 @@ uvicorn app.main:app --reload --port 8000
 cd frontend && npm install && npm run dev      # lint: npm run lint, build: npm run build
 ```
 
+### Windows: build báo `EPERM ... unlink frontend/dist/...`
+
+Nếu `Get-Acl` cho thấy asset cũ thuộc tài khoản khác (ví dụ `CodexSandboxOffline`) và tài khoản đang build thiếu quyền xóa, đây là lỗi ACL của artifact cục bộ. Chuyển `dist` cũ sang bản lưu tạm rồi tạo lại với quyền Modify kế thừa cho tài khoản hiện tại. Chạy PowerShell từ root repo:
+
+```powershell
+$ErrorActionPreference = 'Stop'
+$buildOutput = (Resolve-Path -LiteralPath '.\frontend\dist').Path
+$buildBackup = Join-Path (Get-Location).Path ('outputs\windows-build-acl-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+New-Item -ItemType Directory -Path $buildBackup | Out-Null
+Move-Item -LiteralPath $buildOutput -Destination (Join-Path $buildBackup 'dist')
+New-Item -ItemType Directory -Path $buildOutput | Out-Null
+$buildUser = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+icacls $buildOutput /grant "${buildUser}:(OI)(CI)M"
+if ($LASTEXITCODE -ne 0) { throw 'Khong thiet lap duoc quyen cho dist' }
+npm --prefix frontend run build
+```
+
+Quyền này chỉ áp dụng cho `frontend/dist`, kể cả artifact được tạo ở các lần build sau. Giữ lệnh build mặc định để Vite dọn asset cũ; không commit bản lưu tạm trong `outputs/`. Nếu Windows báo file đang được sử dụng bởi tiến trình khác, cần đóng tiến trình giữ file trước; cách sửa ACL chỉ xử lý trường hợp thiếu quyền.
+
 ### Biến môi trường (chỉ tên; mẫu ở `.env.example`, mặc định ở `app/core/settings.py`)
 
 | Nhóm | Biến |
