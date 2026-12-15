@@ -34,7 +34,8 @@ def test_same_instrument_reference_supplies_capacity_condition(monkeypatch):
             return [SimpleNamespace(content='partial', metadata={'doc_id': 'civil', 'path': 'civil.D140.K3'})]
 
     class Chunks:
-        def find_article_chunks(self, doc_id, pattern, limit):
+        def find_article_chunks(self, doc_id, pattern, limit, *, as_of_date=None):
+            assert as_of_date is not None
             assert doc_id == 'civil'
             if pattern == r'\.D140(\.|$)':
                 return [('Người đại diện không đủ điều kiện khoản 3 Điều 134 của Bộ luật này', 'civil.D140.K3.e')]
@@ -61,7 +62,8 @@ def test_dated_duration_keeps_weekend_rule_in_source_context(monkeypatch):
     class Search:
         def search(self, *args, **kwargs): return []
     class Chunks:
-        def find_article_chunks(self, doc_id, pattern, limit):
+        def find_article_chunks(self, doc_id, pattern, limit, *, as_of_date=None):
+            assert as_of_date is not None
             assert doc_id == 'civil'
             number = next(n for n in (145, 147, 148) if pattern == rf'\.D{n}(\.|$)')
             return [(f'Điều {number}. Quy tắc thời hạn', f'civil.D{number}.K1')]

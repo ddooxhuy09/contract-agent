@@ -30,6 +30,18 @@ def _rule_risk() -> RiskItem:
     )
 
 
+def test_merged_recommendation_deduplicates_actions_and_keeps_additional_advice():
+    rule = _rule_risk().model_copy(update={"actions": ["Bỏ phạt tiền."]})
+    judged = RiskItem(clause_ref="Điều 1", severity="warning", issue="Cần sửa nghĩa vụ.",
+                      actions=["Sửa nghĩa vụ."],
+                      recommendation="- Sửa nghĩa vụ.\nGiữ các phần không liên quan.")
+    combined, = wf._merge_rule_findings([rule, judged])
+    assert combined.recommendation.splitlines() == [
+        "- Bỏ phạt tiền.", "- Sửa nghĩa vụ.", "Giữ các phần không liên quan.",
+    ]
+    assert combined.findings == rule.findings and combined.severity == "critical"
+
+
 @pytest.fixture
 def run(monkeypatch):
     calls = []
@@ -53,11 +65,25 @@ def _by_clause(risks):
     return {r.clause_ref: r for r in risks}
 
 
-def test_flag_off_rule_clause_skips_judge(run):
+def test_merging_preserves_both_rule_and_per_issue_judge_evidence():
+    rule = _rule_risk()
+    finding = RiskFinding(key="judge:1", title="Thử việc", reason="Thời hạn vượt giới hạn.",
+                          severity="critical", violated_text="Thử việc trong bốn tháng.")
+    judged = RiskItem(clause_ref=rule.clause_ref, issue=finding.reason, reasons=[finding.reason],
+                      severity="critical", findings=[finding])
+    merged = wf._merge_rule_findings([rule, judged])
+    assert len(merged) == 1
+    assert [f.key for f in merged[0].findings] == ["fine_deduct_wage", "judge:1"]
+    assert finding.reason in merged[0].reasons
+
+
+def test_flag_off_still_reviews_every_rule_clause(run):
     setup, calls = run
-    _, risks = setup(False, lambda c, h: None)
-    assert [c for c, _ in calls] == ["2"]
+    analysis, risks = setup(False, lambda c, h: None)
+    assert sorted(c for c, _ in calls) == ["1", "2"]
+    assert all(h is None for _, h in calls)
     assert _by_clause(risks)["Điều 1"].severity == "critical"
+    assert analysis.coverage["phat_hien"]["dieu_chi_kiem_bang_quy_tac"] == []
 
 
 def test_flag_on_judge_rejects_downgrades_to_info(run):
@@ -78,18 +104,57 @@ def test_flag_on_judge_confirms_keeps_single_rule_risk(run):
     _, risks = setup(True, lambda c, h: confirm if h else None)
     on_1 = [r for r in risks if r.clause_ref == "Điều 1"]
     assert len(on_1) == 1 and on_1[0].severity == "critical" and on_1[0].findings
+    assert "Phạt tiền trái luật" in on_1[0].issue
 
 
-def test_flag_on_judge_failure_keeps_rule_risk_and_not_unchecked(run):
+@pytest.mark.parametrize("error,status", [(RuntimeError("lỗi mạng"), "unchecked_error"),
+                                         (wf.JudgeUnparsable("JSON lỗi"), "unparsable")])
+def test_flag_on_judge_failure_keeps_rule_risk_and_marks_incomplete(run, error, status):
     setup, _ = run
 
     def judge(c, h):
         if h:
-            raise RuntimeError("lỗi mạng")
+            raise error
         return None
 
     analysis, risks = setup(True, judge)
     assert _by_clause(risks)["Điều 1"].severity == "critical"
+    assert analysis.coverage["chua_kiem"] == 1
+    assert analysis.coverage["chua_kiem_chi_tiet"] == [{"clause_ref": "Điều 1", "status": status}]
+
+
+def test_unchecked_clause_withholds_partial_rule_draft(monkeypatch):
+    monkeypatch.setattr("app.agents.legal_alerts.scan_legal_alerts", lambda *a: {
+        "alerts": [], "unresolved_sources": [],
+    })
+    rule = _rule_risk().model_copy(update={
+        "revised_clause": "Bản sửa chỉ sửa một vấn đề, có thể còn nghĩa vụ sai khác.",
+        "recommendation": "Bỏ phạt. «Bản sửa chưa kiểm chứng»",
+        "actions": ["Bỏ phạt tiền."],
+    })
+    _, risks = wf._finalize(None, [{"clause_ref": "Điều 1", "status": "unparsable"}],
+                           [rule], "", None)
+    assert risks[0].revised_clause is None
+    assert risks[0].recommendation == "- Bỏ phạt tiền."
+    assert risks[0].findings == rule.findings
+
+
+@pytest.mark.parametrize("verify", [False, True])
+def test_rule_hit_does_not_hide_an_independent_semantic_finding(run, verify):
+    setup, calls = run
+    extra = RiskItem(clause_ref="Điều 1", title="Hạn chế nghỉ việc", severity="warning",
+                     issue="Người lao động bị buộc tiếp tục làm việc trong mọi trường hợp.",
+                     summary_topics=["Quyền chấm dứt hợp đồng"],
+                     actions=["Bỏ hạn chế quyền nghỉ việc."], finding_type="vi_pham")
+    analysis, risks = setup(verify, lambda c, h: extra if c.clause_number == "1" else None)
+    assert {c for c, _ in calls} == {"1", "2"}
+    same_clause = [r for r in risks if r.clause_ref == "Điều 1"]
+    assert len(same_clause) == 1
+    combined = same_clause[0]
+    assert combined.findings[0].key == "fine_deduct_wage"
+    assert extra.issue in combined.issue
+    assert extra.actions[0] in combined.actions
+    assert "Quyền chấm dứt hợp đồng" in combined.summary_topics
     assert analysis.coverage["chua_kiem"] == 0
 
 

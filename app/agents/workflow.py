@@ -11,8 +11,7 @@ from langgraph.graph import StateGraph, START, END
 from langgraph.types import Command, Send, interrupt
 
 from app.schemas.contract import ContractAnalysis, Clause, RiskItem
-from app.core.logging import logger
-from app.core.masking import mask_for_log
+from app.core.logging import diagnostic_event, diagnostic_stage, diagnostic_step, error_metadata, logger
 from app.domain.errors import AnalysisFailedError
 from app.domain.errors import NotFoundError
 from app.agents.clause_parser import parse_contract
@@ -52,7 +51,7 @@ class AnalysisState(TypedDict):
     _plan: str
     _extract_started: bool
     _evaluated: bool
-    # Deterministic pre-pass: clause numbers (str) that already have critical red-flags.
+    # Retained for coverage compatibility; every clause now receives a full judge pass.
     skip_llm_clauses: list[str]
     # RED_FLAG_LLM_VERIFY: rule hits the judge did not confirm: {"clause": "7", "reason": "..."}.
     rule_rejected: Annotated[list[dict], operator.add]
@@ -93,6 +92,7 @@ class _ReviewOutput(TypedDict):
     _edited_risks: list[dict] | None
 
 
+@diagnostic_step('analysis.extract')
 async def _extract_node(state: AnalysisState) -> dict:
     attempts = state.get("attempts", 0) + 1
     try:
@@ -100,54 +100,56 @@ async def _extract_node(state: AnalysisState) -> dict:
         logger.info(f"Extract done: contract_id={state['contract_id']} clause_count={len(analysis.clauses)}")
         return {"analysis": analysis, "attempts": attempts, "_extract_failed": False}
     except Exception as e:
-        logger.error(f"Extract failed: contract_id={state['contract_id']} error={mask_for_log(e)} (attempt {attempts})")
+        diagnostic_event('analysis_extract_failed', status='failed', attempt=attempts, **error_metadata(e))
+        logger.error("Extract failed: contract_id=%s error_type=%s attempt=%s", state['contract_id'], type(e).__name__, attempts)
         return {"analysis": None, "attempts": attempts, "_extract_failed": True}
 
 
 async def _judge_clause_node(state: ClauseState) -> dict:
-    clause = state["clause"]
-    hint = state.get("rule_hint")
-    logger.info(f"Judging clause: contract_id={state['contract_id']} clause_number={clause.clause_number}")
-    # Judge branches are spawned via Send, so a graph-edge retry loop would lose the
-    # per-clause payload. Retry on exception inside the node instead (initial attempt
-    # + up to _MAX_JUDGE_RETRIES), so transient network/rate-limit errors don't
-    # silently drop the clause.
-    for attempt in range(1, _MAX_JUDGE_RETRIES + 2):
-        try:
-            risk = await asyncio.to_thread(
-                evaluate_clause,
-                clause,
-                state["provider"],
-                contract_id=state["contract_id"],
-                contract_type=state.get("contract_type"),
-                as_of_date=state.get("as_of_date"),
-                job_context=state.get("job_context"),
-                **({"rule_hint": hint} if hint else {}),
-                **({"declared_basis": state["declared_basis"]} if state.get("declared_basis") else {}),
-            )
-            if hint:
-                return _rule_verdict(clause, risk)
-            if risk:
-                logger.info("Judge result: contract_id=%s clause=%s severity=%s issue=%s",
-                    state["contract_id"], clause.clause_number, risk.severity,
-                    mask_for_log(risk.issue or "", 100))
-            else:
-                logger.info("Judge result: contract_id=%s clause=%s severity=ok (no issue)",
-                    state["contract_id"], clause.clause_number)
-            return {"risks": [risk] if risk else []}
-        except JudgeUnparsable as e:
-            # The judge already retried its own output once; do not burn more calls.
-            logger.error(f"Judge output unusable: contract_id={state['contract_id']} clause_number={clause.clause_number} error={mask_for_log(e)}")
-            if hint:
-                return {"risks": []}  # the fixed-rule risk stands, as without verification
-            return {"risks": [], "unchecked": [_unchecked(clause, "unparsable")]}
-        except Exception as e:
-            logger.error(
-                f"Judge failed: contract_id={state['contract_id']} clause_number={clause.clause_number} error={mask_for_log(e)} (attempt {attempt}/{_MAX_JUDGE_RETRIES + 1})"
-            )
-    if hint:
-        return {"risks": []}  # the fixed-rule risk stands, as without verification
-    return {"risks": [], "unchecked": [_unchecked(clause, "unchecked_error")]}
+    with diagnostic_stage('analysis.judge', clause_number=state['clause'].clause_number):
+        clause = state["clause"]
+        hint = state.get("rule_hint")
+        logger.info(f"Judging clause: contract_id={state['contract_id']} clause_number={clause.clause_number}")
+        # Judge branches are spawned via Send, so a graph-edge retry loop would lose the
+        # per-clause payload. Retry on exception inside the node instead (initial attempt
+        # + up to _MAX_JUDGE_RETRIES), so transient network/rate-limit errors don't
+        # silently drop the clause.
+        for attempt in range(1, _MAX_JUDGE_RETRIES + 2):
+            try:
+                risk = await asyncio.to_thread(
+                    evaluate_clause,
+                    clause,
+                    state["provider"],
+                    contract_id=state["contract_id"],
+                    contract_type=state.get("contract_type"),
+                    as_of_date=state.get("as_of_date"),
+                    job_context=state.get("job_context"),
+                    **({"rule_hint": hint} if hint else {}),
+                    **({"declared_basis": state["declared_basis"]} if state.get("declared_basis") else {}),
+                )
+                if hint:
+                    return _rule_verdict(clause, risk)
+                if risk:
+                    logger.info("Judge result: contract_id=%s clause=%s severity=%s",
+                        state["contract_id"], clause.clause_number, risk.severity)
+                else:
+                    logger.info("Judge result: contract_id=%s clause=%s severity=ok (no issue)",
+                        state["contract_id"], clause.clause_number)
+                return {"risks": [risk] if risk else []}
+            except JudgeUnparsable as e:
+                diagnostic_event('analysis_clause_unchecked', status='rejected', error_code='judge_unparsable',
+                                 clause_number=clause.clause_number, attempt=attempt)
+                # The judge already retried its own output once; do not burn more calls.
+                logger.error("Judge output unusable: contract_id=%s clause_number=%s error_type=%s", state['contract_id'], clause.clause_number, type(e).__name__)
+                return {"risks": [], "unchecked": [_unchecked(clause, "unparsable")]}
+            except Exception as e:
+                diagnostic_event('analysis_judge_failed', status='failed', clause_number=clause.clause_number,
+                                 attempt=attempt, **error_metadata(e))
+                logger.error(
+                    "Judge failed: contract_id=%s clause_number=%s error_type=%s attempt=%s/%s",
+                    state['contract_id'], clause.clause_number, type(e).__name__, attempt, _MAX_JUDGE_RETRIES + 1,
+                )
+        return {"risks": [], "unchecked": [_unchecked(clause, "unchecked_error")]}
 
 
 def _unchecked(clause: Clause, status: str) -> dict:
@@ -155,9 +157,9 @@ def _unchecked(clause: Clause, status: str) -> dict:
 
 
 def _rule_verdict(clause: Clause, risk: RiskItem | None) -> dict:
-    """Judge reviewed a fixed-rule hit: confirmed -> the rule risk stands alone; else mark it rejected."""
+    """Keep the whole-clause judgement, including issues outside the rule hints."""
     if risk is not None and not (risk.severity == "ok" and risk.finding_type == "khong_co"):
-        return {"risks": []}
+        return {"risks": [risk]}
     reason = (risk.issue if risk is not None else "") or "Mô hình không xác nhận vi phạm."
     return {"risks": [], "rule_rejected": [{"clause": str(clause.clause_number), "reason": reason[:300]}]}
 
@@ -210,9 +212,46 @@ def _detection_summary(analysis: ContractAnalysis, risks: list[RiskItem], skippe
         "so_rui_ro_do_tin_cay_thap": sum(1 for c in confs if c < 0.7),
         "luu_y": (
             "«Điều chưa phát hiện rủi ro» nghĩa là hệ thống chưa tìm thấy vấn đề, không phải đã chứng minh hợp lệ. "
-            "Các Điều chỉ kiểm bằng quy tắc xác định đã bỏ qua bước LLM nên có thể còn rủi ro khác trong cùng Điều."
+            "Mọi Điều đều được đưa qua đánh giá sâu; Điều đánh giá lỗi được liệt kê riêng trong phần chưa kiểm."
         ),
     }
+
+
+def _merge_rule_findings(risks: list[RiskItem]) -> list[RiskItem]:
+    """Attach rule evidence to the full judgement without losing additional issues."""
+    is_rule = lambda r: bool(r.findings) and any(not f.key.startswith("judge:") for f in r.findings)
+    rules = {r.clause_ref: r for r in risks if is_rule(r)}
+    judged = {r.clause_ref for r in risks if not is_rule(r)}
+    out = []
+    rank = {"ok": 0, "info": 1, "warning": 2, "critical": 3}
+    for risk in risks:
+        if is_rule(risk) and risk.clause_ref in judged:
+            continue
+        rule = rules.get(risk.clause_ref) if not is_rule(risk) else None
+        if rule is None:
+            out.append(risk)
+            continue
+        actions = list(dict.fromkeys([*(rule.actions or []), *(risk.actions or [])]))
+        citations = list(risk.legal_citations or [])
+        citations.extend(c for c in rule.legal_citations or [] if c not in citations)
+        topics = list(dict.fromkeys([*(rule.summary_topics or []), *(risk.summary_topics or [])]))
+        reasons = list(dict.fromkeys([*(rule.reasons or [rule.issue]), *(risk.reasons or [risk.issue])]))
+        severity = max((rule.severity, risk.severity), key=rank.__getitem__)
+        out.append(risk.model_copy(update={
+            "title": " · ".join(dict.fromkeys(filter(None, [rule.title, risk.title]))) or None,
+            "issue": "\n".join(reasons), "reasons": reasons, "summary_topics": topics or None,
+            "severity": severity, "findings": [*(rule.findings or []), *(risk.findings or [])], "actions": actions or None,
+            "legal_citations": citations or None,
+            "legal_basis": "; ".join(dict.fromkeys(filter(None, [rule.legal_basis, risk.legal_basis]))) or None,
+            "impact": list(dict.fromkeys([*(rule.impact or []), *(risk.impact or [])])) or None,
+            "confidence_notes": list(dict.fromkeys([*(rule.confidence_notes or []), *(risk.confidence_notes or [])])) or None,
+            "recommendation": "\n".join(dict.fromkeys([
+                *(f"- {a}" for a in actions),
+                *((risk.recommendation or "").splitlines()),
+            ])).strip() or None,
+            "finding_type": "vi_pham" if rule.severity in ("critical", "warning") else risk.finding_type,
+        }))
+    return out
 
 
 def _with_coverage(
@@ -253,7 +292,14 @@ def _finalize(
     rule_rejected: list[dict] | None = None,
 ) -> tuple[ContractAnalysis | None, list[RiskItem]]:
     """Coverage + legal-date basis + Điều 21 checklist, and citation statuses stamped with their date."""
-    risks = _apply_rule_rejections(risks, rule_rejected)
+    risks = _merge_rule_findings(_apply_rule_rejections(risks, rule_rejected))
+    unchecked_refs = {item["clause_ref"] for item in unchecked}
+    risks = [risk.model_copy(update={
+        "revised_clause": None,
+        "recommendation": "\n".join(f"- {action}" for action in risk.actions or []) or None,
+        "confidence_notes": [*(risk.confidence_notes or []),
+                             "Chưa kiểm chứng toàn Điều; không hiển thị bản sửa dự phòng chỉ xử lý một số cờ quy tắc."],
+    }) if risk.clause_ref in unchecked_refs else risk for risk in risks]
     alert_update = {}
     if analysis is not None:
         from datetime import timezone, timedelta
@@ -277,7 +323,9 @@ def _finalize(
     timeline = legal_timeline(analysis.execution_date, analysis.start_date, analysis.end_date)
     update: dict = {"legal_as_of": timeline, **alert_update}
     if is_labor_contract(analysis, contract_text):
-        update["required_content"] = required_content_table(assess_mandatory_fields(contract_text, analysis))
+        update["required_content"] = required_content_table(assess_mandatory_fields(
+            contract_text, analysis, as_of_date=timeline.get("ngay_doi_chieu"),
+        ))
     return analysis.model_copy(update=update), stamp_legal_basis(risks, timeline)
 
 
@@ -313,13 +361,11 @@ def _governing_docs(basis: list[str], analysis: ContractAnalysis | None, text: s
     return [r for r in rows if r]
 
 
+@diagnostic_step('analysis.deterministic')
 def _deterministic_node(state: AnalysisState) -> dict:
-    """Cheap pre-pass: red-flags (+ hydrated quotes) + completeness + preamble.
-
-    Sets ``skip_llm_clauses`` so fan-out can skip Gemini/RAG for those Điều.
-    """
+    """Supplement the full clause review with fixed rules, completeness and preamble."""
     from app.agents.labor_completeness import check_labor_completeness
-    from app.agents.labor_red_flags import check_labor_red_flags, skip_llm_clause_numbers
+    from app.agents.labor_red_flags import check_labor_red_flags
     from app.agents.preamble_citations import review_preamble
 
     analysis = state.get("analysis")
@@ -338,8 +384,8 @@ def _deterministic_node(state: AnalysisState) -> dict:
     risks.extend(
         check_upcoming_changes(_governing_docs(basis, analysis, text), until=end, since=parse_vn_date(as_of))
     )
-    # RED_FLAG_LLM_VERIFY: rule hits are judged too (as candidates), so nothing is skipped.
-    skip = [] if get_settings().red_flag_llm_verify else skip_llm_clause_numbers(risks)
+    # A rule hit covers one issue, never every obligation in its clause.
+    skip = []
     logger.info(
         "Deterministic pre-pass: contract_id=%s risks=%s skip_llm_clauses=%s",
         state.get("contract_id"),
@@ -349,8 +395,12 @@ def _deterministic_node(state: AnalysisState) -> dict:
     return {"risks": risks, "skip_llm_clauses": skip, "declared_basis": basis}
 
 
+@diagnostic_step('analysis.aggregate')
 def _aggregate_node(state: AnalysisState) -> dict:
     """No-op placeholder after judges — deterministic work already ran pre-fan-out."""
+    diagnostic_event('analysis_coverage', status='warning' if state.get('unchecked') else 'ok',
+                     error_code='analysis_incomplete' if state.get('unchecked') else None,
+                     unchecked_count=len(state.get('unchecked') or []), risks=len(state.get('risks') or []))
     return {}
 
 
@@ -401,6 +451,7 @@ async def _review_node(state: AnalysisState) -> dict:
 # and `_extract_started` live there too.
 # ---------------------------------------------------------------------------
 
+@diagnostic_step('analysis.supervisor')
 def _supervisor_node(state: AnalysisState) -> dict:
     """Central router: picks the next subgraph from the current state."""
     if not state.get("_extract_started"):
@@ -432,7 +483,7 @@ def _build_extract_subgraph():
 
 
 def _build_evaluate_subgraph():
-    """Subgraph: deterministic risks first, then LLM only for uncovered Điều."""
+    """Subgraph: deterministic evidence first, then a full LLM review of every Điều."""
 
     def _fan_out(state: AnalysisState):
         from app.agents.labor_completeness import extract_job_context
@@ -442,8 +493,8 @@ def _build_evaluate_subgraph():
         analysis = state.get("analysis")
         as_of = _as_of_date(analysis)
         job_ctx = extract_job_context(state.get("contract_text") or "", analysis)
-        skip = {str(x) for x in (state.get("skip_llm_clauses") or [])}
-        to_judge = [c for c in clauses if str(c.clause_number) not in skip]
+        skip = set()
+        to_judge = clauses
         hints = _rule_hints(state.get("risks") or []) if get_settings().red_flag_llm_verify else {}
         logger.info(
             "LLM judge fan-out: contract_id=%s total_clauses=%s skip=%s to_judge=%s",
@@ -563,27 +614,28 @@ def _run_config(thread_id: str | None = None) -> dict:
 
 
 async def run_analysis_workflow(contract_text: str, contract_id: str, provider: str = DEFAULT_PROVIDER) -> tuple[ContractAnalysis, list[RiskItem]]:
-    logger.info(f"Starting analysis workflow for contract: {contract_id} (provider={provider})")
+    with diagnostic_stage('analysis.request', contract_id=contract_id, provider=provider):
+        logger.info(f"Starting analysis workflow for contract: {contract_id} (provider={provider})")
 
-    result = await _compiled_graph.ainvoke(
-        _analysis_input(contract_text, contract_id, provider),
-        config=_run_config(),
-    )
+        result = await _compiled_graph.ainvoke(
+            _analysis_input(contract_text, contract_id, provider),
+            config=_run_config(),
+        )
 
-    analysis, risks = _finalize(
-        _require_clauses(result.get("analysis"), contract_id),
-        result.get("unchecked") or [],
-        result["risks"],
-        result.get("contract_text") or contract_text,
-        result.get("skip_llm_clauses"),
-        result.get("rule_rejected"),
-    )
-    logger.info(
-        f"Analysis workflow completed for contract: {contract_id} "
-        f"({len(risks)} risk item(s) across {len(analysis.clauses)} clause(s), "
-        f"{analysis.coverage['chua_kiem']} unchecked)"
-    )
-    return analysis, risks
+        analysis, risks = _finalize(
+            _require_clauses(result.get("analysis"), contract_id),
+            result.get("unchecked") or [],
+            result["risks"],
+            result.get("contract_text") or contract_text,
+            result.get("skip_llm_clauses"),
+            result.get("rule_rejected"),
+        )
+        logger.info(
+            f"Analysis workflow completed for contract: {contract_id} "
+            f"({len(risks)} risk item(s) across {len(analysis.clauses)} clause(s), "
+            f"{analysis.coverage['chua_kiem']} unchecked)"
+        )
+        return analysis, risks
 
 
 async def run_analysis_workflow_review(
@@ -593,26 +645,27 @@ async def run_analysis_workflow_review(
 ) -> dict:
     """Run analysis in review mode: pauses at the review gate and returns the draft
     (analysis + risks) plus a review_id used to resume. Nothing is persisted yet."""
-    review_id = str(uuid.uuid4())
-    thread_id = f"analysis:{review_id}"
-    graph = _get_review_graph()
-    result = await graph.ainvoke(
-        _analysis_input(contract_text, contract_id, provider, review_mode=True),
-        config=_run_config(thread_id),
-    )
-    interrupts = result.get("__interrupt__")
-    if not interrupts:
-        raise RuntimeError(f"analysis did not pause for review: contract_id={contract_id}")
-    payload = interrupts[0].value
-    if not (payload.get("draft_analysis") or {}).get("clauses"):
-        raise AnalysisFailedError(f"no clauses could be extracted: contract_id={contract_id}")
-    logger.info(f"Analysis paused for review: contract_id={contract_id} review_id={review_id} risks={len(payload.get('draft_risks', []))}")
-    return {
-        "review_id": review_id,
-        "contract_id": contract_id,
-        "draft_analysis": payload.get("draft_analysis"),
-        "draft_risks": payload.get("draft_risks"),
-    }
+    with diagnostic_stage('analysis.request.review', contract_id=contract_id, provider=provider):
+        review_id = str(uuid.uuid4())
+        thread_id = f"analysis:{review_id}"
+        graph = _get_review_graph()
+        result = await graph.ainvoke(
+            _analysis_input(contract_text, contract_id, provider, review_mode=True),
+            config=_run_config(thread_id),
+        )
+        interrupts = result.get("__interrupt__")
+        if not interrupts:
+            raise RuntimeError(f"analysis did not pause for review: contract_id={contract_id}")
+        payload = interrupts[0].value
+        if not (payload.get("draft_analysis") or {}).get("clauses"):
+            raise AnalysisFailedError(f"no clauses could be extracted: contract_id={contract_id}")
+        logger.info(f"Analysis paused for review: contract_id={contract_id} review_id={review_id} risks={len(payload.get('draft_risks', []))}")
+        return {
+            "review_id": review_id,
+            "contract_id": contract_id,
+            "draft_analysis": payload.get("draft_analysis"),
+            "draft_risks": payload.get("draft_risks"),
+        }
 
 
 async def resume_analysis_review(
@@ -623,33 +676,34 @@ async def resume_analysis_review(
 ) -> dict:
     """Resume a paused analysis. `approved=False` marks it rejected; `edits` may carry
     a human-corrected risk list that replaces the AI draft."""
-    config = _run_config(f"analysis:{review_id}")
-    graph = _get_review_graph()
-    # Unknown, already-finished or foreign review ids all look the same to the caller.
-    state = await graph.aget_state(config)
-    if not state.next or state.values.get("contract_id") != contract_id:
-        raise NotFoundError(f"No pending review found: {review_id}")
-    with revision_scope(contract_id, state.values.get("version_id")):
-        result = await graph.ainvoke(
-            Command(resume={"approved": approved, "edits": edits or []}),
-            config=config,
-        )
-        analysis, risks = _finalize(
-            _require_clauses(result.get("analysis"), contract_id),
-            result.get("unchecked") or [],
-            result["risks"],
-            result.get("contract_text") or "",
-            result.get("skip_llm_clauses"),
-            result.get("rule_rejected"),
-        )
-    if result.get("_edited_risks") is not None:
-        risks = [RiskItem(**r) for r in result["_edited_risks"]]
-    analysis.version_id = state.values.get("version_id")
-    approved_flag = bool(result.get("_approved"))
-    logger.info(f"Analysis review resumed: contract_id={contract_id} review_id={review_id} approved={approved_flag} risks={len(risks)}")
-    return {
-        "contract_id": contract_id,
-        "analysis": analysis,
-        "risks": risks,
-        "approved": approved_flag,
-    }
+    with diagnostic_stage('analysis.request.resume', contract_id=contract_id, review_id=review_id):
+        config = _run_config(f"analysis:{review_id}")
+        graph = _get_review_graph()
+        # Unknown, already-finished or foreign review ids all look the same to the caller.
+        state = await graph.aget_state(config)
+        if not state.next or state.values.get("contract_id") != contract_id:
+            raise NotFoundError(f"No pending review found: {review_id}")
+        with revision_scope(contract_id, state.values.get("version_id")):
+            result = await graph.ainvoke(
+                Command(resume={"approved": approved, "edits": edits or []}),
+                config=config,
+            )
+            analysis, risks = _finalize(
+                _require_clauses(result.get("analysis"), contract_id),
+                result.get("unchecked") or [],
+                result["risks"],
+                result.get("contract_text") or "",
+                result.get("skip_llm_clauses"),
+                result.get("rule_rejected"),
+            )
+        if result.get("_edited_risks") is not None:
+            risks = [RiskItem(**r) for r in result["_edited_risks"]]
+        analysis.version_id = state.values.get("version_id")
+        approved_flag = bool(result.get("_approved"))
+        logger.info(f"Analysis review resumed: contract_id={contract_id} review_id={review_id} approved={approved_flag} risks={len(risks)}")
+        return {
+            "contract_id": contract_id,
+            "analysis": analysis,
+            "risks": risks,
+            "approved": approved_flag,
+        }

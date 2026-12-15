@@ -1,2 +1,12 @@
 evaluation/contract_eval_v1/*.jsonl -text
 evaluation/contract_eval_v1/split.json -text
+evaluation/labor_qa_alqac_20261215/** -text
+evaluation/dual_benchmark.py text eol=lf
+evaluation/dual_judge.py text eol=lf
+evaluation/defense_round.py text eol=lf
+evaluation/external/alqac2024/inputs.jsonl text eol=lf
+evaluation/external/alqac2024/gold.jsonl text eol=lf
+evaluation/contract_binary_48/inputs.jsonl text eol=lf
+evaluation/contract_binary_48/gold.jsonl text eol=lf
+evaluation/defense_validation_20261207/contracts/inputs.jsonl text eol=lf
+evaluation/defense_validation_20261207/contracts/gold.jsonl text eol=lf

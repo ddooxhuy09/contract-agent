@@ -9,7 +9,67 @@ from fastapi.testclient import TestClient
 from app.api.deps import get_container_dep, get_current_user_id
 from app.api.routes import router
 from app.domain.errors import NotFoundError
+from app.domain.errors import ConflictError
 from app.domain.ports.repositories import CollaborationRepository
+
+
+def test_image_limits_and_request_count_validation(api):
+    client, _, _ = api
+    limits = client.get('/api/v1/chat/image-limits')
+    assert limits.status_code == 200
+    assert limits.json()['max_count'] == 4
+    response = client.post('/api/v1/chat', json=dict(contract_id='c', question='Q', images=[dict(name='image.png', data_url='data:image/png;base64,AA==')] * 5))
+    assert response.status_code == 422
+
+
+@pytest.mark.parametrize('path', ['/api/v1/chat', '/api/v1/chat/stream'])
+def test_all_image_text_reaches_json_and_stream_pipeline(api, path):
+    client, c, _ = api
+    c.chat_images = SimpleNamespace(read=lambda images: [{**image, 'text': 'OCR ' + image['name']} for image in images])
+    images = [dict(name='one.png', data_url='data:image/png;base64,AA=='), dict(name='two.png', data_url='data:image/png;base64,AQ==')]
+    captured = {}
+    async def stream(contract_id, question, provider, checkpoint_id, context):
+        captured.update(question=question, context=context)
+        yield 'event: done\ndata: {"answer":"OK","source_clauses":[]}\n\n'
+    c.qa_pipeline.stream = stream
+    response = client.post(path, json=dict(contract_id='c', conversation_id='chat', question='Q', images=images))
+    assert response.status_code == 200
+    if path.endswith('/stream'):
+        question, context = captured['question'], captured['context']
+    else:
+        question = c.qa_pipeline.answer.call_args.args[1]
+        context = c.qa_pipeline.answer.call_args.kwargs['context']
+    assert 'OCR one.png' in question and 'OCR two.png' in question
+    assert context['images'] == images
+    assert context['original_question'] == 'Q'
+
+
+def test_conversation_delete_enforces_owner_and_reports_conflict(api):
+    client, c, _ = api
+    path = '/api/v1/contracts/c/conversations/chat'
+    c.contracts.get_owned.return_value = None
+    assert client.delete(path).status_code == 404
+    c.collaboration.delete_conversation.assert_not_called()
+    c.contracts.get_owned.return_value = object()
+    c.collaboration.delete_conversation.side_effect = ConflictError('busy')
+    assert client.delete(path).status_code == 409
+    c.collaboration.delete_conversation.side_effect = None
+    assert client.delete(path).json() == {'deleted': True}
+
+
+def test_contract_delete_hides_driver_errors_and_cleans_upload_only_after_success(api):
+    client, c, _ = api
+    c.storage = Mock()
+    c.contracts.delete_owned.side_effect = NotFoundError('missing')
+    assert client.delete('/api/v1/contracts/c').status_code == 404
+    c.storage.delete.assert_not_called()
+    c.contracts.delete_owned.side_effect = RuntimeError('private SQL host')
+    response = client.delete('/api/v1/contracts/c')
+    assert response.status_code == 500 and 'private' not in response.text
+    c.contracts.delete_owned.side_effect = None
+    c.contracts.delete_owned.return_value = 'upload-key'
+    assert client.delete('/api/v1/contracts/c').json() == {'deleted': True}
+    c.storage.delete.assert_called_once_with('upload-key')
 
 
 @pytest.fixture
@@ -68,6 +128,7 @@ def api():
         analyze_pipeline=None,
         embedder=None,
         tokens=Mock(),
+        chat_images=None,
     )
     app = FastAPI()
     app.state.container = container

@@ -168,21 +168,17 @@ export default function UploadScreen({ onSubmit, statusText, phase, error, mainC
                   {models.map((m) => {
                     const active = provider === m.provider;
                     return (
-                      <button
+                      <label
                         key={m.provider}
-                        type="button"
-                        role="radio"
-                        aria-checked={active}
-                        disabled={busy}
-                        onClick={() => setProvider(m.provider)}
-                        className={`min-h-11 px-3.5 py-1.5 rounded-md text-[0.875rem] font-medium transition-colors disabled:cursor-not-allowed ${
+                        className={`relative inline-flex items-center min-h-11 px-3.5 py-1.5 rounded-md text-[0.875rem] font-medium transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-quiet has-[:focus-visible]:outline-offset-2 ${busy ? "cursor-not-allowed opacity-50" : "cursor-pointer"} ${
                           active
                             ? "bg-paper-raised text-quiet shadow-sm"
                             : "text-ink-muted hover:text-ink"
                         }`}
                       >
+                        <input type="radio" name="analysis-provider" value={m.provider} checked={active} disabled={busy} onChange={() => setProvider(m.provider)} className="sr-only" />
                         {m.label}
-                      </button>
+                      </label>
                     );
                   })}
                 </div>

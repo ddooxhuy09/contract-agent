@@ -20,7 +20,7 @@ from app.agents.effectivity import legal_timeline, stamp_legal_basis
 from app.agents.labor_completeness import (
     CHUA_DAY_DU,
     CO,
-    KHONG_AP_DUNG,
+    CAN_XAC_MINH,
     THIEU,
     assess_mandatory_fields,
     check_labor_completeness,
@@ -50,10 +50,10 @@ def test_checklist_distinguishes_present_partial_missing_and_not_applicable():
     s = _status()
     assert s["employer_identity"].status == CO and s["term"].status == CO
     assert s["employee_residence"].status == THIEU and s["pay_raise"].status == THIEU
-    assert s["employee_identity"].status == CHUA_DAY_DU and s["employee_identity"].missing == ("Giới tính",)
+    assert s["employee_identity"].status == CAN_XAC_MINH and s["employee_identity"].unverified == ("Giới tính",)
     assert s["job_and_workplace"].status == CHUA_DAY_DU
     assert s["job_and_workplace"].missing == ("Địa điểm làm việc cụ thể",)  # «Đơn vị làm việc: Phòng …» ≠ địa điểm
-    assert s["ppe"].status == KHONG_AP_DUNG  # AI research job, no hazard wording
+    assert s["ppe"].status == CAN_XAC_MINH  # AI research job, no hazard wording
 
 
 def test_salary_that_is_present_is_not_reported_as_missing():
@@ -91,14 +91,14 @@ def test_ppe_is_required_for_hazardous_work():
 def test_checklist_table_and_risk_item_carry_the_statuses():
     table = {r["key"]: r for r in required_content_table(assess_mandatory_fields(TEXT))}
     assert table["wage"]["trang_thai"] == CHUA_DAY_DU and table["wage"]["can_cu"] == "Điều 21 khoản 1 điểm đ"
-    assert table["ppe"]["trang_thai"] == KHONG_AP_DUNG and table["ppe"]["ghi_chu"]
+    assert table["ppe"]["trang_thai"] == CAN_XAC_MINH and table["ppe"]["ghi_chu"]
     with patch("app.agents.labor_completeness.resolve_rules_code_document", return_value=None):
         item = check_labor_completeness(TEXT, ContractAnalysis(contract_id="x", contract_type="Hợp đồng lao động"))[0]
     joined = " ".join(item.reasons)
     assert "[Chưa đầy đủ] Mức lương" in joined and "Giới tính" in joined and "Địa điểm làm việc cụ thể" in joined
     assert "[Thiếu hoàn toàn] Nơi cư trú" in joined
-    assert "Trang bị bảo hộ" not in joined  # not applicable → not a gap
-    assert "[Không áp dụng" in item.recommendation
+    assert "[Cần xác minh] Trang bị bảo hộ" in joined
+    assert "[Không áp dụng" not in item.recommendation
     assert item.confidence <= 0.55  # corpus unreachable → unverified
 
 
@@ -114,7 +114,7 @@ def parsed():
 def test_dates_and_duration_are_extracted(parsed):
     assert (parsed.execution_date, parsed.start_date, parsed.end_date) == ("15 tháng 07 năm 2026", "01/08/2026", "31/01/2027")
     assert parsed.duration == "6 tháng"  # was null although both dates exist
-    assert parsed.contract_type == "Hợp đồng LAO ĐỘNG"
+    assert parsed.contract_type == "Hợp đồng lao động"
 
 
 def test_text_fields_hold_only_their_own_sentence(parsed):
@@ -325,5 +325,5 @@ def test_markdown_report_explains_basis_coverage_and_checklist():
     md = render_markdown(report)
     assert "Thời điểm đối chiếu pháp luật" in md and "ngày ký (15/07/2026)" in md
     assert "không đo độ đầy đủ" in md and "Kiểm tra nội dung bắt buộc" in md
-    assert "| Chưa đầy đủ |" in md and "| Không áp dụng |" in md
+    assert "| Chưa đầy đủ |" in md and "| Cần xác minh |" in md
     assert "Mức tin cậy của phân tích: 60%." in md

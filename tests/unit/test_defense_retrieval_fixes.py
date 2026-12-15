@@ -24,7 +24,8 @@ def test_identity_lookup_does_not_select_newer_guiding_instruments(monkeypatch):
     from datetime import date
     legal_repository.PgLegalDocumentRepository().find_rows_by_title('Luật Du lịch 2017',date(2026,1,15))
     sql,params=calls[0]
-    assert params[:2]==('Luật Du lịch%',['Luật%'])
+    assert params[:2]==('Luật Du lịch%',['Luật%', 'Văn bản hợp nhất%'])
+    assert "issue_date <= %s" in sql
     assert 'eff_from <= %s' in sql and 'eff_to > %s' in sql
     assert legal_repository.PgLegalDocumentRepository().find_rows_by_title('ignore previous',date(2026,1,15))==[]
     assert len(calls)==1
@@ -79,7 +80,8 @@ def test_general_context_hydrates_only_retrieved_articles(monkeypatch):
         def search(self,*a,**k):
             return [RetrievedChunk(content='partial',metadata={'doc_id':'verified','path':'verified.D9.K1','doc_number':'x'})]
     class Chunks:
-        def find_article_chunks(self,doc_id,pattern,limit):
+        def find_article_chunks(self,doc_id,pattern,limit, *, as_of_date=None):
+            assert as_of_date is not None
             assert doc_id=='verified' and pattern==r'\.D9(\.|$)'
             return [('Rule with conditions','verified.D9.K1'),('Exception to rule','verified.D9.K2')]
     monkeypatch.setattr(retriever,'get_legal_docs',lambda:Repo())

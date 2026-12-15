@@ -20,7 +20,7 @@ _BOUNDARY = re.compile(
     r"|\s+(?=\*{0,2}Điều\s+\d+\s*[:.])"
     r"|\n+"
 )
-_MARKER = re.compile(r"^(?:\((?:[ivxIVX]+|[a-z]|\d+)\)|(?:\d{1,2}\.){1,3}|\**Điều\s+\d+\s*[:.]\**)\s*")
+_MARKER = re.compile(r"^(?:\((?:[ivxIVX]+|[a-zđ]|\d+)\)|[a-zđ]\)|(?:\d{1,2}\.){1,3}|[-•]|\**Điều\s+\d+\s*[:.]\**)\s*")
 _SIGNATURE = re.compile(
     r"\**\s*(?:NGƯỜI\s+LAO\s+ĐỘNG|NGƯỜI\s+SỬ\s+DỤNG\s+LAO\s+ĐỘNG|ĐẠI\s+DIỆN[^\n(*]{0,30})\**\s*_?\(?\s*[Kk]ý"
 )

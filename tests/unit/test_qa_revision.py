@@ -28,6 +28,42 @@ def test_ordinary_questions_do_not_become_proposed_text(question):
 
 
 @pytest.mark.parametrize('question', [
+    'Phụ lục không sửa hợp đồng: lương ghi khác nội dung chính. Áp dụng văn bản nào?',
+    'Chưa được thay đổi hợp đồng: hai bên cần làm gì để điều chỉnh công việc?',
+    'Tôi không muốn sửa thành: "Nghỉ một ngày". Quy định hiện hành là gì?',
+])
+def test_negated_edit_in_scenario_is_not_a_revision_request(question):
+    assert revision_review_context(question) == ''
+
+
+def test_negation_does_not_hide_separate_affirmative_edit_request():
+    question = 'Không sửa tiền lương. Tôi muốn thay Điều 7 bằng: "Trả giấy tờ khi kết thúc hợp đồng". Kiểm tra giúp tôi.'
+    assert revision_review_context(question) == question
+
+
+@pytest.mark.parametrize("question", [
+    "Tôi muốn thảo luận và tìm phương án sửa cho Điều 2. Tôi nên sửa lương thành bao nhiêu mới phù hợp?",
+    "Tôi nên đổi lương thành bao nhiêu?",
+    "Tôi muốn sửa Điều 2 bằng gì mới đúng luật?",
+])
+def test_asking_for_replacement_value_is_not_supplied_wording(question):
+    assert revision_review_context(question) == ""
+    assert revision_review_context(question, [AIMessage(content="## Gợi ý câu chữ\n> Lương trả ngày 5.")]) == ""
+
+
+def test_replacement_value_question_uses_explanation_without_forcing_a_proposal(monkeypatch):
+    question = "Tôi muốn thảo luận và tìm phương án sửa cho Điều 2. Tôi nên sửa lương thành bao nhiêu mới phù hợp?"
+    class Model:
+        async def ainvoke(self, messages):
+            assert qa.QA_DIRECT_LEGAL_SYSTEM_PROMPT in messages[0].content
+            return type("Response", (), {"content": json.dumps({"answer": "Cần xác định nơi làm việc và thời điểm áp dụng trước khi chốt mức lương.", "needs_clarification": False})})()
+    monkeypatch.setattr(qa, "get_chat_model", lambda *args, **kwargs: Model())
+    state = {**qa._qa_input(question, "c", "gemini", context={"thread_id": "test"}), "_contract_context": "[Điều 2] Tiền lương", "_legal_context": "Chưa có mức lương theo vùng."}
+    result = asyncio.run(qa._generate_node(state))
+    assert result["_parse_ok"] and result["messages"][0].additional_kwargs["proposals"] == []
+
+
+@pytest.mark.parametrize('question', [
     'tôi muốn sửa chế độ bảo hiểm cụ thể hơn nữa',
     'Tôi muốn sửa Điều 3 cho chi tiết hơn.',
     'Tôi muốn viết lại chế độ bảo hiểm trong hợp đồng.',
@@ -36,6 +72,22 @@ def test_request_to_draft_without_supplied_wording_is_not_a_revision_review(ques
     assert revision_review_context(question) == ''
     history = [HumanMessage(content=question), AIMessage(content='Đang tìm phương án sửa.')]
     assert revision_review_context('Vậy có đúng luật không?', history) == ''
+
+
+@pytest.mark.parametrize('question', [
+    'Đề xuất sửa Điều 2 hoàn chỉnh, bắt đầu bằng tiêu đề Điều 2, để tôi kiểm tra và áp dụng.',
+    'Hãy đề xuất thay toàn bộ Điều 2 để bỏ quy định phạt tiền 200.000 đồng và khấu trừ lương khi vi phạm nội quy. '
+    'Giữ nguyên mức lương 12.000.000 đồng/tháng, trả bằng chuyển khoản vào ngày 05 tháng kế tiếp. '
+    'Tạo một thẻ đề xuất sửa Điều 2 hoàn chỉnh, bắt đầu bằng tiêu đề Điều 2, để tôi kiểm tra và áp dụng. Không sửa Điều khác.',
+    'Viết lại Điều 2, bắt đầu   bằng tiêu đề và giữ nguyên lương. Kiểm tra nguồn trước khi đề xuất.',
+])
+def test_draft_formatting_cue_is_not_replacement_wording(question):
+    assert revision_review_context(question) == ''
+
+
+def test_formatting_cue_does_not_hide_an_actual_supplied_revision():
+    question = 'Tôi sửa Điều 2 thành: "Không áp dụng phạt tiền thay xử lý kỷ luật". Bản sửa bắt đầu bằng tiêu đề Điều 2. Kiểm tra giúp tôi.'
+    assert revision_review_context(question) == question
 
 
 def test_followup_uses_last_user_proposal_without_ai_conclusions():

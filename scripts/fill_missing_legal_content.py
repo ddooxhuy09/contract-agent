@@ -104,11 +104,6 @@ def prepare_folder(doc: dict, output: Path, delay: float) -> dict:
     """Cache checked crawler artifacts; never read the unrelated corpus folders."""
     from app.infrastructure.legal_corpus.assemble import load_document_folder
     from scripts.crawl_vbpl.common import detail_url, fetch_document_detail
-    from scripts.crawl_vbpl.convert import (
-        build_luoc_do,
-        build_thuoc_tinh,
-        html_to_markdown,
-    )
 
     doc_id = doc["doc_id"]
     if not re.fullmatch(r"[A-Za-z0-9_-]+", doc_id):
@@ -118,6 +113,12 @@ def prepare_folder(doc: dict, output: Path, delay: float) -> dict:
         (folder / name).is_file()
         for name in ("thuoc_tinh.json", "van_ban.md", "luoc_do.json")
     ):
+        from scripts.crawl_vbpl.convert import (
+            build_luoc_do,
+            build_thuoc_tinh,
+            html_to_markdown,
+        )
+
         slug = source_slug(doc)
         try:
             detail = fetch_document_detail(slug, doc_id)

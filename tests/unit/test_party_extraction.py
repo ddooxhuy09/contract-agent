@@ -80,18 +80,20 @@ def test_llm_adapter_masks_before_sending_and_restores_response(monkeypatch, asy
     assert result == '{"name": "Nguyễn Văn Viễn"}'
 
 
-def test_unusual_model_reply_is_masked_in_logs(monkeypatch):
+def test_unusual_model_reply_is_masked_in_logs(caplog):
     from types import SimpleNamespace
     import app.agents.llm_client as llm
 
-    captured = []
-    monkeypatch.setattr(llm.logger, "warning", lambda template, *args: captured.append(template % args))
+    caplog.set_level('WARNING', logger='contractlens')
     message = SimpleNamespace(
         response_metadata={"finish_reason": "length"},
         tool_calls=[{"args": "CCCD: 079099123456"}],
         content="Đại diện: Nguyễn Văn Viễn",
     )
     llm.RawResponseLog().on_llm_end(SimpleNamespace(generations=[[SimpleNamespace(message=message)]]))
+    captured = [record.message for record in caplog.records if 'llm_unusual_finish' in record.message]
     assert len(captured) == 1
+    assert '"finish_reason": "length"' in captured[0]
+    assert '"tool_call_count": 1' in captured[0]
     assert "079099123456" not in captured[0]
     assert "Nguyễn Văn Viễn" not in captured[0]

@@ -99,7 +99,7 @@ def _ocr_text(data: dict, image_height: int, image_width: int) -> str:
                     words[0] = "•"
                     text = " ".join(words)
         text = re.sub(r"^([-•])(?:\s+[-_•])+\s+", r"\1 ", text)
-        starts_item = re.match(r"^(?:[-•+*]\s|(?:Điều|ĐIỀU|Mục|Khoản)\s+|\d+(?:\.\d+)*[.)]\s|[a-zđ][)]\s)", text)
+        starts_item = re.match(r"^(?:[-•+*]\s|(?:Đi[ềê]u|Mục|Khoản)\s+|\d+(?:\.\d+)*[.)]\s|[a-zđ][)]\s)", text, re.I)
         if layout and paragraphs and previous == key[:3] and previous_right > image_width * 0.75 and not starts_item:
             paragraphs[-1] += " " + text
         else:
@@ -148,6 +148,15 @@ def _ocr_image(img) -> str:
     if scale > 1:
         img = img.resize((img.width * scale, img.height * scale), Image.LANCZOS)
     text, score, words, weak = _ocr_candidate(img)
+    if score < 70:
+        # Stretched scans can have wide glyphs; choose a whole OCR pass, never repair words by guessing.
+        narrower = img.resize((max(1, img.width // 2), img.height), Image.LANCZOS)
+        try:
+            alternative, alt_score, alt_words, alt_weak = _ocr_candidate(narrower)
+        except pytesseract.TesseractError:
+            alternative, alt_score, alt_words, alt_weak = "", 0, 0, 0
+        if alternative and alt_score > score + 10 and alt_words >= words * 0.9 and len(alternative) >= len(text) * 0.7:
+            img, text, score, words, weak = narrower, alternative, alt_score, alt_words, alt_weak
     if score < 90 or weak:
         # A second local pass can recover small % signs and letters lost by
         # Tesseract's default threshold. Never guess replacements in the text.

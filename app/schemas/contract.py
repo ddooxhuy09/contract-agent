@@ -161,6 +161,7 @@ class ChatResponse(BaseModel):
 
 
 class ChatHistoryItem(BaseModel):
+    images: list[dict] = []
     legal_sources: list[dict] = []
     proposals: list[dict] = []
     version_id: str | None = None

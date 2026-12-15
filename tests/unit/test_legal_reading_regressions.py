@@ -50,7 +50,8 @@ def test_explicit_article_uses_verified_instrument_even_without_vector_hit(monke
         def search(self,*a,**kw):return []
     calls=[]
     class Chunks:
-        def find_article_chunks(self,doc_id,pattern,limit):
+        def find_article_chunks(self,doc_id,pattern,limit, *, as_of_date=None):
+            assert as_of_date is not None
             calls.append((doc_id,pattern))
             return [('Điều 8. Quyền công dân\nNội dung quyền được quy định đầy đủ tại Điều này.','law.D8.K1')]
     monkeypatch.setattr(retriever,'get_legal_docs',lambda:Repo())

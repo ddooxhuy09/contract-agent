@@ -236,6 +236,12 @@ class LegalGraphRag:
                     h.metadata["note"] = f"replaces {d_id}"
                     by_path[key] = h
                     superseding_added += 1
+        # Full-repeal edges can be newer than the cached document status.
+        for chunk in by_path.values():
+            boundary = self._as_date((expansion.get("repeal_boundaries") or {}).get(chunk.metadata.get("doc_id")))
+            current_end = self._as_date(chunk.metadata.get("eff_to"))
+            if boundary and (not current_end or boundary < current_end):
+                chunk.metadata["eff_to"] = boundary.isoformat()
         return repealed, superseding_added
 
     def _add_labor_scope(self, by_path: dict[str, RetrievedChunk], query: str) -> None:

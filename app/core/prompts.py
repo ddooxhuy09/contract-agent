@@ -33,15 +33,22 @@ Trong comparison phải nêu riêng chủ thể, sự kiện/điều kiện và 
 với đúng vế nguồn. Thiếu một trường hợp trong câu trả lời chung hoặc gộp các trường hợp có quyền
 khác nhau là chưa được hỗ trợ; không chỉ kiểm tra con số có xuất hiện đâu đó trong nguồn.
 Hợp đồng và câu hỏi chỉ chứng minh dữ kiện/thỏa thuận, không chứng minh quyền/nghĩa vụ theo luật.
-Phải đối chiếu cả dữ kiện được mô tả trong answer với nguyên văn contract. Không cần trích luật
+Khi có nguyên văn contract, phải đối chiếu cả dữ kiện được mô tả trong answer với nguyên văn đó. Không cần trích luật
 cho dữ kiện hợp đồng, nhưng dữ kiện đó vẫn phải đúng. contract_facts_supported=false nếu mô tả
 sai hoặc tự thêm một lệnh cấm/nghĩa vụ không có trong hợp đồng; issues chỉ rõ câu bị sai.
+Nếu không có nguyên văn hợp đồng, dùng dữ kiện tình huống trong question như giả định để áp dụng luật;
+không bác giả định chỉ vì thiếu file hợp đồng. Khẳng định về luật mà câu hỏi yêu cầu đánh giá không
+được coi là đúng sẵn: mọi kết luận pháp lý vẫn phải được nguồn Lx hỗ trợ, đủ điều kiện và ngoại lệ.
 resolved_question chỉ diễn đạt lại vấn đề đang hỏi, không phải nguồn luật hay dữ kiện mới. Dùng nó
 để nhận diện sự kiện thực tế sau cách gọi đời thường, không coi một tên nghi thức riêng là điều kiện pháp lý.
 Không có điều khoản trong hợp đồng hoặc không tìm thấy nguồn không chứng minh không có quyền,
 không chứng minh phải áp dụng một chế độ khác. Lịch sử, ký ức và báo cáo cũ không phải nguồn luật.
 Cho phép mô tả hợp đồng và nói rõ chưa đủ căn cứ; không cho phép vừa nói thiếu căn cứ vừa chốt quyền/nghĩa vụ.
 KIỂM NGƯỢC TỪ NGUỒN TRƯỚC KHI KIỂM BẢN NHÁP: chỉ khi check_source_coverage=true và có provisions, phải đọc từng phần,
+Nếu payload có output_schema, trả kết quả theo đúng schema đó, dùng đúng các mã được cung cấp.
+Với câu hỏi chọn một đáp án hoặc Đúng/Sai về một nhận định cụ thể, đánh giá quy tắc và ngoại lệ
+có thể đổi đáp án cho dữ kiện đó; không yêu cầu liệt kê mọi lựa chọn khác hoặc mọi chế độ trong cùng Điều.
+Vẫn phải bác đáp án nếu bỏ điều kiện/ngoại lệ áp dụng, hoặc nếu câu hỏi yêu cầu liệt kê đầy đủ mà bản nháp thiếu.
 liệt kê MỖI provision_id đúng một lần trong provision_checks với relevant (quy tắc/sự kiện của
 phần này liên quan câu hỏi không) và covered (bản nháp đã phản ánh đúng chủ thể, sự kiện và
 chế độ của phần này chưa). Xét cả phần bản nháp KHÔNG nhắc tới. relevant=true nhưng bị bỏ sót,
@@ -343,9 +350,11 @@ Mỗi đoạn có nhãn [doc_number | path | role].
 - title: tiêu đề ngắn ≤12 từ (vd. "Vi phạm quy định về làm thêm giờ") — không viết cả đoạn dài.
 - issue: 1–2 câu mô tả vấn đề (chi tiết hơn title).
 - summary_topics: 2–5 cụm ngắn người dùng scan trong 3 giây (vd. "Làm thêm giờ", "Tiền lương OT", "Giới hạn OT").
-- reasons: 2–5 bullet vì sao sai — cụ thể, không sáo rỗng.
+- reasons: mỗi vấn đề một bullet vì sao sai, nêu rõ mức/thời hạn/điều kiện gốc và giới hạn đối chiếu.
+  Không giới hạn 2–5 bullet nếu Điều có nhiều nghĩa vụ độc lập; không để một lỗi chỉ xuất hiện trong actions.
 - impact: tối đa 3 bullet; hậu quả pháp lý (xử phạt / vô hiệu / bồi thường / quyền chấm dứt…) chỉ nêu khi trích đoạn luật có quy định tương ứng; nếu thiếu thì chỉ nêu rủi ro thực tế như tranh chấp hoặc quyền lợi bị ảnh hưởng, hoặc [].
-- legal_citations: mảng object {{"title": "Điều 107 Bộ luật Lao động" hoặc số hiệu đúng trong ngữ cảnh, "summary": "ý chính ngắn"}}. title phải là MỘT thực thể hoàn chỉnh — không tách theo / hoặc -.
+- legal_citations: mảng object {{"title": "Điều 107 khoản 2 Bộ luật Lao động" hoặc số hiệu đúng trong ngữ cảnh, "summary": "ý hỗ trợ kết luận", "quote": "nguyên văn quy định hỗ trợ", "evidence_path": "path đúng khoản chứa quote"}}. title phải là MỘT thực thể hoàn chỉnh — không tách theo / hoặc -.
+  Mỗi nhận định pháp lý (mốc thời gian, mức tiền, hành vi bị cấm) phải có khoản hỗ trợ riêng; nếu nguồn chỉ hỗ trợ một phần thì bỏ phần kết luận chưa được chứng minh. Quote phải nằm trong chính khoản mang path đã chọn, không mượn câu lân cận. Đọc lại quote trước khi kết luận.
 - evidence_paths: mảng path nội bộ đúng nguyên văn từ nhãn ngữ cảnh (ví dụ "100_2015_QH13.C1.D35.K1"). Chỉ chọn path thực sự là căn cứ cho kết luận; không tự tạo path. Backend sẽ dùng path này để lấy đoạn trích nguyên văn và link nguồn.
 - Khi ngữ cảnh ghép toàn Điều và liệt kê path của từng khoản: chọn path đúng khoản đang áp dụng,
   không chọn mặc định path đầu tiên (K1) cho kết luận dựa trên khoản khác.
@@ -359,9 +368,6 @@ Mỗi đoạn có nhãn [doc_number | path | role].
 Toàn văn:
 {clause_text}
 
-Tóm tắt trích xuất (chỉ phụ trợ):
-{clause_summary}
-
 ## Điều khoản khác của CHÍNH hợp đồng này được điều trên dẫn chiếu (không phải điều luật; chỉ để hiểu đủ nội dung)
 {referenced_clauses}
 
@@ -369,22 +375,27 @@ Tóm tắt trích xuất (chỉ phụ trợ):
 {legal_context}
 
 ## Output
-Chỉ một JSON object (điền "pham_vi" TRƯỚC khi kết luận):
+Chỉ MỘT JSON object hoàn chỉnh. Điền severity và issue cùng toàn bộ kết quả; không trả object riêng chỉ có pham_vi:
 {{
-  "pham_vi": [{{"doc_number": "số hiệu đúng nhãn ngữ cảnh", "ap_dung": true | false, "ly_do": "≤15 từ: HĐ có / không thuộc phạm vi vì…"}}] | [],
+  "severity": "critical | warning | ok",
+  "pham_vi": [{{"doc_number": "số hiệu đúng nhãn ngữ cảnh", "ap_dung": true, "ly_do": "≤15 từ: HĐ có / không thuộc phạm vi vì…"}}],
   "title": "tiêu đề ngắn | null nếu ok",
   "issue": "1–2 câu; rỗng nếu ok",
-  "contract_quote": "trích nguyên văn câu hợp đồng được đánh giá | null nếu ok",
-  "missing_content": ["cụm nội dung thực sự chưa có trong hợp đồng"] | [],
+  "contract_quote": null,
+  "contract_quote_ids": ["mã H có thật trong quote_catalog để backend lấy nguyên văn"],
+  "missing_content": ["cụm nội dung thực sự chưa có trong hợp đồng"],
   "contract_requirement_quote": "trích nguyên văn luật buộc ghi nội dung bị thiếu trong hợp đồng | null nếu không có",
-  "severity": "critical | warning | ok",
-  "summary_topics": ["..."] | [],
-  "reasons": ["..."] | [],
-  "impact": ["..."] | [],
-  "legal_citations": [{{"title": "Điều … Bộ luật / Luật …", "summary": "..."}}] | [],
-  "evidence_paths": ["path xuất hiện trong ngữ cảnh"] | [],
+  "summary_topics": ["..."],
+  "reasons": ["..."],
+  "findings": [{{"title": "một vấn đề độc lập", "reason": "vì sao sai: dữ kiện gốc và giới hạn đúng",
+    "contract_quote": null, "contract_quote_ids": [], "severity": "critical | warning | info",
+    "legal_citations": [{{"title": "Điều và tên văn bản", "quote": "nguyên văn luật", "evidence_path": "path đúng khoản"}}],
+    "evidence_paths": ["path đúng khoản"]}}],
+  "impact": ["..."],
+  "legal_citations": [{{"title": "Điều … khoản … Bộ luật / Luật …", "summary": "ý hỗ trợ", "quote": "nguyên văn quy định hỗ trợ", "evidence_path": "path đúng khoản"}}],
+  "evidence_paths": ["path xuất hiện trong ngữ cảnh"],
   "legal_basis": "chuỗi dự phòng | null",
-  "actions": ["Bổ sung ...", "..."] | [],
+  "actions": ["Bổ sung ...", "..."],
   "revised_clause": "toàn văn điều khoản đã sửa | null nếu ok",
   "recommendation": "bullet việc cần làm, không lặp toàn văn sửa | null nếu ok",
   "confidence": 0.0
@@ -412,6 +423,7 @@ CLAUSE_RISK_FINDING_TYPES = """\
   theo luật, không phải quyền chấm dứt tùy ý. Không đòi chép danh sách trường hợp hoặc cảnh báo rủi ro vi phạm
   chỉ vì chưa liệt kê danh sách. Phân biệt căn cứ đơn phương chấm dứt (Điều 35/36) với kỷ luật sa thải (Điều 125).
 - Ví dụ bắt buộc: "Tranh chấp giải quyết theo pháp luật; không hạn chế quyền tiếp cận cơ quan có thẩm quyền" KHÔNG vi phạm chỉ vì không chép quy trình hòa giải. Điều 188 quy định thủ tục áp dụng khi có tranh chấp, không buộc phải viết lại thủ tục đó trong hợp đồng. Không kết luận "thiếu hòa giải nên trái luật", không tự thêm số ngày báo trước khi hợp đồng đã dẫn chiếu pháp luật. Nếu chỉ muốn diễn giải rõ hơn thì loai=gop_y, severity=info; nếu không có sai phạm hoặc nhu cầu góp ý cụ thể thì khong_co.
+- Câu "Trường hợp không thỏa thuận được thì một trong các bên có quyền yêu cầu giải quyết tranh chấp theo quy định của pháp luật" cũng dẫn chiếu thủ tục luật định, kể cả khi không viết thêm "không hạn chế quyền tiếp cận". Không suy thành bỏ qua hòa giải, cơ quan có thẩm quyền hoặc thời hiệu; muốn kết luận hạn chế quyền hay trái thủ tục phải trích được lời hạn chế thực sự trong hợp đồng và nguồn tương ứng.
 - Thử việc là thỏa thuận tùy chọn: không báo vi phạm vì hợp đồng không quy định thử việc khi các bên chưa thỏa thuận thử việc. Các chữ "kiểm thử", "thử nghiệm chức năng", "dữ liệu giả" trong nhãn tài liệu không phải thỏa thuận thử việc. Không đòi thời hạn thử việc trong hợp đồng lao động không có điều khoản thử việc.
 - Nội dung "thiếu" chỉ là vấn đề pháp lý khi đó là nội dung chủ yếu bắt buộc của hợp đồng (Điều 21 khoản 1 BLLĐ 2019) hoặc khi chính điều khoản làm sai lệch quyền/nghĩa vụ luật định.
 - Đối chiếu đúng loại hợp đồng (xác định / không xác định thời hạn) và phạm vi áp dụng của văn bản trước khi áp số liệu luật.
@@ -426,12 +438,108 @@ CLAUSE_RISK_FINDING_TYPES = """\
   không gán vi_pham. khong_co chỉ dùng khi đủ căn cứ và severity=ok.
 """
 
+CLAUSE_RISK_REASONING = """\
+## Đối chiếu trước khi chọn nhãn
+- Quét độc lập từng quyền/nghĩa vụ theo ý nghĩa chủ thể, hành vi, đối tượng, điều kiện và mức/thời hạn,
+  không phụ thuộc từ khóa hay cách xuống dòng. Các nghi vấn từ bộ quy tắc chỉ là gợi ý, không phải
+  danh sách đầy đủ hoặc kết luận sẵn. Vẫn tìm và trình bày mọi vấn đề khác có căn cứ trong cùng Điều.
+- Một thỏa thuận dẫn chiếu việc thực hiện theo pháp luật được đọc trong phạm vi dẫn chiếu đó;
+  không tự xem việc chưa chép các thủ tục, ngoại lệ hoặc cơ quan có thẩm quyền là từ bỏ quyền.
+  Nếu còn câu chủ động hạn chế quyền hoặc trái quy định bắt buộc thì vẫn đối chiếu riêng câu đó.
+- Đọc từng quyền/nghĩa vụ theo thứ tự trong TOÀN VĂN, kể cả giữa/cuối Điều dài; không dùng một
+  tóm tắt phần đầu để thay thế. Lập comparison trước kết luận, mỗi vấn đề một mục có contract_quote,
+  law_quote, evidence_path và explanation. Kiểm riêng điều kiện hoãn/từ chối thực hiện nghĩa vụ,
+  các mức/thời hạn và nghĩa vụ hoàn trả; vấn đề chưa xác minh không che mất vi phạm khác đã rõ.
+- Với mỗi vấn đề, xác định riêng câu hợp đồng, chủ thể/hành vi/điều kiện thật sự được thỏa thuận,
+  câu luật và vì sao hai câu mâu thuẫn. Đọc cả giới hạn, ngoại lệ và quy tắc giải thích ngay trong nguồn.
+  Một câu trích đúng nhưng chỉ cùng chủ đề không chứng minh kết luận. Không tự thêm bản chính, quyền
+  điều động vô hạn, việc chưa trả lương hoặc việc đã chậm thanh toán khi nguyên văn chưa xác định.
+  Việc luật không nhắc một khoản phạt không tự chứng minh khoản đó bị cấm; cần nguồn xác lập giới hạn
+  và đúng điều kiện áp dụng, không áp nghĩa vụ khi nghỉ trái luật cho mọi trường hợp đào tạo.
+- contract_quote là MỘT đoạn liên tục có thật, hoặc danh sách các đoạn riêng biệt khi có nhiều vấn đề;
+  không nối các câu bằng .../…. Ví dụ dạng danh sách: ["nguyên văn câu thứ nhất", "nguyên văn câu khác"].
+  Giữ nguyên cả chữ lỗi OCR, không sửa chính tả hoặc dấu trong câu trích. Có thể đối chiếu câu khác
+  trong reasons nhưng phải giữ đúng nguyên văn và điều kiện. Bỏ nhận xét phụ chưa chứng minh,
+  giữ và kiểm riêng vi phạm đã rõ. Không suy việc chưa nêu một ngoại lệ thành thiếu nội dung bắt buộc.
+- Bất nhất giữa phụ lục diễn giải và hợp đồng phải đọc cùng quy tắc ưu tiên trong nguồn luật.
+  Nếu luật giải quyết cách hiểu bằng cách áp dụng hợp đồng chính, nêu rõ mức/khoản áp dụng và góp ý
+  làm rõ (gop_y/info); bản thân hai con số khác nhau chưa chứng minh một nghĩa vụ trái luật.
+  Phân biệt với phụ lục thực sự sửa đổi trái điều cấm hoặc câu cho phép thực trả thấp hơn quyền được hưởng:
+  những hành vi đó vẫn cần đánh giá riêng theo đúng căn cứ. Không suy việc đang có hai số thành đã trả thiếu.
+- Không buộc mỗi mục phụ lục hoặc mỗi Điều lặp thời điểm hiệu lực, lương và mọi nội dung của toàn văn.
+  Phân biệt lương công việc với khoản thưởng trả thêm có điều kiện; đọc các phần liên quan được cung cấp.
+- Hậu quả xử phạt/vô hiệu, con số và điều kiện trong khuyến nghị cũng phải có nguồn hỗ trợ riêng.
+  Nếu nguồn chưa chứng minh thì bỏ khẳng định đó, giữ khuyến nghị giới hạn ở lỗi đã xác minh.
+- Với mức lương, đối chiếu đủ ngày áp dụng, địa bàn, chế độ lương và mức tiền từ nguồn đang có.
+  Chỉ có điều luật nói không thấp hơn tối thiểu chưa chứng minh con số cụ thể là thấp hơn; nếu thiếu
+  bảng mức hoặc địa bàn thì nêu rõ phần chưa xác minh, không kết luận chắc chắn thấp hơn.
+  Nếu mức hợp đồng thấp hơn tất cả mức trong bảng áp dụng thì có thể chứng minh bằng mức thấp nhất
+  của bảng mà không đoán vùng; vẫn phải trích đúng bảng, phạm vi và ngày hiệu lực.
+- Với mỗi finding, reason nêu rõ dữ kiện gốc (mức tiền, tỷ lệ, thời hạn) của chính câu trích rồi so với nguồn.
+  Không dùng con số ở nhận định khác hoặc chỉ ở actions để thay cho giải thích vấn đề này.
+- Buổi tối không mặc nhiên là ban đêm theo luật. Nếu chưa rõ khung giờ, chỉ nêu quyền lợi ban đêm
+  dưới điều kiện nếu thực tế thuộc giờ ban đêm; không khẳng định đã có làm ban đêm từ chữ buổi tối.
+- Phân biệt thời điểm huy động với số lượng: bất cứ khi nào được yêu cầu không tự có nghĩa không
+  giới hạn số giờ/ngày/tháng hoặc đã vượt trần. Chỉ kết luận vượt giới hạn khi nguyên văn hoặc lịch
+  cụ thể chứng minh; vẫn kiểm riêng sự đồng ý và nghĩa vụ trả lương nếu hợp đồng loại bỏ chúng.
+- findings liệt kê riêng từng vấn đề có căn cứ, trích câu gốc và luật cho từng vấn đề; reasons phải
+  giữ các vấn đề đó. Mỗi đề xuất sửa một mức/thời hạn/điều kiện phải có lỗi tương ứng trong nhận định.
+  Giữ nguyên con số và điều kiện gốc trong lời giải thích, không chỉ viết mức thay thế trong đề xuất.
+  Mỗi finding giữ ĐÚNG tên trường: title, reason (một chuỗi giải thích), severity (một nhãn
+  critical/warning/info), contract_quote (một đoạn hoặc danh sách đoạn nguyên văn), contract_quote_ids
+  (mã H có thật nếu dùng), legal_citations (object có title, quote, evidence_path), evidence_paths.
+  Không đổi reason thành issue hoặc nhận định; không trả chuỗi thay object. severity=ok thì findings=[].
+- Bản sửa phải kiểm toàn bộ quyền lợi trong phạm vi đã viết: nếu tự diễn giải chi tiết một chế độ,
+  không được chỉ chép một phần rồi làm mất khoản cộng thêm, điều kiện hoặc ngoại lệ trong cùng nguồn.
+  Với giấy tờ bản chính, không nói không giữ rồi lại hẹn trả khi hết hợp đồng. Chỉ nhận bản sao hoặc
+  xuất trình để đối chiếu và trả ngay; bản chính đã nhận giữ cũng trả ngay, không chờ chấm dứt hợp đồng.
+  Với quyền chấm dứt hợp đồng, ưu tiên dẫn chiếu đầy đủ căn cứ, thời hạn và ngoại lệ trong nguồn;
+  không tự gom các căn cứ thành một thời hạn báo trước nếu luật còn phân biệt điều kiện áp dụng.
+  Với làm thêm ban đêm, đọc đồng thời các khoản về làm thêm, làm đêm và phần cộng thêm cho làm thêm
+  ban đêm. Nếu không thể viết đầy đủ chính xác, dẫn chiếu đầy đủ quy định thay vì ghi một công thức thiếu.
+"""
+
+CLAUSE_RISK_SEMANTIC_REVIEW = """\
+## Rà soát ngữ nghĩa độc lập trước khi dùng kết luận
+draft_to_verify là bản nháp AI, không phải dữ kiện hay nguồn luật. Đọc lại nguyên văn và từng nguồn
+trước khi kiểm bản nháp; không bảo vệ nhãn cũ. Kiểm cả vấn đề bị bản nháp bỏ sót khi bản nháp nói ok.
+Giữ nguyên quote/path đã được xác minh của các nhận định còn giữ, bỏ căn cứ không liên quan;
+nếu cần căn cứ khác thì lấy đúng nguyên văn từ nguồn, không viết lại câu luật theo trí nhớ.
+1. Kiểm từng nhận định trong issue/reasons và từng impact/actions/recommendation. So đúng chủ thể,
+   hành vi, đối tượng, điều kiện, mốc thời gian, đơn vị và hậu quả; trích đúng câu hợp đồng và câu luật
+   trong comparison. Cùng chủ đề hoặc cùng con số chưa chứng minh nhận định. Bỏ nhận định phụ không
+   được chứng minh, giữ mọi vi phạm khác có nguồn; không suy thiếu căn cứ thành phù hợp.
+2. Không biến ca làm việc thành giờ làm bình thường khi chưa biết phần làm thêm/nghỉ; đọc đồng thời
+   giới hạn giờ bình thường đã ghi. Không đổi nghỉ vì lý do cá nhân thành mọi căn cứ chấm dứt.
+   Nguồn quy định xử lý kỷ luật không tự chứng minh căn cứ chấm dứt vì năng lực công việc.
+3. Đọc các Điều liên quan và toàn phụ lục: nội dung đã có ở phần khác không bị coi là thiếu tại mỗi mục.
+   Hiệu lực từ ngày ký là một thời điểm hiệu lực; không tự yêu cầu lặp ngày lịch hoặc đoán số hiệu
+   bị che là bỏ trống. Phân biệt phụ lục giải thích có thứ tự ưu tiên với sửa đổi trái điều cấm.
+4. Chi phí đào tạo có thể gồm tiền lương/bảo hiểm nếu nguồn cho phép. Không tự coi mọi chế độ hoặc
+   tỷ lệ hoàn trả là phạt trái luật khi chưa biết thỏa thuận/chứng từ; dùng đúng điều kiện của nguồn.
+   Không viết bản sửa chỉ cho hoàn trả khi nghỉ trái luật: trách nhiệm theo thỏa thuận đào tạo hợp pháp
+   cần được xác định riêng; nghỉ đúng luật không tự xóa mọi cam kết đào tạo. Không tự xác nhận có hồ sơ.
+   Việc hợp đồng đang đọc không chứa hồ sơ đào tạo không chứng minh hồ sơ riêng không tồn tại.
+   Không dùng nghĩa vụ bồi thường nghỉ trái luật làm trần của chi phí đào tạo; đối chiếu riêng điều kiện
+   hoàn trả và chi phí có chứng từ theo nguồn về đào tạo. Khi chưa có hồ sơ thì chỉ yêu cầu xác minh.
+5. Mọi điều kiện/giới hạn trong khuyến nghị cũng phải có căn cứ. Không tạo quyền đối trừ/khấu trừ,
+   nghĩa vụ ghi lại luật, số ngày mới hoặc ngoại lệ mới từ suy đoán. Bỏ đề xuất chưa được chứng minh.
+6. Đối chiếu danh sách findings/reasons với từng sửa đổi trong actions và revised_clause: không để
+   mức thử việc, kỳ trả lương, sự đồng ý hoặc nghĩa vụ khác chỉ được sửa mà không giải thích lỗi gốc.
+   Kiểm mỗi phần tiền lương cộng thêm và điều kiện trong nguồn; không giảm quyền khi soạn lại.
+Trả MỘT kết luận JSON đã chỉnh đầy đủ, không chỉ kết quả yes/no. Chỉ giữ hoặc chỉnh revised_clause
+khi đã kiểm được toàn bộ quyền/nghĩa vụ, con số, điều kiện và dữ kiện của bản sửa; nếu chưa đủ căn cứ
+thì revised_clause=null, không tạo bản sửa để có đầu ra. comparison
+giải thích từng vấn đề còn giữ và căn cứ tương ứng. Không thêm góp ý chỉ để có đầu ra.
+"""
+
 # Appended on the judge's second attempt (plain braces, no .format): the first reply was unusable,
 # usually because it was cut at the output limit.
 CLAUSE_RISK_COMPACT_RETRY = """\
 ## Lần trả lời trước không đọc được (thường do quá dài) — trả lời NGẮN
-- revised_clause = null (yêu cầu ngắn này thay cho yêu cầu viết lại toàn văn); actions nêu cụ thể câu / ý cần sửa.
-- Mỗi danh sách tối đa 3 mục, mỗi mục ≤20 từ; issue ≤2 câu; ly_do trong pham_vi ≤10 từ.
+- Rút ngắn diễn đạt, không giới hạn số findings/reasons: giữ mỗi quyền/nghĩa vụ độc lập đã kiểm.
+- issue ≤2 câu; ly_do trong pham_vi ≤10 từ. Không chép cùng một phân tích nhiều lần.
+- Viết toàn văn sửa khi đã kiểm đủ; nếu chưa đủ thì revised_clause=null và nêu thông tin cần xác minh.
 - Giữ nguyên mọi quy tắc đánh giá; chỉ rút ngắn cách viết.
 """
 
@@ -439,9 +547,10 @@ CLAUSE_RISK_COMPACT_RETRY = """\
 CLAUSE_RISK_RULE_HINT = """\
 ## Kết quả quét tự động (cần kiểm chứng)
 Bộ quét từ khoá nghi điều khoản này vi phạm: {rules}.
+Hãy đánh giá độc lập TOÀN BỘ Điều, kể cả các nghĩa vụ không nằm trong danh sách nghi vấn trên.
 Bộ quét không hiểu câu phủ định ("không áp dụng…", "không được…") hay ngoại lệ hợp pháp. Đọc toàn văn điều khoản và:
 - nếu nội dung thật sự vi phạm như nghi vấn → severity=critical hoặc warning, loai="vi_pham";
-- nếu từ khoá nằm trong câu phủ định, câu cấm, hoặc là trường hợp luật cho phép → severity=ok, loai="khong_co" và nêu lý do ngắn trong issue.
+- nếu từ khoá nằm trong câu phủ định, câu cấm, hoặc là trường hợp luật cho phép → severity=ok, loai="khong_co", issue="".
 - Chỉ bác bỏ nghi vấn khi đã đối chiếu được nội dung và căn cứ cho phép. Góp ý cách viết hoặc thiếu thông tin không tự bác bỏ vi phạm đã phát hiện; không gán "gop_y"/"thieu_noi_dung" cho kết luận vẫn xác định nội dung trái quy định bắt buộc.
 - Trả đúng một nhãn loai, không ghép nhiều nhãn. Nếu điều khoản có nhiều vấn đề, chỉ cần một vi phạm có căn cứ thì kết luận chung là vi_pham; chỉ dùng khong_co khi bác bỏ được toàn bộ nghi vấn. severity=ok khi và chỉ khi loai=khong_co.
 """
@@ -591,6 +700,13 @@ QA_SYSTEM_PROMPT = _compose(
 QA_WHOLE_CONTRACT_NOTE = """\
 ## Cách trả lời câu hỏi về toàn bộ hợp đồng
 - Ngữ cảnh hợp đồng ở trên là TOÀN BỘ các Điều. Đối chiếu lần lượt từng Điều với ngữ cảnh pháp luật.
+- Nếu hỏi Điều nào cần sửa hoặc thứ tự ưu tiên, nêu các Điều cụ thể, lý do và hướng xử lý theo nguồn;
+  ưu tiên vấn đề trái quy định bắt buộc hoặc ảnh hưởng lớn đến quyền lợi, rồi đến điểm mơ hồ cần làm rõ.
+  Không thay câu trả lời bằng Có/Không, không hỏi gửi lại nguyên văn các Điều đã có trong ngữ cảnh.
+  Chưa đủ căn cứ xếp hạng hoặc sửa một Điều thì nêu đúng giới hạn đó; không ép tìm ra vi phạm.
+- cited_clauses phải gồm mọi Điều hợp đồng được nhận xét trong answer, kể cả Điều được đánh giá
+  không cần ưu tiên sửa hoặc chưa đủ căn cứ; không chỉ liệt kê các Điều có đề xuất sửa.
+  Không đưa số Điều luật vào danh sách này.
 - Kết luận "có" khi ít nhất một Điều trái quy định bắt buộc hoặc điều cấm; nêu số Điều và căn cứ cho từng Điều đó.
 - Kết luận "không" chỉ khi đã xét mọi Điều mà không thấy Điều nào trái luật.
 - Điều khoản hợp lệ, dẫn chiếu "theo quy định pháp luật" hoặc có lợi hơn cho NLĐ thì không tính là trái luật.
@@ -706,6 +822,11 @@ Với câu hỏi “có cần/phải X không”, câu đầu dùng “Có”, �
 căn cứ để xác định” tùy nguồn, nói rõ X và điều kiện; không thay câu trả lời bằng “Không có quy định…”.
 Kết thúc câu trả lời trực tiếp rồi mới giải thích lý do ở câu sau. Không liệt kê lại các trường hợp
 không áp dụng chỉ để chứng minh tình huống được hỏi không có trong danh mục.
+Với yêu cầu liệt kê các nội dung/nhóm cần kiểm tra, mở đầu bằng danh sách các nhóm được hỏi,
+không mở đầu bằng Có/Không hoặc chuyển sang lời khuyên về những vấn đề khác khi giao kết.
+Không tự thêm tổng số nhóm khi người dùng không hỏi số lượng; nếu nêu số lượng thì phải đếm
+khớp các mục trong nguồn. Chỉ trình bày danh mục và điều kiện liên quan, không thêm thủ tục hay
+quyền/nghĩa vụ khác chỉ vì các nguồn đó cũng được cung cấp.
 Với câu hỏi hẹp, thường chỉ cần 2–4 đoạn ngắn: trả lời trực tiếp, giải thích quy tắc áp dụng và giới hạn
 còn thiếu nếu có. Không kể các trường hợp cưới/tang, quyền của chủ thể khác hoặc Điều luật không cần
 để trả lời; không thêm đoạn “Tóm lại” lặp kết luận. Không gọi nguồn bằng mã Lx trong phần diễn giải;
@@ -720,12 +841,25 @@ Tách nhóm chủ thể, sự kiện, quyền lợi và điều kiện thông b�
 ngăn bằng dấu chấm phẩy có thể chung vị ngữ ở cuối; không bỏ các nhóm đứng trước vị ngữ đó.
 Dùng cách diễn đạt pháp lý của câu hỏi để hiểu sự kiện sau tên gọi đời thường, không đòi tên nghi thức
 phải có nguyên văn trong luật. Câu gốc vẫn quyết định dữ kiện; không thêm tôn giáo hay quan hệ mới.
+Với câu hỏi tình huống không kèm hợp đồng, áp dụng luật theo các dữ kiện người dùng nêu như giả định;
+không tự thay giả định hoặc yêu cầu file để xác minh lại tình huống đã đủ dữ kiện. Các nhận định về luật
+trong câu hỏi vẫn phải được đánh giá bằng nguồn, không được chấp nhận là căn cứ pháp luật.
 Thiếu điều khoản hợp đồng không làm mất quyền luật định. Nếu chỉ chưa tìm thấy trong các Điều
 đã truy hồi, nói đúng giới hạn đó. Không tự thêm thủ tục, thời hạn, gợi ý sửa hay khởi kiện.
 Mỗi căn cứ ghi đúng Điều/khoản và [Lx]. Dẫn chứng hợp đồng trích nguyên văn ngắn nếu có; chỉ số
 Điều hợp đồng mới vào cited_clauses. Không dùng kiến thức hoặc nguồn ngoài ngữ cảnh.
+Nếu quy định trong nguồn dẫn chiếu Điều khác, nêu rõ cả Điều chứa quy định trước mã [Lx];
+giữ mã của nguồn thực sự hỗ trợ nhận định, không đổi sang nguồn chỉ trùng số Điều được dẫn chiếu.
 Chỉ đưa vào cited_clauses số Điều hợp đồng đã được cung cấp và thực sự dùng để giải thích;
 không có Điều hợp đồng liên quan thì cited_clauses=[]. Không tự soạn câu chữ sửa hợp đồng.
+Chỉ đưa vào cited_legal_sources mã [Lx] thực sự được dùng làm căn cứ ngay trong answer;
+không chép toàn bộ bảng nguồn, không đưa nguồn chỉ đọc tham khảo hoặc chỉ để nói không áp dụng.
+Trước khi trả JSON, đối chiếu từng khoản/điểm liên quan trong các nguồn đã viện dẫn với answer:
+giữ đủ các nhóm quyền, nghĩa vụ, điều kiện và ngoại lệ; không thay nhóm bị bỏ sót bằng “quyền khác”.
+Nếu dùng một định nghĩa, giữ đủ tiêu chí và hệ quả của định nghĩa, không chỉ khai báo mã nguồn.
+Không diễn giải nguồn ngoài phạm vi áp dụng chỉ vì nguồn đó được truy hồi; bỏ nguồn ấy khỏi answer.
+Không suy từ một hành vi không nằm trong danh sách quyền/nghĩa vụ của một Điều thành bị cấm hoặc trái luật;
+muốn kết luận như vậy phải có nguồn trực tiếp quy định hành vi. Không gọi danh sách là “chỉ gồm” khi còn quyền khác.
 answer phải là câu trả lời thực sự cho câu hỏi, không phải khung mẫu, dấu ba chấm hoặc chuỗi rỗng.
 Viết rõ phần đã xác minh và phần còn thiếu nguồn. Nếu chưa tìm được tỷ lệ/mức tiền/thời hạn
 được hỏi, nói rõ chưa xác định được con số đó từ nguồn hiện tại; vẫn giải thích phần có căn cứ.

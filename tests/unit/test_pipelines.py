@@ -70,7 +70,7 @@ def test_history_iterates_returned_list(monkeypatch):
 
     assert result == [
         {
-            "legal_sources": [], "proposals": [], "version_id": None, "report_context": None, "message_id": None, "conversation_id": None,
+            "legal_sources": [], "proposals": [], "version_id": None, "report_context": None, "message_id": None, "conversation_id": None, "images": [],
             "question": "Q1",
             "answer": "A1",
             "source_clauses": ["Điều 1"],

@@ -30,6 +30,21 @@ test("report proposals remain visible independently of collapsible section state
     assert.match(draft, /<h5[^>]*>Câu chữ đề xuất<\/h5>/);
     assert.match(draft, /Câu chữ thay thế đầy đủ\./);
     assert.ok(draft.indexOf("<footer") > draft.indexOf("Câu chữ thay thế đầy đủ."));
+    assert.match(draft, /aria-label="Sao chép câu chữ đề xuất"/);
+    assert.doesNotMatch(draft, /Đã sao chép/);
+
+    const ruleReason = "Công ty áp dụng phạt tiền để xử lý kỷ luật.";
+    const semanticReason = "Thời gian thử việc vượt giới hạn theo công việc.";
+    const combined = renderToStaticMarkup(createElement(IssueCard, {
+      risk: {
+        severity: "critical", title: "Kỷ luật và thử việc", issue: semanticReason,
+        reasons: [ruleReason, semanticReason],
+        findings: [{ key: "fine_deduct_wage", title: "Phạt tiền", reason: ruleReason, severity: "critical" }],
+      },
+      open: true, onToggle() {},
+    }));
+    assert.equal(combined.split(ruleReason).length - 1, 1);
+    assert.equal(combined.split(semanticReason).length - 1, 1);
 
     const { default: IssueList } = await server.ssrLoadModule("/src/components/IssueList.jsx");
     const filters = renderToStaticMarkup(createElement(IssueList, {
@@ -46,6 +61,13 @@ test("report proposals remain visible independently of collapsible section state
     assert.match(requiredOnly, /Các mục cần rà soát/);
     assert.match(requiredOnly, /Tất cả<span[^>]*>1<\/span>/);
     assert.doesNotMatch(requiredOnly, /Không phát hiện vấn đề cần xử lý/);
+    const noMatches = renderToStaticMarkup(createElement(IssueList, {
+      risks: [{ key: "deposit", severity: "critical", clause_ref: "Điều 4", title: "Phạt tiền" }],
+      closedKeys: new Set(), filter: "warning",
+    }));
+    assert.match(noMatches, /role="status"[^>]*>Bộ lọc: Cần chú ý\. 0 nhóm rủi ro/);
+    assert.match(noMatches, /Không có mục nào trong bộ lọc này/);
+    assert.doesNotMatch(noMatches, />task_alt</);
   } finally {
     await server.close();
   }

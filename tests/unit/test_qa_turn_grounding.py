@@ -7,6 +7,34 @@ from langchain_core.messages import AIMessage, HumanMessage
 
 from app.agents import qa_agent as qa
 
+
+@pytest.mark.parametrize('question', [
+    'Làm theo chế độ ngày 7 giờ một ngày thì giới hạn giờ làm bình thường là gì?',
+    'Trước khi ký, hợp đồng phải có những nhóm nội dung nào?',
+    'Nghỉ việc riêng khi kết hôn được hưởng quyền lợi gì?',
+])
+def test_planner_uses_user_question_while_search_keeps_its_boosts(monkeypatch, question):
+    boosted = question + ' TỪ_KHÓA_TRA_CỨU tiền lương làm thêm giờ hệ số quyền chấm dứt'
+    seen = {}
+    monkeypatch.setattr(qa, '_retrieve_contract_docs', lambda *args: [])
+    monkeypatch.setattr(qa, 'ground_qa_retrieval_query', lambda *args: boosted)
+    monkeypatch.setattr(qa, 'augment_legal_evidence', lambda docs, *args, **kwargs: docs)
+
+    def planner(actual_question, *args):
+        seen['planner'] = actual_question
+        return {}
+
+    def search(query, **kwargs):
+        seen['search'] = query
+        return []
+
+    monkeypatch.setattr(qa, '_general_legal_query', planner)
+    monkeypatch.setattr(qa, 'retrieve_legal', search)
+    state = {**qa._qa_input(question, 'synthetic-scope', 'standard'), 'query': boosted}
+    asyncio.run(qa._retrieve_node(state))
+    assert seen['planner'] == question
+    assert seen['search'] == boosted
+
 QUESTION = 'trong hợp đồng có quy định gì về nghỉ đám cưới không? tôi buộc phải dùng ngày phép à?'
 LAW = ('Điều 115. Nghỉ việc riêng, nghỉ không hưởng lương\n'
        '1. Người lao động được nghỉ việc riêng mà vẫn hưởng nguyên lương và phải thông báo '

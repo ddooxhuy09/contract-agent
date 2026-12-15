@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useId, useMemo } from "react";
 import ReportInfo from "./ReportInfo";
 import IssueCard from "./IssueCard";
 import { dedupeRisks, sortRisks } from "../lib/riskDisplay";
@@ -12,6 +12,7 @@ const FILTERS = [
 ];
 
 export default function IssueList({ risks, closedKeys, onToggle, clausesByNumber, filter, onFilterChange, onRequiredClick, requiredCount = 0, onDiscuss, supplemental = false }) {
+  const resultsId = useId();
   const all = useMemo(() => dedupeRisks(sortRisks(risks)), [risks]);
   const counts = useMemo(() => {
     const c = { all: all.length, critical: 0, warning: 0, info: 0 };
@@ -40,7 +41,7 @@ export default function IssueList({ risks, closedKeys, onToggle, clausesByNumber
                 key={f.key}
                 type="button"
                 aria-pressed={f.key === "required" ? undefined : active}
-                aria-controls={f.key === "required" ? "required-content" : undefined}
+                aria-controls={f.key === "required" ? "required-content" : resultsId}
                 onClick={() => f.key === "required" ? onRequiredClick?.() : onFilterChange(f.key)}
                 className={`inline-flex min-h-11 items-center gap-1.5 px-3.5 py-1.5 rounded-full border text-[0.8125rem] font-medium whitespace-nowrap transition-colors ${
                   active
@@ -62,9 +63,11 @@ export default function IssueList({ risks, closedKeys, onToggle, clausesByNumber
         </div>
       </div>}
 
+      {!supplemental && <p role="status" className="sr-only">Bộ lọc: {FILTERS.find(item => item.key === filter)?.label}. {filtered.length} nhóm rủi ro hiển thị tại đây.</p>}
+      <div id={resultsId}>
       {filtered.length === 0 ? (filter === "all" && requiredCount > 0 && !matching.length ? null : (
         <div className="border border-dashed border-rule-strong rounded-xl py-10 flex flex-col items-center justify-center gap-1.5 bg-paper-raised px-4">
-          <span className="material-symbols-outlined text-ok !text-[2rem]">task_alt</span>
+          <span className="material-symbols-outlined text-ink-faint !text-[2rem]" aria-hidden="true">search_off</span>
           <p className="ui-text text-ink-muted text-center">
             {matching.some(risk => risk.optionalAddition)
               ? "Các góp ý bổ sung nằm trong mục Nội dung bổ sung bên dưới."
@@ -92,6 +95,7 @@ export default function IssueList({ risks, closedKeys, onToggle, clausesByNumber
           })}
         </div>
       )}
+      </div>
     </section>
   );
 }

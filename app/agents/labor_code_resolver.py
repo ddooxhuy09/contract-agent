@@ -133,6 +133,8 @@ def fetch_provision(
     article: int,
     khoan: int | None = None,
     point: str | None = None,
+    *,
+    as_of_date: str | None = None,
 ) -> dict[str, str] | None:
     """Exact text of Điều N [khoản K [điểm p]] — the cited level only, never the whole Điều.
 
@@ -150,7 +152,8 @@ def fetch_provision(
     try:
         from app.infrastructure.retrieval.context import get_legal_chunks
 
-        rows = get_legal_chunks().find_article_chunks(doc_id, regex, 12)
+        rows = get_legal_chunks().find_article_chunks(doc_id, regex, 12,
+                                                     **({"as_of_date": parse_as_of(as_of_date)} if as_of_date else {}))
     except Exception as e:
         logger.warning("fetch_provision failed: %s", e)
         return None

@@ -40,6 +40,7 @@ export default function App() {
   const [sidebarCollapsed, setSidebarCollapsed] = useSidebarCollapsed(false);
 
   const refreshContracts = useCallback(async () => {
+    setContractsLoading(true);
     try {
       const res = await listContracts();
       setContracts(res.contracts || []);
@@ -249,6 +250,7 @@ export default function App() {
         />
       ) : (
         <ContractListScreen
+          onDeleted={id => setContracts(items => items.filter(item => item.contract_id !== id))}
           contracts={contracts}
           loading={contractsLoading}
           loadError={contractsError}

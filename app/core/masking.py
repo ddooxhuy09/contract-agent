@@ -37,6 +37,9 @@ _PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("DIA_CHI", re.compile(r"(?i:địa chỉ(?: thường trú| liên hệ| tạm trú| cư trú| hiện tại| hiện nay)?|thường trú|tạm trú|"
                            r"nơi (?:ở|cư trú)(?: hiện (?:nay|tại))?|chỗ ở(?: hiện (?:nay|tại))?)\s*[:：]\s*"
                            r"(?P<v>[^\n;]{3,200})")),
+    # A prose residence ends at a sentence boundary; identity fields in the next sentence stay visible.
+    ("DIA_CHI", re.compile(r"(?i:\b(?:cư trú|thường trú|tạm trú)\s+tại)\s+"
+                           r"(?P<v>(?:(?!\.\s)[^\n;]){3,200})")),
     # Not part of a longer number such as 1.000.000.000.000 (a "." or "," between digits).
     ("CCCD", re.compile(r"(?<!\d)(?<!\d[.,])(?P<v>\d{12})(?!\d)(?![.,]\d)")),
     ("SDT", re.compile(r"(?<!\d)(?<!\d[.,])(?P<v>(?:\+84|0)(?:[ .-]?\d){9})(?!\d)(?![.,]\d)")),

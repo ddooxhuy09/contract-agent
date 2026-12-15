@@ -125,5 +125,5 @@ def test_chunks_fit_the_embedding_model_tokens_not_a_char_count(monkeypatch):
 def test_signature_and_annex_split_off_the_last_clause():
     text = ("Điều 1. A\nx\nĐiều 2. Chung\nHợp đồng lập 02 bản.\nĐẠI DIỆN BÊN A\n(Ký, ghi rõ họ tên)\nNGUYỄN A\n"
             "PHỤ LỤC 01\nDanh mục dữ liệu")
-    assert [n for n, _ in _parts(text)] == ["1", "2", "Chữ ký", "Phụ lục"]
+    assert [n for n, _ in _parts(text)] == ["1", "2", "Chữ ký", "PHỤ LỤC 01"]
     assert dict(_parts(text))["2"] == "Điều 2. Chung\nHợp đồng lập 02 bản."

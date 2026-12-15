@@ -30,7 +30,8 @@ def corpus(monkeypatch):
             return records.get(numbers[0])
 
     class Chunks:
-        def find_article_chunks(self, doc_id, regex, limit):
+        def find_article_chunks(self, doc_id, regex, limit, *, as_of_date=None):
+            assert as_of_date == date(2026, 12, 8)
             number = re.search(r'D(\d+)', regex)[1]
             return [(f'Điều {number}. Nguồn thử nghiệm {doc_id}.', f'{doc_id}.D{number}.K1')]
 
@@ -95,6 +96,22 @@ def test_unrelated_questions_do_not_load_mandatory_contribution_rules(corpus, qu
     original = [Document(page_content='Nguồn cũ')]
     assert evidence.augment_insurance_evidence(original, question, '2026-12-08') is original
     assert not corpus[1]
+
+
+@pytest.mark.parametrize('question', [
+    'Đã đóng BHXH nhiều năm, bị bệnh thì được nghỉ bao lâu?',
+    'Đóng BHYT đều nhưng cấp cứu có cần xuất trình thẻ ngay không?',
+    'Mức hưởng BHXH khi con ốm tính thế nào?',
+])
+def test_benefit_questions_do_not_load_contribution_anchors(corpus, question):
+    original = [Document(page_content='Quyền hưởng từ nguồn truy hồi')]
+    assert evidence.augment_insurance_evidence(original, question, '2026-12-08') is original
+    assert not corpus[1]
+
+
+def test_specific_insurance_rate_keeps_other_regimes_out(corpus):
+    docs = evidence.augment_insurance_evidence([], 'Mức đóng BHYT của doanh nghiệp?', '2026-12-08')
+    assert {d.metadata['doc_number'] for d in docs} == {'188/2025/NĐ-CP'}
 
 
 @pytest.mark.parametrize('followup', [False, True])

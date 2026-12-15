@@ -94,7 +94,7 @@ def extract(out, stage):
         print(stage, 'extract', r['id'], result['label'], flush=True)
 
 
-def citations(out, stage):
+def citations(out, stage, *, rubrics=None):
     client, model = client_and_model()
     source = ALQAC if stage == 'general_qa' else CONTRACTS
     inputs = {r['id']: r for r in rows(source / 'inputs.jsonl')}
@@ -123,9 +123,16 @@ def citations(out, stage):
         evidence = [{'law': a['law_id'], 'article': a['article_id'],
                      'text': articles.get((a['law_id'], str(a['article_id'])), '')}
                     for a in ref.get('relevant_articles', [])]
-        result, tokens = complete(client, model, {'question': inputs[r['id']]['question'],
+        payload = {'question': inputs[r['id']]['question'],
             'answer': r.get('answer', ''), 'extracted': extractions.get(r['id']), 'reference': ref,
-            'benchmark_reference_articles': evidence, 'actual_context': r.get('legal_context', '')}, prompt)
+            'benchmark_reference_articles': evidence, 'actual_context': r.get('legal_context', '')}
+        instruction = prompt
+        if rubrics is not None and r['id'] in rubrics:
+            payload['frozen_rubric'] = rubrics[r['id']]
+            instruction += (' Với frozen_rubric, câu tự luận chỉ đạt khi đủ TẤT CẢ required_points '
+                            'theo ý nghĩa và không có mâu thuẫn trọng yếu; không chấm chỉ theo từ khóa. '
+                            'Không đánh dấu đạt nếu từ chối hoặc thiếu kết luận cần thiết.')
+        result, tokens = complete(client, model, payload, instruction)
         assert all(result.get(k) in (True, False, None) for k in
                    ['answer_matches_reference', 'citation_correct', 'supported_by_actual_context'])
         assert type(result.get('reference_disputed')) is bool

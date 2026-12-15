@@ -151,6 +151,24 @@ class ContractCollaboration:
         self.owned(contract_id, user_id)
         return self.store.create_conversation(contract_id, perspective)
 
+    def delete_conversation(self, contract_id, user_id, conversation_id):
+        self.owned(contract_id, user_id)
+        self.store.delete_conversation(contract_id, conversation_id)
+
+    async def attach_images(self, ctx, question, images, reader):
+        if not images:
+            return question
+        if reader is None:
+            raise ValidationError("Máy chủ chưa cấu hình đọc ảnh.")
+        attachments = await asyncio.to_thread(reader.read, images)
+        ctx["images"] = [{k: image[k] for k in ("name", "data_url")} for image in attachments]
+        ctx["original_question"] = question
+        text = "\n\n".join(f"Ảnh {i + 1} ({image['name']}), văn bản OCR chưa xác minh:\n{image['text']}" for i, image in enumerate(attachments))
+        separator = "\n\n" if "Trích đoạn đính kèm:" in question else "\n\nTrích đoạn đính kèm:\n"
+        if len(question) + len(separator) + len(text) > 40000:
+            raise ValidationError("Tổng nội dung câu hỏi và chữ trong ảnh vượt 40.000 ký tự. Hãy chia nhỏ tin nhắn.")
+        return question + separator + text
+
     def context(
         self,
         contract_id,
@@ -280,6 +298,8 @@ class ContractCollaboration:
         conversation_id=None,
         version_id=None,
         report_context=None,
+        images=None,
+        image_reader=None,
     ):
         ctx = self.context(
             contract_id, user_id, conversation_id, version_id, report_context
@@ -288,6 +308,7 @@ class ContractCollaboration:
             await self.qa.rewind(contract_id, checkpoint_id, thread_id=ctx["thread_id"])
         token = self.store.claim_conversation(ctx["conversation_id"], True)
         try:
+            question = await self.attach_images(ctx, question, images, image_reader)
             result = await self.qa.answer(
                 contract_id,
                 question,
@@ -317,40 +338,50 @@ class ContractCollaboration:
         ctx["busy_token"] = token
         return ctx
 
-    async def stream(self, contract_id, ctx, question, provider, checkpoint_id=None):
+    async def stream(self, contract_id, ctx, question, provider, checkpoint_id=None, images=None, image_reader=None):
+        terminal = None
+        failure = (
+            "event: error\ndata: "
+            + json.dumps(
+                {"message": "Không hoàn tất được câu trả lời. Vui lòng tải lại lịch sử trước khi thử lại.", "recoverable": True},
+                ensure_ascii=False,
+            )
+            + "\n\n"
+        )
         try:
+            question = await self.attach_images(ctx, question, images, image_reader)
             async for frame in self.qa.stream(
                 contract_id, question, provider, checkpoint_id, context=ctx
             ):
+                if terminal is not None:
+                    raise RuntimeError("Unexpected frame after terminal event")
                 if frame.startswith("event: done\n"):
                     result = json.loads(frame.split("data: ", 1)[1])
                     result = self.complete_answer(contract_id, ctx, question, result)
-                    yield (
+                    terminal = (
                         "event: done\ndata: "
                         + json.dumps(result, ensure_ascii=False)
                         + "\n\n"
                     )
+                elif frame.startswith("event: error\n"):
+                    terminal = frame
                 else:
                     yield frame
         except asyncio.CancelledError:
             raise
+        except ValidationError as exc:
+            terminal = "event: error\ndata: " + json.dumps({"message": str(exc), "recoverable": True}, ensure_ascii=False) + "\n\n"
         except Exception:
             # Driver/model details must never be put in an SSE payload.
-            yield (
-                "event: error\ndata: "
-                + json.dumps(
-                    {
-                        "message": "Không hoàn tất được câu trả lời. Vui lòng tải lại lịch sử trước khi thử lại.",
-                        "recoverable": True,
-                    },
-                    ensure_ascii=False,
-                )
-                + "\n\n"
-            )
+            terminal = failure
         finally:
-            self.store.claim_conversation(
-                ctx["conversation_id"], False, ctx.get("busy_token")
-            )
+            try:
+                self.store.claim_conversation(ctx["conversation_id"], False, ctx.get("busy_token"))
+            except Exception:
+                terminal = failure
+        # A terminal event means graph completion, persisted proposals and an unlocked conversation.
+        if terminal is not None:
+            yield terminal
 
     async def history(self, contract_id, user_id, conversation_id):
         self.owned(contract_id, user_id)

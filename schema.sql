@@ -997,6 +997,7 @@ CREATE TABLE IF NOT EXISTS contract_conversations (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS idx_conversation_contract ON contract_conversations(contract_id, updated_at DESC);
+ALTER TABLE contract_conversations ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
 CREATE TABLE IF NOT EXISTS contract_proposals (
     proposal_id TEXT PRIMARY KEY,
     contract_id TEXT NOT NULL REFERENCES uploaded_contracts(contract_id) ON DELETE CASCADE,

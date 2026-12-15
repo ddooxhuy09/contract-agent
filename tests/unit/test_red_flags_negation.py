@@ -1,5 +1,6 @@
 """RED_FLAG_NEGATION_CHECK on: the scan skips negated matches («không giữ bản gốc…») but keeps real violations.
-Off (default): the original plain pattern scan, which flags negated matches too."""
+Off (default): legacy scan for other rules; paper retention, OT, wage fines,
+pregnancy and deposits still respect explicit prohibitions."""
 
 import pytest
 
@@ -74,8 +75,8 @@ def test_default_is_off():
     ("retain_id_papers", "Công ty không giữ bản gốc CCCD của NLĐ."),
 
 ])
-def test_off_flags_negated_matches_like_the_original_scan(negation_off, key, text):
-    assert key in _keys(_contract(f"2.1. {text}"))
+def test_paper_prohibition_is_respected_even_with_legacy_scan(negation_off, key, text):
+    assert key not in _keys(_contract(f"2.1. {text}"))
 
 
 def test_off_keeps_real_violations_and_the_unbounded_window(negation_off):

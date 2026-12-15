@@ -8,10 +8,12 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
-from app.agents.labor_code_resolver import resolve_rules_code_document
+from app.agents.labor_code_resolver import resolve_labor_code_document, resolve_rules_code_document
+from app.core.dates import parse_as_of
 from app.core.masking import PiiVault
+from app.document.chunker import find_headings
 from app.schemas.contract import ContractAnalysis, LegalCitation, RiskItem
 
 
@@ -40,11 +42,12 @@ class MandatoryField:
     # Job contexts where the item can legitimately be stated as «không áp dụng».
     na_when: re.Pattern[str] | None = None
     na_unless: re.Pattern[str] | None = None
+    article: int = 21
 
     @property
     def law_ref(self) -> str:
         shown = "đ" if self.point == "dd" else self.point
-        return f"Điều 21 khoản 1 điểm {shown}"
+        return f"Điều {self.article} khoản 1 điểm {shown}"
 
 
 @dataclass(frozen=True, slots=True)
@@ -97,7 +100,7 @@ _MANDATORY: tuple[MandatoryField, ...] = (
         "b",
         (
             Part("Họ tên người lao động", _pat(r"(?:ông|bà)\s+\S+", r"họ\s*(?:và\s*)?tên", r"bên\s*B\s*:"), pii_kind="HO_TEN"),
-            Part("Ngày sinh", _pat(r"ngày\s*sinh|sinh\s*ngày"), pii_kind="NGAY_THANG_SINH"),
+            Part("Ngày sinh", _pat(r"ngày\s*(?:tháng\s*(?:năm\s*)?)?sinh|sinh\s*ngày"), pii_kind="NGAY_THANG_SINH"),
             Part("Giới tính", _pat(r"giới\s*tính"), pii_kind="GIOI_TINH"),
             Part("Số CCCD/CMND/hộ chiếu", _pat(r"CCCD|CMND|căn\s*cước(?:\s*công\s*dân)?|hộ\s*chiếu"), pii_kind="CCCD"),
         ),
@@ -112,12 +115,12 @@ _MANDATORY: tuple[MandatoryField, ...] = (
                 "Nơi cư trú của người lao động",
                 _pat(
                     r"nơi\s*cư\s*trú",
+                    r"\bcư\s*trú\s*(?:tại\b|[:：])",
                     r"địa\s*chỉ\s*hiện\s*tại",
                     r"địa\s*chỉ\s*thường\s*trú",
                     r"địa\s*chỉ\s*tạm\s*trú",
                     r"chỗ\s*ở\s*(?:hiện\s*tại|thường\s*trú)",
-                    r"thường\s*trú\s*:",
-                    r"tạm\s*trú\s*:",
+                    r"(?:thường|tạm)\s*trú(?:\s*và\s*tạm\s*trú)?\s*(?:tại\b|[:：])",
                 ),
                 pii_kind="DIA_CHI",
             ),
@@ -130,7 +133,13 @@ _MANDATORY: tuple[MandatoryField, ...] = (
         (
             Part("Công việc phải làm", _pat(r"công\s*việc|chức\s*danh|chức\s*vụ|nội\s*dung\s*công\s*việc")),
             # «Đơn vị / phòng» là bộ phận, không phải địa điểm làm việc cụ thể.
-            Part("Địa điểm làm việc cụ thể", _pat(r"địa\s*điểm\s*làm\s*việc|nơi\s*làm\s*việc|làm[^.\n]{0,100}tại\s*trụ\s*sở\s*(?:bên\s*A|công\s*ty)")),
+            Part("Địa điểm làm việc cụ thể", _pat(
+                r"(?:(?:địa\s*điểm|nơi)\s*làm\s*việc|tại\s*địa\s*điểm)\s*[:：][ \t]*"
+                r"(?![ \t]*(?:chưa\s*(?:có|xác\s*định|thỏa\s*thuận)|sẽ\s*thỏa\s*thuận)\b)"
+                r"[^\n;]*[^\W_]",
+                r"làm[^.\n]{0,100}tại\s*trụ\s*sở\s*(?:bên\s*A|công\s*ty)",
+                r"làm\s*việc\s*tại\s+[^\n;]+",
+            )),
         ),
     ),
     MandatoryField(
@@ -138,7 +147,7 @@ _MANDATORY: tuple[MandatoryField, ...] = (
         "Thời hạn hợp đồng lao động",
         "d",
         (
-            Part("Loại hợp đồng", _pat(r"xác\s*định\s*thời\s*hạn|loại\s*hợp\s*đồng|hợp\s*đồng\s*(?:lao\s*động\s*)?có\s*thời\s*hạn")),
+            Part("Loại hợp đồng", _pat(r"xác\s*định\s*thời\s*hạn|loại\s*hợp\s*đồng|hợp\s*đ[ồô]ng\s*(?:lao\s*động\s*)?(?:có|không)\s*thời\s*hạn")),
             Part("Thời hạn / ngày bắt đầu – kết thúc", _pat(r"thời\s*hạn|từ\s*ngày.+đến")),
         ),
     ),
@@ -147,9 +156,23 @@ _MANDATORY: tuple[MandatoryField, ...] = (
         "Mức lương, hình thức / thời hạn trả lương, phụ cấp và khoản bổ sung",
         "dd",
         (
-            Part("Mức lương", _pat(r"mức\s*lương|lương\s*cơ\s*bản|\d[\d\.,]*\s*(?:VNĐ|đồng)\s*/\s*(?:tháng|giờ|ngày)|\d[\d\.,]*\s*(?:VNĐ|đồng)")),
+            Part("Mức lương", _pat(
+                r"(?:mức\s*lương|lương(?:\s*(?:cơ\s*bản|công\s*việc|chính))?)"
+                r"\s*(?:[:：]|là|bằng)?\s*\d[\d.,]*(?:\s*[x×*]\s*\d[\d.,]*)?"
+                r"(?:\s*=\s*\d[\d.,]*)?\s*(?:VNĐ|VND|đồng|triệu)\b",
+                r"\d[\d.,]*\s*(?:VNĐ|VND|đồng)\s*/\s*(?:tháng|giờ|ngày)",
+            )),
             Part("Hình thức trả lương", _pat(r"hình\s*thức\s*trả\s*lương|trả\s*lương\s*(?:bằng|qua)|chuyển\s*khoản|tiền\s*mặt")),
-            Part("Thời hạn trả lương", _pat(r"thời\s*hạn\s*trả\s*lương|ngày\s*trả\s*lương|trả\s*lương\s*(?:vào|định\s*kỳ|hằng\s*tháng|hàng\s*tháng)|trả\s*(?:bằng\s*(?:chuyển\s*khoản|tiền\s*mặt)\s*)?(?:vào\s*)?ngày\s*\d{1,2}\b")),
+            Part("Thời hạn trả lương", _pat(
+                r"(?:kỳ|thời)\s*hạn\s*trả\s*lương\s*[:：]?\s*(?:\d+|một|hai|ba|nửa)\s*(?:ngày|tuần|tháng)\s*(?:một\s*)?lần",
+                r"trả\s*lương\s*(?:định\s*kỳ\s*)?(?:mỗi|sau)\s*(?:\d+|một|hai|ba|nửa)\s*(?:ngày|tuần|tháng)",
+                r"(?:thời\s*(?:hạn|gian)|ngày)\s*trả\s*lương[^\n;]{0,30}?\d{1,2}\b",
+                r"trả\s*lương\s*(?:vào|định\s*kỳ|hằng\s*tháng|hàng\s*tháng)",
+                r"trả\s*lương\s*(?:định\s*kỳ\s*)?(?:hằng|hàng)\s*(?:tháng|tuần|ngày)\b",
+                r"(?:lương\s*(?:được\s*)?)?trả\s*(?:lương\s*)?(?:định\s*kỳ\s*)?(?:bằng\s*(?:chuyển\s*khoản|tiền\s*mặt)\s*)?"
+                r"(?:một\s*lần\s*)?(?:vào\s*)?ngày\s*\d{1,2}\b",
+                r"trả\s*lương\s*(?:định\s*kỳ\s*)?(?:vào\s*)?(?:ngày\s*)?(?:cuối|đầu)(?:\s*cùng|\s*tiên)?\s*tháng",
+            )),
             Part("Phụ cấp và các khoản bổ sung", _pat(
                 r"phụ\s*cấp|khoản\s*bổ\s*sung|tiền\s*thưởng|thưởng\s",
                 r"(?:hỗ\s*trợ|trợ\s*cấp)[^;\n]{0,160}(?:cộng|chi\s*trả|trả\s*cùng)[^;\n]{0,80}(?:lương|thu\s*nhập)",
@@ -168,7 +191,10 @@ _MANDATORY: tuple[MandatoryField, ...] = (
         "Thời giờ làm việc, thời giờ nghỉ ngơi",
         "g",
         (
-            Part("Thời giờ làm việc", _pat(r"thời\s*giờ\s*làm\s*việc|giờ\s*làm\s*việc|\d+\s*tiếng\s*/\s*ngày|\d+\s*giờ\s*/\s*(?:ngày|tuần)")),
+            Part("Thời giờ làm việc", _pat(
+                r"thời\s*(?:giờ|gian)\s*làm\s*việc|giờ\s*làm\s*việc|\d+\s*tiếng\s*/\s*ngày|\d+\s*giờ\s*/\s*(?:ngày|tuần)",
+                r"(?:sáng|chiều|ca)\s*(?:từ\s*)?\d{1,2}\s*(?:h|giờ)\s*\d{0,2}\s*(?:đến|[-–])\s*\d{1,2}\s*(?:h|giờ)",
+            )),
             # «ngày nghỉ cuối tuần» trong câu bắt làm thêm giờ không phải chế độ nghỉ ngơi.
             Part(
                 "Thời giờ nghỉ ngơi",
@@ -183,7 +209,7 @@ _MANDATORY: tuple[MandatoryField, ...] = (
         "ppe",
         "Trang bị bảo hộ lao động",
         "h",
-        (Part("Trang bị bảo hộ lao động", _pat(r"bảo\s*hộ\s*lao\s*động|trang\s*bị\s*bảo\s*hộ|phương\s*tiện\s*bảo\s*vệ")),),
+        (Part("Trang bị bảo hộ lao động", _pat(r"bảo\s*hộ\s*lao\s*động|trang\s*(?:thiết\s*)?bị\s*bảo\s*hộ|phương\s*tiện\s*bảo\s*vệ")),),
         na_when=_OFFICE_JOB,
         na_unless=_HAZARD_JOB,
     ),
@@ -213,8 +239,11 @@ _MANDATORY: tuple[MandatoryField, ...] = (
 
 def is_labor_contract(analysis: ContractAnalysis | None, text: str) -> bool:
     blob = _nfc(f"{(analysis.contract_type if analysis else '') or ''} {text[:2000]}")
+    # OCR tone errors in a title do not change its contract category; never rewrite the body or figures.
+    plain = "".join(c for c in unicodedata.normalize("NFD", blob.casefold().replace("đ", "d"))
+                    if unicodedata.category(c) != "Mn")
     return bool(
-        re.search(r"hợp\s*đồng\s*lao\s*động|\bHĐLĐ\b|người\s*sử\s*dụng\s*lao\s*động", blob, re.I)
+        re.search(r"\bhop\s*dong\s*lao\s*dong\b|\bhdld\b|nguoi\s*su\s*dung\s*lao\s*dong", plain)
     )
 
 
@@ -224,15 +253,18 @@ def extract_job_context(text: str, analysis: ContractAnalysis | None = None) -> 
     if analysis and analysis.contract_type:
         parts.append(analysis.contract_type)
     body = _nfc(text)
-    # Prefer Điều về công việc / thời hạn (tolerate **Điều 1:** markdown).
-    m = re.search(
-        r"(?:\*{0,2}\s*)?Điều\s*1\b[^\n]{0,120}(?:công\s*việc|thời\s*hạn|bối\s*cảnh|điều\s*kiện\s*áp\s*dụng)"
-        r"[\s\S]{0,1500}?(?=\n\s*(?:\*{0,2}\s*)?Điều\s*2\b|\Z)",
-        body,
-        re.I,
-    )
-    if m:
-        parts.append(m.group(0))
+    # Read actual scope sections regardless of their numbering or order.
+    headings = find_headings(body)
+    sections = []
+    for index, heading in enumerate(headings):
+        stop = headings[index + 1].start() if index + 1 < len(headings) else len(body)
+        block = body[heading.start():stop].strip()
+        title = block.split("\n", 1)[0]
+        if re.search(r"loại\s*hợp\s*đồng|thời\s*hạn|công\s*việc|chức\s*danh|bối\s*cảnh|điều\s*kiện\s*áp\s*dụng", title, re.I):
+            priority = 0 if re.search(r"loại\s*hợp\s*đồng|thời\s*hạn", title, re.I) else 1
+            sections.append((priority, block[:1500]))
+    if sections:
+        parts.extend(block for _, block in sorted(sections, key=lambda item: item[0]))
     else:
         for clause in (analysis.clauses if analysis else []) or []:
             title = (clause.title or "").lower()
@@ -243,6 +275,10 @@ def extract_job_context(text: str, analysis: ContractAnalysis | None = None) -> 
     m2 = re.search(r"công\s*ty[^\n]{5,160}", identity, re.I)
     if m2:
         parts.append(m2.group(0))
+    employer = re.split(r"(?:người\s*lao\s*động|bên\s*B)\s*[:：]", identity, maxsplit=1, flags=re.I)[0]
+    address = re.search(r"địa\s*chỉ\s*[:：]\s*[^\n;]+", employer, re.I)
+    if address:
+        parts.append("Địa chỉ NSDLĐ (chỉ để đối chiếu nếu cũng là nơi làm việc): " + address[0])
     # Harvest distinctive workplace tokens even if Điều 1 regex misses.
     for pat in (
         r"\bAI\b",
@@ -296,13 +332,19 @@ def _personal_value(body: str, part: Part) -> tuple[str, bool]:
     return (CAN_XAC_MINH if uncertain else THIEU), False
 
 
-def assess_mandatory_fields(text: str, analysis: ContractAnalysis | None = None) -> list[FieldAssessment]:
+def assess_mandatory_fields(text: str, analysis: ContractAnalysis | None = None, *, as_of_date: str | None = None) -> list[FieldAssessment]:
     """Assess presence on original text; unresolved redactions are distinct from missing values."""
     body = _nfc(text)
     employee = _employee_section(body)
     job = f"{extract_job_context(body, analysis)} {body[:4000]}"
     out: list[FieldAssessment] = []
     for field in _MANDATORY:
+        if _content_article(as_of_date) == 23:
+            parts = tuple(p for p in field.parts if p.label not in {
+                "Họ tên, chức danh người giao kết", "Bảo hiểm thất nghiệp",
+            })
+            field = replace(field, article=23, parts=parts,
+                            label="Bảo hiểm xã hội và bảo hiểm y tế" if field.key == "social_insurance" else field.label)
         found: list[str] = []
         missing: list[str] = []
         notes: list[str] = []
@@ -337,9 +379,11 @@ def assess_mandatory_fields(text: str, analysis: ContractAnalysis | None = None)
         if field.key == "employee_identity" and "Giới tính" in missing and re.search(
             r"(?:người\s*lao\s*động|NLĐ|bên\s*B)\s*:\s*(?:ông|bà)\b", body, re.I
         ):
-            notes.append("Hợp đồng mới ghi cách xưng hô “ông/bà”, chưa ghi rõ giới tính. Bạn cần xác nhận và bổ sung mục giới tính.")
+            missing.remove("Giới tính")
+            unverified.append("Giới tính")
+            notes.append("Đã có cách xưng hô “ông/bà”; cần xác nhận thông tin giới tính, không tự suy hoặc kết luận thiếu.")
         if unverified:
-            notes.append("Các thông tin sau đã được che nên cần đối chiếu lại với hợp đồng gốc: " + "; ".join(unverified) + ". Chưa thể xác nhận các thông tin này đã được ghi đầy đủ; không kết luận là hợp đồng bị thiếu.")
+            notes.append("Các thông tin sau cần đối chiếu lại với hợp đồng gốc: " + "; ".join(unverified) + ". Chưa thể xác nhận đầy đủ; không kết luận là hợp đồng bị thiếu.")
         if masked:
             notes.append("Các thông tin cá nhân nhạy cảm sau đã có trong hợp đồng và được che trước khi gửi cho AI phân tích để bảo vệ thông tin của bạn: " + "; ".join(masked) + ".")
         if unverified and not missing:
@@ -351,7 +395,10 @@ def assess_mandatory_fields(text: str, analysis: ContractAnalysis | None = None)
         elif field.na_when is not None and field.na_when.search(job) and not (
             field.na_unless is not None and field.na_unless.search(job)
         ):
-            status = KHONG_AP_DUNG
+            status = CAN_XAC_MINH
+            unverified.extend(missing)
+            missing.clear()
+            notes.append("Chưa có dữ kiện xác định nhu cầu bảo hộ; tên công việc văn phòng/nghiên cứu không tự chứng minh không áp dụng. Cần xác nhận điều kiện và trang bị thực tế.")
         else:
             status = THIEU
         if status == KHONG_AP_DUNG:
@@ -391,7 +438,7 @@ def missing_mandatory_fields(text: str) -> list[MandatoryField]:
 
 def _reason(a: FieldAssessment) -> str:
     if a.status == CAN_XAC_MINH:
-        return f"[Chưa xác minh — dữ liệu đã che] {a.field.label}: cần đối chiếu bản gốc, không kết luận thiếu hoàn toàn."
+        return f"[Cần xác minh] {a.field.label}: {a.note or 'cần đối chiếu bản gốc; không kết luận thiếu hoàn toàn.'}"
     if a.status == THIEU:
         return f"[Thiếu hoàn toàn] {a.field.label} ({a.field.law_ref})."
     return (
@@ -401,8 +448,18 @@ def _reason(a: FieldAssessment) -> str:
     )
 
 
+def _content_article(as_of_date=None):
+    return 23 if parse_as_of(as_of_date).year < 2021 else 21
+
+
+def _content_law(as_of_date):
+    labor = resolve_rules_code_document(as_of_date)
+    return labor if labor or _content_article(as_of_date) == 21 else resolve_labor_code_document(as_of_date)
+
+
 def _mandatory_citations(points, labor, as_of_date):
-    doc_num = (labor or {}).get("doc_num") or "45/2019/QH14"
+    article = _content_article(as_of_date)
+    doc_num = (labor or {}).get("doc_num") or ("10/2012/QH13" if article == 23 else "45/2019/QH14")
     doc_title = (labor or {}).get("title") or "Bộ luật Lao động"
 
     from app.agents.effectivity import citation_status_for_labor
@@ -414,15 +471,16 @@ def _mandatory_citations(points, labor, as_of_date):
     if not labor or eff.ok_to_cite:
         # One citation per affected điểm — exactly that điểm, not the whole Điều 21.
         for point in dict.fromkeys(points):
-            prov = fetch_provision(labor["doc_id"], 21, 1, point) if labor else None
+            prov = fetch_provision(labor["doc_id"], article, 1, point,
+                                   **({"as_of_date": as_of_date} if article == 23 else {})) if labor else None
             loc = format_path_location(prov["path"]) if prov else {}
             shown = "đ" if point == "dd" else point
             citations.append(
                 LegalCitation(
-                    title=f"Điều 21 khoản 1 điểm {shown} — {doc_title}",
-                    summary="" if prov else "Điều 21 khoản 1: nội dung chủ yếu bắt buộc của hợp đồng lao động.",
+                    title=f"Điều {article} khoản 1 điểm {shown} — {doc_title}",
+                    summary="" if prov else f"Điều {article} khoản 1: nội dung chủ yếu bắt buộc của hợp đồng lao động.",
                     doc_number=str(doc_num),
-                    article=loc.get("article") or "Điều 21",
+                    article=loc.get("article") or f"Điều {article}",
                     clause=loc.get("clause") or "Khoản 1",
                     point=loc.get("point"),
                     location=loc.get("location"),
@@ -443,13 +501,17 @@ def _mandatory_citations(points, labor, as_of_date):
 def enrich_required_content(analysis: dict) -> dict:
     """Hydrate all checklist statuses without rerunning assessment or changing saved snapshots."""
     fields = {field.key: field for field in _MANDATORY}
-    items = analysis.get("required_content") or []
+    as_of = (analysis.get("legal_as_of") or {}).get("ngay_doi_chieu") or analysis.get("execution_date") or analysis.get("start_date")
+    article = _content_article(as_of)
+    items = [{**item, "can_cu": (item.get("can_cu") or "").replace("Điều 21", f"Điều {article}")}
+             for item in analysis.get("required_content") or []] if article == 23 else analysis.get("required_content") or []
     pending = [item for item in items if item.get("key") in fields
-               and not any(cite.get("quote") and cite.get("evidence_path") for cite in item.get("legal_citations") or [])]
+               and not any(cite.get("quote") and cite.get("evidence_path")
+                           and (article != 23 or cite.get("doc_number") == "10/2012/QH13")
+                           for cite in item.get("legal_citations") or [])]
     if not pending:
         return analysis
-    as_of = (analysis.get("legal_as_of") or {}).get("ngay_doi_chieu") or analysis.get("execution_date") or analysis.get("start_date")
-    labor = resolve_rules_code_document(as_of)
+    labor = _content_law(as_of)
     if not labor:
         return analysis
     citations = _mandatory_citations((fields[item["key"]].point for item in pending), labor, as_of)
@@ -473,14 +535,15 @@ def check_labor_completeness(
     if not is_labor_contract(analysis, text):
         return []
 
-    assessments = assess_mandatory_fields(text, analysis)
+    assessments = assess_mandatory_fields(text, analysis, as_of_date=as_of_date)
     gaps = [a for a in assessments if a.status in (THIEU, CHUA_DAY_DU, CAN_XAC_MINH)]
     if not gaps:
         return []
     not_applicable = [a for a in assessments if a.status == KHONG_AP_DUNG]
 
-    labor = resolve_rules_code_document(as_of_date)
-    doc_num = (labor or {}).get("doc_num") or "45/2019/QH14"
+    labor = _content_law(as_of_date)
+    article = _content_article(as_of_date)
+    doc_num = (labor or {}).get("doc_num") or ("10/2012/QH13" if article == 23 else "45/2019/QH14")
     from app.agents.effectivity import citation_status_for_labor
     from app.agents.legal_citations import evidence_confidence
 
@@ -498,7 +561,7 @@ def check_labor_completeness(
     n_missing = sum(a.status == THIEU for a in gaps)
     n_partial = sum(a.status == CHUA_DAY_DU for a in gaps)
     n_unverified = sum(a.status == CAN_XAC_MINH for a in gaps)
-    bullets = [f"- {_reason(a)}" for a in gaps]
+    bullets = [f"- {_reason(a)}".replace("Điều 21", f"Điều {article}") for a in gaps]
     bullets += [f"- [Không áp dụng — nên ghi rõ] {a.field.label}." for a in not_applicable]
     # Regex checks can miss unusual phrasing, so absence is never certain: cap at 0.8.
     conf, notes = evidence_confidence(citations, 0.8)
@@ -514,20 +577,20 @@ def check_labor_completeness(
                 else "Thiếu nội dung chủ yếu bắt buộc của HĐLĐ"
             ),
             issue=(
-                ("Chưa thể xác minh một số nội dung đã che theo Điều 21 khoản 1 Bộ luật Lao động "
+                (f"Chưa thể xác minh một số nội dung hoặc điều kiện áp dụng theo Điều {article} khoản 1 Bộ luật Lao động "
                  if n_unverified and not n_missing and not n_partial
-                 else "Hợp đồng lao động chưa thể hiện đủ các nội dung chủ yếu theo Điều 21 khoản 1 Bộ luật Lao động ")
+                 else f"Hợp đồng lao động chưa thể hiện đủ các nội dung chủ yếu theo Điều {article} khoản 1 Bộ luật Lao động ")
                 +
-                f"({n_missing} mục không tìm thấy giá trị, {n_partial} mục chưa đầy đủ, {n_unverified} mục dữ liệu đã che cần xác minh). "
+                f"({n_missing} mục không tìm thấy giá trị, {n_partial} mục chưa đầy đủ, {n_unverified} mục cần xác minh). "
                 + ("Đặc biệt: chưa ghi nơi cư trú / địa chỉ hiện tại của NLĐ. " if residence_gap else "")
                 + "Các mục sau không tìm thấy hoặc chưa đủ rõ trong văn bản."
             ),
             severity="warning",
-            summary_topics=["Cần xác minh nội dung bắt buộc" if n_unverified and not n_missing and not n_partial else "Thiếu nội dung bắt buộc", "Điều 21 BLLĐ", *topic_labels[:4]],
+            summary_topics=["Cần xác minh nội dung bắt buộc" if n_unverified and not n_missing and not n_partial else "Thiếu nội dung bắt buộc", f"Điều {article} BLLĐ", *topic_labels[:4]],
             reasons=[
                 "Thông tin được kiểm tra trực tiếp trên hợp đồng gốc trước khi che để bảo vệ thông tin cá nhân. "
                 "Nếu thông tin đã được che và chưa thể kiểm tra bản gốc, bạn sẽ được nhắc đối chiếu lại, thay vì báo là hợp đồng bị thiếu.",
-                *[_reason(a) for a in gaps],
+                *[_reason(a).replace("Điều 21", f"Điều {article}") for a in gaps],
             ],
             impact=[
                 "Hợp đồng có nguy cơ bị coi là không đầy đủ nội dung chủ yếu theo pháp luật lao động.",
@@ -535,11 +598,11 @@ def check_labor_completeness(
             ],
             actions=[
                 "Đối chiếu bản gốc đối với trường chỉ còn token che trước khi kết luận thiếu hoặc bổ sung.",
-                "Bổ sung nơi cư trú / địa chỉ hiện tại của NLĐ (nếu đang thiếu).",
-                "Bổ sung từng mục còn thiếu / chưa đầy đủ theo Điều 21 khoản 1 Bộ luật Lao động.",
+                *(["Bổ sung nơi cư trú / địa chỉ hiện tại của NLĐ."] if residence_gap else []),
+                f"Bổ sung từng mục còn thiếu / chưa đầy đủ theo Điều {article} khoản 1 Bộ luật Lao động.",
                 "Đối chiếu Thông tư hướng dẫn nội dung HĐLĐ (nếu áp dụng) để ghi đủ thông tin định danh và chế độ.",
             ],
-            legal_basis=f"Điều 21 khoản 1 Bộ luật Lao động ({doc_num}) — {eff.status_label}",
+            legal_basis=f"Điều {article} khoản 1 Bộ luật Lao động ({doc_num}) — {eff.status_label}",
             legal_citations=citations or None,
             recommendation="\n".join(bullets),
             confidence=round(conf, 2),

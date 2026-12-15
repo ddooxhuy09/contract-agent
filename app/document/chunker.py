@@ -31,7 +31,7 @@ _ARTICLE_PATTERN = re.compile(
 # A wrapped reference can still start a line ("Điều 8, khoản 4 Điều 10 … của Hợp đồng"): a comma,
 # semicolon or connector word right after the number marks a reference, not a heading.
 _LINE_ARTICLE_PATTERN = re.compile(
-    r"^[ \t]*(?:Điều|ĐIỀU)[ \t]+(\d+)(?!\w)"
+    r"^[ \t]*(?:Điều|ĐIỀU|ĐIÊU|Điêu)[ \t]+(\d+)(?!\w)"
     r"(?![ \t]*(?:[,;]|(?:của|và|hoặc|khoản|điểm|này|theo|tại|trong)(?!\w)))"
     r"[ \t]*(?:[\.:\-\)][ \t]*)?(?=\S|$)",
     re.MULTILINE,
@@ -61,17 +61,42 @@ _PARTY_LINES = (
     )),
 )
 # «PHỤ LỤC 01» on its own line after the last Điều (upper case, so «Phụ lục hợp đồng là…» never matches).
-_ANNEX_LINE = re.compile(r"^[ \t]*\**[ \t]*PHỤ[ \t]+LỤC(?!\w)", re.MULTILINE)
+_ANNEX_LINE = re.compile(r"^[ \t]*\**[ \t]*PHỤ[ \t]+LỤC(?:[ \t]+(\d+))?(?!\w)", re.MULTILINE)
 _HEADING_CHARS = 150
 
 
 def find_headings(text: str) -> list:
     """Return heading matches (group 1 = clause label), preferring Điều, then Mục, then Khoản."""
+    annex = _ANNEX_LINE.search(text)
+    if annex:
+        text = text[:annex.start()]
     for pattern in (_LINE_ARTICLE_PATTERN, *_SECTION_PATTERNS, _ARTICLE_PATTERN):
         matches = list(pattern.finditer(text))
         if matches:
             return matches
     return []
+
+
+def annex_units(text: str) -> list[tuple[str, str]]:
+    """Keep numbered annex items distinct from the main contract's Điều numbers."""
+    headings = list(_ANNEX_LINE.finditer(text))
+    units = []
+    for i, heading in enumerate(headings):
+        end = headings[i + 1].start() if i + 1 < len(headings) else len(text)
+        body = text[heading.start():end].strip()
+        sig = signature_start(body)
+        if sig is not None:
+            body = body[:sig].rstrip()
+        number = heading.group(1) or f"{i + 1:02d}"
+        items = list(re.finditer(r"^[ \t]*(?:Điều[ \t]+)?(\d+)[.:][ \t]+(?=\S)", body, re.M))
+        if not items:
+            units.append((f"PHỤ LỤC {number}", body))
+            continue
+        preamble = body[:items[0].start()].rstrip()
+        for j, item in enumerate(items):
+            stop = items[j + 1].start() if j + 1 < len(items) else len(body)
+            units.append((f"PL{number}.{item.group(1)}", preamble + "\n" + body[item.start():stop].strip()))
+    return units
 
 
 def clause_heading(text: str) -> str:
@@ -255,5 +280,10 @@ def chunk_by_clause(text: str, contract_id: str) -> list[Document]:
     tail = _tail_sections(last)
     _emit(documents, contract_id, matches[-1].group(1), last_clause_body(last), budget)
     for (label, start), nxt in zip(tail, [*tail[1:], ("", len(last))]):
-        _emit(documents, contract_id, label, last[start:nxt[1]], budget)
+        section = last[start:nxt[1]]
+        if label == "Phụ lục":
+            for number, body in annex_units(section):
+                _emit(documents, contract_id, number, body, budget)
+        else:
+            _emit(documents, contract_id, label, section, budget)
     return documents

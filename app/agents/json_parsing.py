@@ -18,8 +18,34 @@ def _repair_json(text: str) -> str:
     return text
 
 
-def parse_json_object(raw: str) -> dict | None:
+def parse_json_object(raw: str, *, required_keys: tuple[str, ...] = ()) -> dict | None:
     text = raw.strip()
+    if required_keys:
+        # Recover complete outer objects only; a truncated verdict must not yield an inner finding.
+        matches = []
+        depth, start, quoted, escaped = 0, 0, False, False
+        for index, char in enumerate(text):
+            if depth and quoted:
+                if escaped:
+                    escaped = False
+                elif char == "\\":
+                    escaped = True
+                elif char == '"':
+                    quoted = False
+                continue
+            if depth and char == '"':
+                quoted = True
+            elif char == "{":
+                if not depth:
+                    start = index
+                depth += 1
+            elif char == "}" and depth:
+                depth -= 1
+                if not depth:
+                    result = _try_parse(text[start:index + 1])
+                    if result is not None and all(key in result for key in required_keys):
+                        matches.append(result)
+        return matches[0] if len(matches) == 1 and not depth else None
     fenced = re.search(r"```(?:json)?\s*(.*?)```", text, re.DOTALL)
     if fenced:
         text = fenced.group(1).strip()

@@ -105,19 +105,24 @@ class PgLegalDocumentRepository:
         with get_db() as conn:
             with conn.cursor() as cur:
                 cur.execute(
-                    """SELECT doc_id, doc_num, title, doc_type, status_flag, eff_flag,
+                    r"""SELECT doc_id, doc_num, title, doc_type, status_flag, eff_flag,
                               eff_from, eff_to, issue_date, source_url
                        FROM legal_documents
-                       WHERE regexp_replace(title, '[,[:space:]]+', ' ', 'g') ILIKE %s
+                       WHERE regexp_replace(
+                           regexp_replace(regexp_replace(title, '^Văn bản hợp nhất .*? hợp nhất ', '', 'i'), '[,[:space:]]+', ' ', 'g'),
+                           '^(Bộ luật|Luật|Hiến pháp|Nghị định|Thông tư) (số )?[0-9][^ ]* *',
+                           '\1 ', 'i'
+                       ) ILIKE %s
                          AND doc_type ILIKE ANY(%s)
+                         AND (doc_type NOT ILIKE 'Văn bản hợp nhất%%' OR issue_date <= %s)
                          AND (eff_from IS NULL OR eff_from <= %s)
                          AND (eff_to IS NULL OR eff_to > %s)
                          AND (status_flag IS DISTINCT FROM 2 OR eff_to > %s)
                          AND (status_flag IS DISTINCT FROM 3 OR eff_from <= %s)
                        ORDER BY eff_from DESC NULLS LAST, issue_date DESC NULLS LAST
                        LIMIT %s""",
-                    (name.replace('%', r'\%').replace('_', r'\_') + '%', [kind[1] + '%'],
-                     as_of, as_of, as_of, as_of, limit),
+                    (name.replace('%', r'\%').replace('_', r'\_') + '%', [kind[1] + '%', 'Văn bản hợp nhất%'],
+                     as_of, as_of, as_of, as_of, as_of, limit),
                 )
                 return cur.fetchall()
 
@@ -549,6 +554,7 @@ def _empty_expansion() -> dict:
         "amendment_relations": [],
         "related_docs": [],
         "repealed_by_docs": [],
+        "repeal_boundaries": {},
     }
 
 
@@ -708,6 +714,24 @@ def _repealed_by_docs(cur, doc_ids: list[str]) -> list[str]:
     return [r[0] for r in cur.fetchall()]
 
 
+def _repeal_boundaries(cur, doc_ids: list[str]) -> dict[str, str]:
+    cur.execute(
+        """
+        SELECT ldr.to_doc_id, MIN(successor.eff_from)
+        FROM legal_document_relations ldr
+        JOIN legal_documents successor ON successor.doc_id = ldr.from_doc_id
+        WHERE ldr.to_doc_id = ANY(%s)
+          AND ldr.relation_type IN (
+              'van_ban_bi_bai_bo', 'thay_the', 'REPEALS', 'SUPERSEDES'
+          )
+          AND successor.eff_from IS NOT NULL
+        GROUP BY ldr.to_doc_id
+        """,
+        (doc_ids,),
+    )
+    return {doc_id: effective.isoformat() for doc_id, effective in cur.fetchall()}
+
+
 class PgLegalChunkRepository:
     def find_expiring_provisions(self, paths: list[str]) -> list[dict]:
         if not paths:
@@ -828,8 +852,36 @@ class PgLegalChunkRepository:
                 row = cur.fetchone()
                 return int(row[0] or 0)
 
-    def find_article_chunks(self, doc_id: str, path_regex: str, limit: int) -> list[tuple]:
+    def find_article_chunks(self, doc_id: str, path_regex: str, limit: int, *, as_of_date: date | None = None) -> list[tuple]:
         """Effective chunks of ``doc_id`` whose path matches ``path_regex``: (text, path)."""
+        if as_of_date is not None:
+            # is_effective caches today's status; a dated query must use the document's window.
+            with get_db() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        SELECT c.chunk_text, c.path::text
+                        FROM legal_embeddings c JOIN legal_documents d ON d.doc_id = c.doc_id
+                        WHERE c.doc_id = %s AND c.path::text ~ %s
+                          AND (d.eff_from IS NULL OR d.eff_from <= %s)
+                          AND (d.eff_to IS NULL OR d.eff_to > %s)
+                          AND (c.is_effective OR (d.status_flag = 2 AND d.eff_to > %s))
+                          AND NOT EXISTS (
+                            SELECT 1 FROM (
+                              SELECT path, eff_from, eff_to FROM legal_articles WHERE c.path <@ path
+                              UNION ALL
+                              SELECT path, eff_from, eff_to FROM legal_clauses WHERE c.path <@ path
+                              UNION ALL
+                              SELECT path, eff_from, eff_to FROM legal_points WHERE c.path <@ path
+                            ) node
+                            WHERE c.path <@ node.path
+                              AND (node.eff_from > %s OR node.eff_to <= %s)
+                          )
+                        ORDER BY nlevel(c.path) ASC, c.path LIMIT %s
+                        """,
+                        (doc_id, path_regex, as_of_date, as_of_date, as_of_date, as_of_date, as_of_date, limit),
+                    )
+                    return cur.fetchall()
         with get_db() as conn:
             with conn.cursor() as cur:
                 cur.execute(
@@ -961,4 +1013,5 @@ class PgLegalChunkRepository:
                     "amendment_relations": amendment_relations,
                     "related_docs": _related_docs(cur, doc_ids),
                     "repealed_by_docs": _repealed_by_docs(cur, doc_ids),
+                    "repeal_boundaries": _repeal_boundaries(cur, doc_ids),
                 }

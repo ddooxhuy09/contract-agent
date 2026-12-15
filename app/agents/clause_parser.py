@@ -12,7 +12,7 @@ from app.core.prompt_guard import fence
 from app.core.prompts import EXTRACTION_PROMPT
 from app.agents.llm_client import chat_completion, DEFAULT_PROVIDER
 from app.agents.json_parsing import parse_json_object
-from app.document.chunker import find_headings, last_clause_body
+from app.document.chunker import annex_units, find_headings, last_clause_body
 from app.agents.clause_text import sentences_matching
 
 # Fields the LLM fallback is allowed to fill in when the rule-based regexes came up empty.
@@ -237,7 +237,7 @@ _VALUE_PATTERNS = [
 
 _PAYMENT_METHOD_PATTERNS = [
     r"(?:Hình\s+thức\s+trả\s+lương|phương\s+thức\s+thanh\s+toán)\s*[:\|\t]+\s*\|?\s*(.+?)(?:\s*\||\s*\n|\s*$)",
-    r"thanh\s+toán\s+bằng\s+(?:tiền\s+mặt|chuyển\s+khoản).*",
+    r"thanh\s+toán\s+bằng\s+(tiền\s+mặt|chuyển\s+khoản)",
 ]
 
 _PAYMENT_TERMS_PATTERNS = [
@@ -337,6 +337,10 @@ _CONTRACT_TYPE_RE = re.compile(
 
 
 def _extract_contract_type(text: str) -> str | None:
+    from app.agents.labor_completeness import is_labor_contract
+
+    if is_labor_contract(None, text):
+        return "Hợp đồng lao động"
     m = _CONTRACT_TYPE_RE.search(text)
     if m:
         ct = re.sub(r"\s+Số\s*:.*$", "", m.group("type").strip("*_ "), flags=re.I).strip("*_ ")  # drop «Số: 204/…» that follows the title
@@ -381,6 +385,8 @@ def _extract_clauses(text: str) -> list[Clause]:
 
         clauses.append(Clause(clause_number=number, title=title, summary=body))
 
+    for number, body in annex_units(text):
+        clauses.append(Clause(clause_number=number, title=body.splitlines()[0][:150], summary=body))
     return clauses
 
 

@@ -1,0 +1,22 @@
+/* Lucian UX/UI Prompt #008 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#008 */
+.ux.u008{font-family:inherit;color:var(--ux-ink);--ux-surface-2:#f2f5fa;--ux-surface-3:#e6ebf3;--ux-ink:#161b26;--ux-ink-2:#4a5367;--ux-accent:#1e3a8a;--ux-mint:#1f6b4a;--ux-accent-ink:#fff;--ux-page:#fff;--ux-ease:cubic-bezier(.2,.8,.2,1);--ux-spring:cubic-bezier(.34,1.45,.64,1)}
+.u008,.u008 *,.u008 *::before,.u008 *::after{box-sizing:border-box}
+[data-theme="dark"] .ux.u008{--ux-surface-2:#1a2538;--ux-surface-3:#25334b;--ux-ink:#f1f5fc;--ux-ink-2:#bdc9df;--ux-accent:#a7bfff;--ux-mint:#7ee8c0;--ux-accent-ink:#142348;--ux-page:#131b2b}
+.u008{position:relative;display:inline-flex;align-items:center;flex-shrink:0;vertical-align:middle}
+.u008-btn{position:relative;flex:none;width:46px;height:46px;border:0;padding:0;border-radius:13px;background:var(--ux-surface-2);color:var(--ux-ink-2);display:grid;place-items:center;transition:background-color .35s var(--ux-ease),color .35s var(--ux-ease),transform .45s var(--ux-spring)}
+.u008-btn:hover{background:var(--ux-surface-3);color:var(--ux-ink)}
+.u008-btn:active{transform:scale(.88)}
+.u008-btn:focus-visible{outline:2px solid var(--ux-accent);outline-offset:3px}
+.u008-btn:disabled{opacity:.5;cursor:wait}
+.u008-btn svg{position:absolute;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;transition:opacity .25s var(--ux-ease),transform .5s var(--ux-spring)}
+.u008-ok{opacity:0;transform:scale(.4) rotate(-30deg)}
+.u008-ok path{stroke-width:2.6;stroke-dasharray:22;stroke-dashoffset:22;transition:stroke-dashoffset .4s var(--ux-ease) .1s}
+.u008.is-copied .u008-btn{background:var(--ux-mint);color:var(--ux-accent-ink)}
+.u008.is-copied .u008-cp{opacity:0;transform:scale(.4) rotate(30deg)}
+.u008.is-copied .u008-ok{opacity:1;transform:none}
+.u008.is-copied .u008-ok path{stroke-dashoffset:0}
+.u008-tip{position:absolute;right:-6px;top:-44px;padding:7px 12px;border-radius:10px;background:var(--ux-ink);color:var(--ux-page);font-size:13px;font-weight:650;white-space:nowrap;pointer-events:none;opacity:0;transform:translateY(8px) scale(.8);transform-origin:80% 100%;transition:opacity .25s var(--ux-ease),transform .5s var(--ux-spring)}
+.u008-tip::after{content:"";position:absolute;right:24px;bottom:-5px;width:10px;height:10px;background:inherit;border-radius:2px;transform:rotate(45deg)}
+.u008.is-copied .u008-tip,.u008.is-error .u008-tip{opacity:1;transform:none}
+.u008.is-error .u008-tip{top:auto;bottom:calc(100% + 8px);width:14rem;white-space:normal;line-height:1.5}
+@media(prefers-reduced-motion:reduce){.u008,.u008 *,.u008 *::before,.u008 *::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}}

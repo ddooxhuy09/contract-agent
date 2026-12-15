@@ -27,6 +27,18 @@ export function severityLabel(severity) {
   return "Ổn";
 }
 
+/** Count the independent findings and extra reasons shown inside an actionable card. */
+export function countRiskProblems(risks) {
+  return risks.filter(risk => ["critical", "warning"].includes(risk.severity)).reduce((total, risk) => {
+    const view = normalizeRiskView(risk);
+    const reasons = [...new Set(view.reasons.filter(reason => reason !== view.title))];
+    if (!view.findings.length) return total + Math.max(1, reasons.length);
+    const findings = view.findings.filter(finding => ["critical", "warning"].includes(finding.severity || risk.severity));
+    const extra = reasons.filter(reason => !view.findings.some(finding => finding.description === reason));
+    return total + findings.length + extra.length;
+  }, 0);
+}
+
 export function cleanText(s) {
   return formatDisplayText(s || "")
     .replace(/\*\*(.+?)\*\*/g, "$1")

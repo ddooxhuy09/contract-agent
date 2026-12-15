@@ -119,9 +119,12 @@ def test_dry_run_never_downloads_or_initializes_embedder(monkeypatch, tmp_path):
 
 
 def test_download_only_uses_cache_without_network(monkeypatch, tmp_path):
+    import sys
     from scripts import fill_missing_legal_content as module
     from scripts.crawl_vbpl import common
     from app.infrastructure.legal_corpus import assemble
+    # A valid cache must work in the API image without optional crawler dependencies.
+    monkeypatch.setitem(sys.modules, "scripts.crawl_vbpl.convert", None)
 
     folder = tmp_path / "documents" / "123"
     folder.mkdir(parents=True)

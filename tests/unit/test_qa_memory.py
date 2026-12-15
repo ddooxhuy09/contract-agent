@@ -16,6 +16,16 @@ import app.agents.memory as mem
 import app.agents.qa_agent as qa
 
 
+@pytest.mark.parametrize('cited, expected', [
+    (['Điều 2', '2', 2, ' điều  3 '], ['2', '3']),
+    (['Điều 99', '99', 'Điều 2; Điều 99', None, {}], []),
+    (['Điều 1.1', '1.1', 'Điều 3'], ['1.1', '3']),
+    ('Điều 2', []),
+])
+def test_contract_citation_labels_are_normalized_before_verification(cited, expected):
+    assert qa._verified_contract_citations(cited, {'2', '3', '1.1'}) == expected
+
+
 def _strong_contract(query, contract_id, k=None):
     return [
         type(
@@ -159,14 +169,16 @@ def test_mismatched_article_does_not_get_a_misleading_link():
     assert "chưa xác minh" in answer
 
 
-def test_wrong_source_id_can_resolve_to_unique_cited_article_in_same_document():
+def test_wrong_source_id_is_not_silently_reassigned_even_with_unique_article():
     evidence = [
         {"doc_number": "LAW-A", "article": 138, "deep_link": "https://example.org/138"},
         {"doc_number": "LAW-A", "article": 187, "deep_link": "https://example.org/187"},
         {"doc_number": "LAW-B", "article": 187, "deep_link": "https://example.org/other"},
     ]
-    answer = qa._linked_legal_citations("Căn cứ Điều 187 [L1].", evidence)
-    assert "https://example.org/187" in answer
+    issues = []
+    answer = qa._linked_legal_citations("Căn cứ Điều 187 [L1].", evidence, issues=issues)
+    assert issues and 'chưa xác minh' in answer
+    assert "https://example.org/187" not in answer
     assert "https://example.org/138" not in answer
     assert "https://example.org/other" not in answer
 
@@ -177,7 +189,7 @@ def test_links_before_article_and_unicode_source_markers_use_current_line():
         {"doc_number": "LAW", "article": 124, "deep_link": "https://example.org/124"},
         {"doc_number": "LAW", "article": 102, "deep_link": "https://example.org/102"},
     ]
-    answer = qa._linked_legal_citations("- **[L1] Điều 127**: Cấm.\n- **[L1] Điều 124**: Hình thức.\n- **【L1】 Điều 102**: Khấu trừ.", evidence)
+    answer = qa._linked_legal_citations("- **[L1] Điều 127**: Cấm.\n- **[L2] Điều 124**: Hình thức.\n- **【L3】 Điều 102**: Khấu trừ.", evidence)
     assert "[Đối chiếu nguồn 1](https://example.org/127) Điều 127" in answer
     assert "[Đối chiếu nguồn 2](https://example.org/124) Điều 124" in answer
     assert "[Đối chiếu nguồn 3](https://example.org/102) Điều 102" in answer

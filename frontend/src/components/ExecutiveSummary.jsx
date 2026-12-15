@@ -1,6 +1,6 @@
 import ReportInfo from "./ReportInfo";
 
-export default function ExecutiveSummary({ criticalCount, warningCount, infoCount = 0, requiredCount = 0, uncheckedCount = 0, clauseCount = 0, onFilter }) {
+export default function ExecutiveSummary({ criticalCount, warningCount, problemCount, infoCount = 0, requiredCount = 0, uncheckedCount = 0, clauseCount = 0, onFilter }) {
   const needsAttention = criticalCount + warningCount + requiredCount + uncheckedCount > 0;
   const verdict = criticalCount > 0 ? `Có ${criticalCount} nhóm rủi ro nghiêm trọng cần xử lý trước khi ký` : warningCount > 0 ? `Có ${warningCount} nhóm rủi ro cần chú ý trước khi ký` : needsAttention ? "Cần làm rõ trước khi ký" : "Chưa ghi nhận vấn đề cần xử lý";
   const priorities = [
@@ -16,6 +16,7 @@ export default function ExecutiveSummary({ criticalCount, warningCount, infoCoun
       <p className="report-kicker"><span className="material-symbols-outlined" aria-hidden="true">fact_check</span>KẾT QUẢ RÀ SOÁT</p>
       <h1 id="exec-summary-title">{verdict}</h1>
       <p className="report-verdict-meta">{clauseCount} điều khoản đã nhận diện</p>
+      {problemCount > 0 && <p className="report-verdict-meta">Tổng cộng {problemCount} lỗi / rủi ro chi tiết trong {criticalCount + warningCount} nhóm rủi ro</p>}
       <div className="report-verdict-scope"><span>Kết quả hỗ trợ rà soát hợp đồng</span>
       <ReportInfo label="Thông tin về báo cáo">
         <p>Đã nhận diện {clauseCount} điều khoản. Cảnh báo được gom theo điều khoản; mỗi nhóm có thể gồm nhiều vấn đề. Thông tin còn thiếu nằm trong mục “Thông tin cần bổ sung hoặc xác minh”.</p>

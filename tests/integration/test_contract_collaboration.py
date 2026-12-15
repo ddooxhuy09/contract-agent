@@ -111,6 +111,51 @@ def test_legacy_migration_is_idempotent_and_preserves_history_thread(isolated):
         store.report("other", "c:legacy-report")
 
 
+def test_delete_conversation_preserves_reports_and_cannot_be_resurrected(isolated):
+    store = PgCollaborationRepository()
+    another = store.create_conversation("c", "neutral")
+    token = store.claim_conversation("c:default", True)
+    with pytest.raises(ConflictError):
+        store.delete_conversation("c", "c:default")
+    store.claim_conversation("c:default", False, token)
+    with pytest.raises(NotFoundError):
+        store.delete_conversation("other", "c:default")
+    store.delete_conversation("c", "c:default")
+    with pytest.raises(NotFoundError):
+        store.conversation("c", "c:default")
+    with pytest.raises(ConflictError):
+        store.claim_conversation("c:default", True)
+    assert [c["conversation_id"] for c in store.conversations("c")] == [another["conversation_id"]]
+    assert len(store.versions("c")) == 1
+    # Run the same startup migration again: the tombstone must survive.
+    script = Path("schema.sql").read_text(encoding="utf-8")
+    with connection.get_db() as conn:
+        with conn.cursor() as cur:
+            cur.execute(script[script.index("-- Contract collaboration:"):])
+    with pytest.raises(NotFoundError):
+        store.conversation("c", "c:default")
+
+
+def test_delete_owned_contract_removes_only_its_related_rows(isolated):
+    repo, store = PgContractRepository(), PgCollaborationRepository()
+    repo.upsert(Contract(contract_id="other", user_id=isolated, filename="other.docx", file_type=".docx", storage_key="other", full_text="Điều 1. Khác"))
+    with pytest.raises(NotFoundError):
+        repo.delete_owned("c", uuid4())
+    token = store.claim_conversation("c:default", True)
+    with pytest.raises(ConflictError):
+        repo.delete_owned("c", isolated)
+    store.claim_conversation("c:default", False, token)
+    store.save_proposal(dict(proposal_id="p", contract_id="c", conversation_id="c:default", version_id="c:original"))
+    store.stage("c", "new", "c:original", "Điều 1. Mới", "c:default", [], [])
+    assert repo.delete_owned("c", isolated) == "unused"
+    assert repo.get_owned("c", isolated) is None
+    assert repo.get_owned("other", isolated) is not None
+    assert store.conversations("c") == []
+    assert store.versions("c") == []
+    with pytest.raises(NotFoundError):
+        store.proposal("c", "p")
+
+
 def test_revision_reads_export_and_compare_and_swap(isolated):
     store = PgCollaborationRepository()
     repo = PgContractRepository()

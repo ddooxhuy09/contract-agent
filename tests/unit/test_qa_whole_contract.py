@@ -1,9 +1,11 @@
 import asyncio
+import json
 
 import pytest
 
 from langchain_core.documents import Document
 from langchain_core.messages import HumanMessage
+from langgraph.checkpoint.memory import MemorySaver
 
 import app.agents.qa_agent as qa
 
@@ -27,14 +29,116 @@ def test_natural_overall_diagnosis_reads_whole_contract(question):
     assert qa.asks_whole_contract(question)
 
 
+@pytest.mark.parametrize('question', [
+    'Điều khoản nào cần ưu tiên sửa?',
+    'Điều nào nên sửa trước?',
+    'Nội dung nào cần ưu tiên chỉnh sửa?',
+    'Chỗ nào phải sửa?',
+    'Tôi nên ưu tiên sửa điều khoản nào trước?',
+    'Ưu tiên sửa Điều nào?',
+])
+def test_selecting_clauses_to_repair_requires_the_whole_contract(question):
+    assert qa.asks_whole_contract(question)
+
+
 @pytest.mark.parametrize('question',[
     'Điều 3 trong hợp đồng của tôi sai gì, sửa như nào?',
     'Hợp đồng của tôi quy định báo trước bao nhiêu ngày?',
     'Lương trong hợp đồng có vấn đề gì?',
     'Bản sửa Điều 4 của tôi sai ở đâu?',
+    'Điều 7 nên ưu tiên sửa điểm nào?',
+    'Mức lương nào cần ưu tiên sửa?',
+    'Điều khoản lương nào cần sửa?',
+    'Những Điều nào đã sửa?',
 ])
 def test_scoped_questions_do_not_become_whole_contract_reviews(question):
     assert not qa.asks_whole_contract(question)
+
+
+def test_priority_question_cannot_lose_contract_text_when_planner_selects_no_clauses(monkeypatch):
+    clauses = [('1', 'Điều 1. Công việc tại văn phòng.'),
+               ('7', 'Điều 7. Thời giờ làm việc. ' * 700),
+               ('12', 'Điều 12. Điều khoản cuối cần rà soát.')]
+
+    class Repo:
+        def list_clauses(self, contract_id):
+            assert contract_id == 'owned-contract'
+            return clauses
+
+    monkeypatch.setattr(qa, 'get_contract_chunks', lambda: Repo())
+    monkeypatch.setattr(qa, 'retrieve_contract', lambda *a, **kw: pytest.fail('priority review must read all clauses'))
+    monkeypatch.setattr(qa, '_general_legal_query', lambda *a: {
+        'instrument_names': [], 'query': 'ưu tiên sửa', 'relevant_contract_clauses': [],
+    })
+    monkeypatch.setattr(qa, 'retrieve_legal', lambda *a, **kw: [])
+    monkeypatch.setattr(qa, 'augment_legal_evidence', lambda docs, *a, **kw: docs)
+    state = qa._qa_input('Điều khoản nào cần ưu tiên sửa?', 'owned-contract', 'standard',
+                         context={'version_id': 'current-version'})
+    result = asyncio.run(qa._retrieve_node(state))
+    assert result['_whole_contract'] and result['_has_context']
+    assert result['_valid_clause_numbers'] == ['1', '7', '12']
+    assert '[Điều 12]' in result['_contract_context']
+    assert len(result['_contract_context']) > 8000
+    assert not result['_general_question']
+
+
+@pytest.mark.parametrize('streaming', [False, True])
+def test_priority_question_passes_current_clauses_to_generate_and_publishes_verified_answer(monkeypatch, streaming):
+    class Repo:
+        def list_clauses(self, contract_id):
+            return [('1', 'Điều 1. Công việc tại văn phòng.'),
+                    ('12', 'Điều 12. Phạm vi thỏa thuận chưa rõ.')]
+
+    class Model:
+        async def ainvoke(self, messages):
+            prompt = messages[-1].content
+            assert '[Điều 1]' in prompt and '[Điều 12]' in prompt
+            assert qa.QA_WHOLE_CONTRACT_NOTE in prompt
+            assert 'Không thay câu trả lời bằng Có/Không' in prompt
+            assert 'không cần ưu tiên sửa hoặc chưa đủ căn cứ' in prompt
+            return type('Response', (), {'content': json.dumps({
+                'answer': 'Ưu tiên rà soát Điều 12 để làm rõ phạm vi thỏa thuận. Điều 1 chưa cần ưu tiên sửa.',
+                'cited_clauses': ['12', '1'], 'cited_legal_sources': [],
+                'needs_clarification': False, 'proposals': [],
+            })})()
+
+    checked = []
+
+    async def checker(result, state, *args):
+        assert state['_whole_contract'] and state['_valid_clause_numbers'] == ['1', '12']
+        checked.append(result['answer'])
+        return ''
+
+    async def no_memory(*args):
+        return ''
+
+    monkeypatch.setattr(qa, '_compiled_graph', None)
+    monkeypatch.setattr(qa, 'get_checkpointer', lambda: MemorySaver())
+    monkeypatch.setattr(qa, 'get_contract_chunks', lambda: Repo())
+    monkeypatch.setattr(qa, 'retrieve_contract', lambda *a, **kw: pytest.fail('must read the whole contract'))
+    monkeypatch.setattr(qa, 'retrieve_legal', lambda *a, **kw: [])
+    monkeypatch.setattr(qa, 'augment_legal_evidence', lambda docs, *a, **kw: docs)
+    monkeypatch.setattr(qa, '_general_legal_query', lambda *a: {'relevant_contract_clauses': []})
+    monkeypatch.setattr(qa, 'get_chat_model', lambda *a, **kw: Model())
+    monkeypatch.setattr(qa, '_grounding_feedback', checker)
+    monkeypatch.setattr(qa, 'save_qa_memory', no_memory)
+
+    async def run():
+        context = {'version_id': 'current-version', 'thread_id': 'priority-thread'}
+        if streaming:
+            frames = [frame async for frame in qa.stream_answer_events(
+                'Điều khoản nào cần ưu tiên sửa?', 'priority-contract', context=context)]
+            assert frames[-1].startswith('event: done\n')
+            assert all(frame.startswith('event: step\n') for frame in frames[:-1])
+            result = json.loads(frames[-1].split('data: ', 1)[1])
+        else:
+            result = (await qa.answer_question('Điều khoản nào cần ưu tiên sửa?', 'priority-contract', context=context)).model_dump()
+        assert not result['needs_clarification'] and result['source_clauses'] == ['12', '1']
+        assert result['version_id'] == 'current-version'
+        assert result['answer'] == checked[-1]
+
+    asyncio.run(run())
+    assert len(checked) == 1
 
 
 def test_logged_question_fetches_missing_articles_instead_of_top_k_chunks(monkeypatch):

@@ -22,6 +22,7 @@ def test_checker_http_payload_is_valid_json_mode_with_explicit_output_budget(mon
     monkeypatch.setattr(llm, 'get_settings', lambda: SimpleNamespace(
         llm_provider=provider, groq_model='openai/gpt-oss-120b', groq_api_key='synthetic-groq-key',
         vilao_model='chib/deepseek-v4.1-flash', vilao_api_key='synthetic-vilao-key'))
+    monkeypatch.setattr(qa, "get_settings", llm.get_settings)
     captured = []
 
     def handler(request):
@@ -32,7 +33,7 @@ def test_checker_http_payload_is_valid_json_mode_with_explicit_output_budget(mon
         payload = json.loads(request.content)
         captured.append(payload)
         if draft and len(captured) > 1:
-            prompt = payload['messages'][0]['content']
+            prompt = '\n'.join(m['content'] for m in payload['messages'] if m['role'] == 'system')
             assert 'Khi có proposal_check_format, legal_claims chỉ chứa các dòng A' in prompt
             assert 'conditions_preserved đặt ở proposal_claims[P], không đặt trong legal_claims' in prompt
             assert 'MỖI P trong statements phải có legal_claims kiểm riêng' not in prompt
@@ -50,7 +51,12 @@ def test_checker_http_payload_is_valid_json_mode_with_explicit_output_budget(mon
     async def run():
         client_factory = httpx.AsyncClient
         if provider == 'vilao':
-            monkeypatch.setattr(httpx, 'AsyncClient', lambda **kwargs: client_factory(transport=httpx.MockTransport(handler)))
+            def mock_client(**kwargs):
+                timeout = kwargs.get('timeout')
+                if timeout is not None:
+                    assert timeout.read in (120, 300)
+                return client_factory(transport=httpx.MockTransport(handler))
+            monkeypatch.setattr(httpx, 'AsyncClient', mock_client)
         async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
             base = llm.get_chat_model(provider, json_mode=True)
             if provider == 'groq':
@@ -71,8 +77,13 @@ def test_checker_http_payload_is_valid_json_mode_with_explicit_output_budget(mon
             assert not feedback
         normal, checker = captured
         assert 'max_completion_tokens' not in normal and 'max_tokens' not in normal
+        assert normal.get('reasoning_effort') is None
+        if provider == 'vilao':
+            assert checker['reasoning_effort'] == 'low'
+        else:
+            assert checker.get('reasoning_effort') is None
         budget_key = 'max_tokens' if provider == 'vilao' else 'max_completion_tokens'
-        assert checker[budget_key] == 8192
+        assert checker[budget_key] == (32768 if provider == "vilao" else 8192)
         assert ('max_completion_tokens' if provider == 'vilao' else 'max_tokens') not in checker
         if draft and provider == 'groq':
             fmt = checker['response_format']
@@ -82,14 +93,22 @@ def test_checker_http_payload_is_valid_json_mode_with_explicit_output_budget(mon
             assert schema['properties']['proposal_claims']['required'] == ['P1']
             assert schema['properties']['legal_claims']['items']['properties']['claim_id']['enum'] == ['A1', 'P1']
             assert 'anyOf' not in json.dumps(schema)
-        else:
+        elif provider == 'groq':
             assert checker['response_format'] == {'type': 'json_object'}
+        else:
+            assert 'response_format' not in checker
+            assert 'do not echo' in checker['messages'][0]['content']
         expected_model = 'chib/deepseek-v4.1-flash' if provider == 'vilao' else 'openai/gpt-oss-120b'
         assert checker['model'] == expected_model and checker['stream'] is False
-        assert [m['role'] for m in checker['messages']] == ['system', 'user']
+        assert [m['role'] for m in checker['messages']] == (['system', 'system', 'user'] if provider == 'vilao' else ['system', 'user'])
         assert all(isinstance(m['content'], str) for m in checker['messages'])
         assert 'tools' not in checker and checker.get('reasoning_format') != 'raw'
-        assert json.loads(checker['messages'][-1]['content'].split('>', 1)[1].rsplit('<', 1)[0])['check_source_coverage'] is False
+        task = json.loads(checker['messages'][-1]['content'].split('>', 1)[1].rsplit('<', 1)[0])
+        assert task['check_source_coverage'] is False
+        assert task['legal_sources'] == state.get('_legal_context', '')
+        assert task['provisions'] == state.get('_legal_provisions', {})
         assert llm.get_chat_model(provider, json_mode=True) is base
+        if provider == 'vilao':
+            assert base.read_timeout_seconds == 120
 
     asyncio.run(run())

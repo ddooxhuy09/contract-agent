@@ -158,7 +158,7 @@ export async function streamChat(contractId, question, provider, onEvent, contex
   if (!res.ok) await handleResponse(res);
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
-  let buffer = "", completed = false;
+  let buffer = "";
   try {
     while (true) {
       const { value, done } = await reader.read();
@@ -173,12 +173,16 @@ export async function streamChat(contractId, question, provider, onEvent, contex
         let data;
         try { data = JSON.parse(line); } catch { continue; }
         if (event === "error") throw new Error(data.message || "Không hoàn tất được câu trả lời.");
-        if (event === "done") completed = true;
         onEvent(event, data);
+        if (event === "done") return;
       }
     }
-    if (!completed) throw new Error("Kết nối bị ngắt. Tải lại lịch sử trước khi gửi lại.");
-  } finally { reader.releaseLock(); }
+    throw new Error("Kết nối bị ngắt. Tải lại lịch sử trước khi gửi lại.");
+  } finally {
+    // Transport cleanup must not delay a terminal answer or error.
+    try { reader.cancel().catch(() => {}); } catch { /* Preserve the original result. */ }
+    reader.releaseLock();
+  }
 }
 
 export async function fetchChatHistory(contractId, conversationId) {
@@ -199,3 +203,15 @@ export const fetchConversations = (id) => collaborationApi(id, "conversations");
 export const createConversation = (id, perspective) => collaborationApi(id, "conversations", { perspective });
 export const reviewProposals = (id, body) => collaborationApi(id, "proposals/review", body);
 export const applyProposals = (id, body) => collaborationApi(id, "proposals/apply", body);
+
+export async function fetchChatImageLimits() {
+  return handleResponse(await apiFetch(`${API_BASE}/api/v1/chat/image-limits`, { headers: await authHeaders() }));
+}
+
+export async function deleteContract(id) {
+  return handleResponse(await apiFetch(`${API_BASE}/api/v1/contracts/${encodeURIComponent(id)}`, { method: "DELETE", headers: await authHeaders() }));
+}
+
+export async function deleteConversation(id, conversationId) {
+  return handleResponse(await apiFetch(`${API_BASE}/api/v1/contracts/${encodeURIComponent(id)}/conversations/${encodeURIComponent(conversationId)}`, { method: "DELETE", headers: await authHeaders() }));
+}

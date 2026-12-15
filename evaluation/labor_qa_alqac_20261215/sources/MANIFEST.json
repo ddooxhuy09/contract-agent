@@ -1,0 +1,34 @@
+[
+  {
+    "key": "labor",
+    "url": "https://congbao.chinhphu.vn/van-ban/van-ban-hop-nhat-so-18-vbhn-vpqh-468971.htm",
+    "download_url": "https://g7.cdnchinhphu.vn/api/download/stream?Url=tm-8mq6BhNw0NbrKRhTDAaHMpvrqWaeHuYm7lW3HNfzTzww8Myg35dDL_fJB4izwI587zRY2fhTIuaFHAnYbnzHmwmBUWI8ZZeTO8XFW1XvAuroplEE24-K0yPrnNucqm59z6zV7E3eKQ9El9MtpLg~~&file_name=2026_131_18%2fVBHN-VPQH.pdf",
+    "sha256": "9f0ead44c45112ca46882b01036179c23772d1494f7af32024c07f2366a62d27",
+    "pages": 88,
+    "text_sha256": "93cbf9539ca9cbf83994192612f263f7994942d4365075777095a4e890c209f5"
+  },
+  {
+    "key": "social",
+    "url": "https://congbao.chinhphu.vn/van-ban/van-ban-hop-nhat-so-19-vbhn-vpqh-468972/62883.htm",
+    "download_url": "https://g7.cdnchinhphu.vn/api/download/stream?Url=tm-8mq6BhNw0NbrKRhTDAaHMpvrqWaeHuYm7lW3HNfzTzww8Myg35dDL_fJB4izwI587zRY2fhTIuaFHAnYbn8wvztgAfuiDiSwS8YUP45Teohr5Ui-GGCmnCwN0zznjjFIr2n9GOO3F5GSXyKgh3g~~&file_name=2026_133_19%2fVBHN-VPQH.pdf",
+    "sha256": "90cf1e79ba6e778fd1bb7702662167372c7f646622edf83efd9851035af642b7",
+    "pages": 80,
+    "text_sha256": "cb16636c5ac50220bb9a0add6127a07185de163ed34f1e5990b612598a3780ab"
+  },
+  {
+    "key": "health",
+    "url": "https://congbao.chinhphu.vn/van-ban/van-ban-hop-nhat-so-40-vbhn-vpqh-469125.htm",
+    "download_url": "https://g7.cdnchinhphu.vn/api/download/stream?Url=tm-8mq6BhNw0NbrKRhTDAaHMpvrqWaeHuYm7lW3HNfzTzww8Myg35dDL_fJB4izwP4NS4_tKlFGsnMkqwVK6Jrc8eraap7RvnHbM9FwNp2rdd7VXTMDI8NX-J4JEsSqEWFM5b8fRa9cnAuwxzkpGDQ~~&file_name=2026_172_40%2fVBHN-VPQH.pdf",
+    "sha256": "d2847e9f6dc0bc9d4c7c8cef30bf39ec38d9ca65807e93de90460739cc28a152",
+    "pages": 46,
+    "text_sha256": "9df6c5b7e59b5fcbd125a7a677a0c3d8d831cb6bda7a65a3c2e1fad973599883"
+  },
+  {
+    "key": "employment",
+    "url": "https://xaydungchinhsach.chinhphu.vn/toan-van-luat-viec-lam-119250711173403835.htm",
+    "sha256": "214a5bef36a2e72bfa51af078a81f134ef95154411ca66aa9af0fd9bb3835100",
+    "text_sha256": "031949011a006769cb52ebb2d48dce2dfbe559b280839429ffab5d908bd13a8f",
+    "pdf_url": "https://congbaocdn.chinhphu.vn/CongBaoCP/VanBan/2025/6/45562/57700-1-2025967-96874-2025-qh15.pdf",
+    "pdf_sha256": "63cf9e29dc924956a1dcc6e28dab4ba9b518866241d0eaddca07f7e168761cc7"
+  }
+]

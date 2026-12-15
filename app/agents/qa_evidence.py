@@ -28,8 +28,9 @@ _TOPICS = (
     (r"đám\s*cưới|phép\s*năm|(?:dùng|trừ|sử\s*dụng)\s*phép\b|nghỉ\s*việc\s*riêng|nghỉ[^.\n]{0,40}kết\s*hôn", (115, 113)),
     (r"thai\s*sản|mang\s*thai|lao\s*động\s*nữ|kết\s*hôn|sinh\s*con", (137, 138, 34)),
     (r"tranh\s*chấp|khởi\s*kiện|khiếu\s*nại|tòa\s*án", (190, 187, 188)),
-    (r"chấm\s*dứt|thôi\s*việc|nghỉ\s*việc|tịch\s*thu|giữ.{0,30}lương|lương.{0,30}(?:tháng\s*cuối|kỳ\s*cuối)", (35, 48, 40, 94)),
+    (r"chấm\s*dứt|thôi\s*việc|nghỉ\s*việc(?!\s*riêng)|tịch\s*thu|giữ.{0,30}lương|lương.{0,30}(?:tháng\s*cuối|kỳ\s*cuối)", (35, 48, 40, 94)),
     (r"trả\s*lương|tiền\s*lương|kỳ\s*hạn.{0,20}lương|lương[^.\n]{0,45}thanh\s*toán|thanh\s*toán[^.\n]{0,45}lương", (97, 95, 94)),
+    (r"mức\s*lương|lương[^.\n]{0,45}(?:bao\s*nhiêu|tối\s*thiểu)", (90, 91)),
     (r"nội\s*dung\s*(?:chủ\s*yếu|bắt\s*buộc)|thông\s*tin\s*các\s*bên", (21,)),
     (r"thử\s*việc", (24, 25, 26)),
     (r"bảo\s*mật|bí\s*mật\s*(?:kinh\s*doanh|công\s*nghệ)", (21,)),
@@ -38,12 +39,13 @@ _TOPICS = (
 )
 
 
-def topic_articles(text: str) -> tuple[int, ...]:
+def topic_articles(text: str, *, all_topics: bool = False) -> tuple[int, ...]:
+    """Keep QA focused by default; full clause review needs every topic in the body."""
     text = unicodedata.normalize("NFC", text)
     heading = text.splitlines()[0] if text else ""
     # A heading names the main issue(s), possibly several ("Thời giờ làm việc và làm thêm giờ");
     # incidental words in the body do not, so the body decides only when the heading matches nothing.
-    hits = [articles for pattern, articles in _TOPICS if re.search(pattern, heading, re.I)]
+    hits = [articles for pattern, articles in _TOPICS if re.search(pattern, text if all_topics else heading, re.I)]
     if not hits:
         hits = [next((articles for pattern, articles in _TOPICS if re.search(pattern, text, re.I)), ())]
     intent = []
@@ -70,6 +72,8 @@ def topic_articles(text: str) -> tuple[int, ...]:
         intent.extend((35,36))
         if re.search(r"thỏa\s*thuận", text, re.I):
             intent.append(34)
+    if re.search(r"chấm\s*dứt|thôi\s*việc|nghỉ\s*việc(?!\s*riêng)", text, re.I):
+        intent.extend((35, 48))
     return tuple(dict.fromkeys([*intent, *(a for articles in hits for a in articles)]))
 
 
@@ -84,7 +88,7 @@ def _article_text(rows: list[tuple]) -> str:
     return "\n".join(lines)
 
 
-def complete_legal_articles(docs: list[Document]) -> list[Document]:
+def complete_legal_articles(docs: list[Document], as_of_date: str | None = None) -> list[Document]:
     """Give QA the whole provision found by retrieval, including fallback GraphRAG hits."""
     result, seen = [], set()
     for doc in docs:
@@ -100,7 +104,8 @@ def complete_legal_articles(docs: list[Document]) -> list[Document]:
         parts = meta.get('evidence_chunks')
         if not parts:
             repo = get_legal_chunks()
-            parts = repo.find_article_chunks(key[0], rf'\.D{key[1]}(\.|$)', 64) if repo else []
+            parts = repo.find_article_chunks(key[0], rf'\.D{key[1]}(\.|$)', 64,
+                                             **({'as_of_date': parse_as_of(as_of_date)} if as_of_date else {})) if repo else []
         if parts:
             doc = Document(page_content=_article_text(parts), metadata={
                 **meta, 'article': int(key[1]), 'evidence_paths': [path for _, path in parts],
@@ -110,10 +115,11 @@ def complete_legal_articles(docs: list[Document]) -> list[Document]:
     return result
 
 
-def _exact_documents(repo, law, articles):
+def _exact_documents(repo, law, articles, as_of_date=None):
     result = []
     for article in articles:
-        chunks = repo.find_article_chunks(law["doc_id"], rf"\.D{article}(\.|$)", 64)
+        chunks = repo.find_article_chunks(law["doc_id"], rf"\.D{article}(\.|$)", 64,
+                                         **({"as_of_date": parse_as_of(as_of_date)} if as_of_date else {}))
         content = _article_text(chunks)
         if content:
             result.append(Document(page_content=content, metadata={
@@ -162,7 +168,7 @@ def augment_insurance_evidence(docs: list[Document], focus: str, as_of_date: str
         for doc in docs
     )
     if (not re.search(r'bảo\s*hiểm|BHXH|BHYT|BHTN', focus, re.I)
-            or not (employment_draft or re.search(r'đóng|trích\s*nộp|tỷ\s*lệ|phần\s*trăm', focus, re.I))
+            or not (employment_draft or re.search(r'(?:mức|tỷ\s*lệ|phần|tiền)\s*đóng|đóng[^.\n]{0,35}(?:bao\s*nhiêu|phần\s*trăm|%)|trích\s*nộp', focus, re.I))
             or re.search(r'nhân\s*thọ|bảo\s*hiểm\s*(?:xe|tự\s*nguyện)', focus, re.I)):
         return docs
     documents, chunks = get_legal_docs(), get_legal_chunks()
@@ -179,6 +185,15 @@ def augment_insurance_evidence(docs: list[Document], focus: str, as_of_date: str
     )
     exact = []
     for family in families:
+        subject = family[0][2]
+        requested = [name for name, pattern in (
+            ('Bảo hiểm xã hội', r'BHXH|bảo\s*hiểm\s*xã\s*hội'),
+            ('Bảo hiểm y tế', r'BHYT|bảo\s*hiểm\s*y\s*tế'),
+            ('bảo hiểm thất nghiệp', r'BHTN|bảo\s*hiểm\s*thất\s*nghiệp'),
+            ('tai nạn lao động', r'tai\s*nạn\s*lao\s*động'),
+        ) if re.search(pattern, focus, re.I)]
+        if requested and not employment_draft and not any(name.casefold() in subject.casefold() for name in requested):
+            continue
         for number, kind, subject, issued, articles in family:
             row = documents.find_row_by_doc_num([number], name_hint=subject, doc_type=kind, issue_date=issued)
             if not row or str(row[8])[:10] != issued.isoformat():
@@ -187,7 +202,7 @@ def augment_insurance_evidence(docs: list[Document], focus: str, as_of_date: str
                             'eff_from', 'eff_to', 'issue_date', 'source_url'), row))
             if not evaluate_document_effectivity(law, as_of_date).ok_to_cite:
                 continue
-            found = _exact_documents(chunks, law, articles)
+            found = _exact_documents(chunks, law, articles, as_of_date)
             if found:
                 exact.extend(found)
                 break
@@ -206,21 +221,52 @@ def augment_insurance_evidence(docs: list[Document], focus: str, as_of_date: str
 
 def augment_legal_evidence(docs: list[Document], focus: str, as_of_date: str | None, *, contract_context: str = "",
                            articles: tuple[int, ...] | None = None, limit: int | None = 5,
-                           preserve_retrieved: bool = False) -> list[Document]:
+                           preserve_retrieved: bool = False, native_articles: tuple[int, ...] = ()) -> list[Document]:
     """``articles`` overrides the topic lookup of ``focus`` (a whole-contract review passes every Điều's topics)."""
-    if not re.search(r"lao\s*động|\bNLĐ\b|\bNSDLĐ\b|\bHĐLĐ\b|BHXH|BHYT", f"{focus}\n{contract_context}", re.I):
+    labor_source = any(
+        (doc.metadata.get("doc_number") in ("45/2019/QH14", "10/2012/QH13")
+         or (doc.metadata.get("doc_type") == "Văn bản hợp nhất"
+             and re.search(r"hợp nhất Bộ luật Lao động$", doc.metadata.get("title") or "", re.I)))
+        and evaluate_document_effectivity(doc.metadata, as_of_date).ok_to_cite
+        for doc in docs
+    )
+    if not labor_source and not re.search(r"lao\s*động|\bNLĐ\b|\bNSDLĐ\b|\bHĐLĐ\b|BHXH|BHYT", f"{focus}\n{contract_context}", re.I):
         return docs
     articles = articles if articles is not None else topic_articles(focus)
-    if not articles:
+    if not articles and not native_articles:
         return docs
     law = resolve_labor_code_document(as_of_date)
-    # Article numbers differ in earlier codes; retain normal retrieval for them.
-    if not law or law["doc_num"] != "45/2019/QH14" or not evaluate_document_effectivity(law, as_of_date).ok_to_cite:
+    if not law or not law.get("doc_id") or not evaluate_document_effectivity(law, as_of_date).ok_to_cite:
         return docs
+    historical = law["doc_num"] == "10/2012/QH13"
+    if historical:
+        # Verified counterparts only; other topics retain dated vector retrieval.
+        counterparts = {17: 20, 20: 22, 21: 23, 22: 24, 35: 37, 36: 38, 62: 62,
+                        105: 104, 107: 106, 109: 108, 111: 110, 113: 111, 168: 186}
+        articles = tuple(dict.fromkeys(counterparts[a] for a in articles if a in counterparts))
+    elif law["doc_num"] != "45/2019/QH14":
+        return docs
+    if preserve_retrieved and not historical:
+        for doc in docs:
+            meta = doc.metadata
+            if (meta.get('doc_type') == 'Văn bản hợp nhất'
+                    and re.search(r'hợp nhất Bộ luật Lao động$', meta.get('title') or '', re.I)
+                    and evaluate_document_effectivity(meta, as_of_date).ok_to_cite):
+                law = {**meta, 'doc_num': meta.get('doc_number') or meta.get('doc_num')}
+                break
+    # Explicit references use the instrument's own numbering; only topic intents are translated.
+    articles = tuple(dict.fromkeys([*native_articles, *articles]))
     repo = get_legal_chunks()
     if repo is None:
         return docs
-    exact = _exact_documents(repo, law, articles)
+    exact = _exact_documents(repo, law, articles, as_of_date if historical or law.get('doc_type') == 'Văn bản hợp nhất' else None)
+    if 90 in articles or 91 in articles:
+        documents = get_legal_docs()
+        rows = documents.find_rows_by_title("Nghị định quy định mức lương tối thiểu", parse_as_of(as_of_date), limit=1) if documents else []
+        if rows:
+            wage_law = dict(zip(("doc_id", "doc_num", "title", "doc_type", "status_flag", "eff_flag", "eff_from", "eff_to", "issue_date", "source_url"), rows[0]))
+            if evaluate_document_effectivity(wage_law, as_of_date).ok_to_cite:
+                exact += _exact_documents(repo, wage_law, (3, 6), as_of_date)
     if not exact:
         return docs
     if 190 in articles:
@@ -231,7 +277,7 @@ def augment_legal_evidence(docs: list[Document], focus: str, as_of_date: str | N
             if evaluate_document_effectivity(civil, as_of_date).ok_to_cite:
                 civil_docs = _exact_documents(repo, civil, (4, 9))
                 exact = exact + civil_docs if 21 in articles else civil_docs + exact
-    elif 62 in articles or 113 in articles:
+    elif not historical and (62 in articles or 113 in articles):
         exact += _exact_documents(repo, law, (4, 15))
     if preserve_retrieved:
         # Clause review can cover several legal instruments; BLLĐ anchors cannot replace them.

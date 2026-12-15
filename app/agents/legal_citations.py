@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from typing import Any
 from urllib.parse import parse_qsl, quote, urlencode, urlsplit, urlunsplit
 
@@ -268,6 +269,16 @@ def build_source_deep_link(
     return link
 
 
+def quote_is_complete_provision(quote: str, text: str, path: str) -> bool:
+    """A short quote is sufficient only when it reproduces the entire addressed khoản/điểm."""
+    if not re.search(r"(?:^|\.)K\d+(?:\.|$)", path):
+        return False
+    source = _source_provision_text(text, path)
+    body = re.sub(r"^(?:\d+[a-zđ]?\.|(?:[a-zđ]|dd)[.)])\s+", "", source, flags=re.I)
+    normalize = lambda value: " ".join(unicodedata.normalize("NFC", value).casefold().split())
+    return bool(source.strip() and quote.strip() and normalize(quote) in {normalize(source), normalize(body)})
+
+
 def _source_provision_text(text: str, path: str | None) -> str:
     """Scope link text only; do not alter the evidence shown to the judge."""
     cleaned = re.sub(r"<!--.*?-->", "", text, flags=re.DOTALL)
@@ -352,8 +363,8 @@ def ground_citations(
     """Attach citations only to retrieved documents, preserving legacy fallback.
 
     Drops sector-mismatched docs, recomputes status vs ``as_of_date``, and
-    dedupes to one citation per (doc, article) so sibling điểm floods don't
-    dominate the UI.
+    dedupes by provision in strict mode; legacy callers retain one citation per
+    (doc, article) to avoid flooding the UI with sibling points.
     """
     from app.infrastructure.retrieval.scope_match import (
         doc_scope_text,
@@ -443,7 +454,7 @@ def ground_citations(
         quote_text = _clean_quote(trim_to_provision(content, khoan_of_path(path)))
         if not quote_text:
             continue
-        key = _article_key(meta, location)
+        key = path if strict else _article_key(meta, location)
         if key in seen_articles:
             continue
         seen_articles.add(key)

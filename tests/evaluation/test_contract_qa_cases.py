@@ -50,7 +50,8 @@ def test_all_contract_risk_questions_have_deterministic_coverage():
     for case in CASES:
         for flag in case["expected_red_flags"]:
             risk = risk_by_clause[expected_clauses[flag]]
-            blob = " ".join([risk.title or "", *(risk.reasons or []), risk.issue or ""]).lower()
+            finding = next(item for item in risk.findings or [] if item.key == flag)
+            blob = " ".join([risk.title or "", *(risk.reasons or []), risk.issue or "", finding.violated_text or ""]).lower()
             assert expected_markers[flag] in blob
             assert risk.revised_clause
         if case["expected_red_flags"]:
@@ -65,11 +66,12 @@ def test_completeness_question_exposes_expected_missing_fields():
     text = SAMPLE.read_text(encoding="utf-8")
     expected = next(case for case in CASES if case["id"] == "mandatory_contract_contents")
     fields = {field.key for field in missing_mandatory_fields(text)}
-    assert set(expected["expected_missing_fields"]).issubset(fields)
-    # «Không áp dụng» is its own status, not a gap.
     statuses = {a.field.key: a.status for a in assess_mandatory_fields(text)}
+    unverified = {key for key, status in statuses.items() if status == "can_xac_minh"}
+    # Keep frozen concerns; distinguish verification from confirmed absence.
+    assert set(expected["expected_missing_fields"]).issubset(fields | unverified)
     for key in expected["expected_not_applicable_fields"]:
-        assert statuses[key] == "khong_ap_dung" and key not in fields
+        assert statuses[key] in ("khong_ap_dung", "can_xac_minh") and key not in fields
 
     risks = check_labor_completeness(
         text,

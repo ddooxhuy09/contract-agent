@@ -167,7 +167,8 @@ def ground_qa_retrieval_query(question: str, history: list, clause_texts: list[s
     if revision:
         # The old clause may describe the opposite obligation; never prepend it to a proposed replacement.
         return expand_legal_topic_query(revision, max_chars=6000)
-    if not clause_texts:
+    if not clause_texts or asks_replacement_value(question):
+        # Choosing a value has its own scope; a mixed clause would add unrelated legal topics.
         return augment_qa_retrieval_query(question, history)
     # Contract numbering is an address, not a statute-search keyword.
     for number in contract_clause_references(question):
@@ -240,9 +241,20 @@ def split_qa_turn(question: str) -> tuple[str, str]:
     return request.strip(), attachment.strip() if separator else ''
 
 
+def asks_replacement_value(question: str) -> bool:
+    """A question about choosing a value is not a request for a full replacement clause."""
+    return bool(re.search(r"(?:sửa|đổi|thay).{0,100}(?:thành|bằng)\s*(?:bao\s*nhiêu|gì|thế\s*nào|như\s*thế\s*nào)\b", question, re.I)
+                and not re.search(r'["“][^"”\n]{20,}["”]', question))
+
+
 def revision_review_context(question: str, history: list | None = None) -> str:
     """Resolve proposed wording without carrying over earlier AI legal conclusions."""
     question = unicodedata.normalize("NFC", question or "").strip()
+    # Asking which replacement to choose does not supply replacement wording.
+    if asks_replacement_value(question):
+        return ""
+    # Formatting instructions do not supply replacement wording.
+    intent_question = re.sub(r"\bbắt\s+đầu\s+bằng\b", "bắt đầu", question, flags=re.I)
     refers_to_draft = re.search(
         r"(?:bản|nội\s*dung|điều\s*khoản|phương\s*án)\s*(?:mới|sửa|đó|vừa)"
         r"|(?:bạn|AI).{0,30}(?:gợi\s*ý|đề\s*xuất)|(?:câu\s*chữ|bản)\s*(?:đã\s*)?gợi\s*ý",
@@ -252,7 +264,7 @@ def revision_review_context(question: str, history: list | None = None) -> str:
         r"(?:thành|như\s*sau|như\s*này)\s*:?[ \t]*\S"
         r"|(?:sửa|thay|đổi|viết\s*lại).{0,100}\bbằng\s*:?[ \t]*\S"
         r"|(?:bản\s*(?:mới|sửa)|nội\s*dung\s*mới)(?:\s+của\s+(?:tôi|mình|em))?\s+là\s+\S"
-        r"|:\s*\S|[\"“][^\"”\n]{20,}[\"”]", question, re.I,
+        r"|:\s*\S|[\"“][^\"”\n]{20,}[\"”]", intent_question, re.I,
     )
     if refers_to_draft and not supplied_wording:
         suggested = _previous_suggested_revision(question, history or [])
@@ -264,7 +276,12 @@ def revision_review_context(question: str, history: list | None = None) -> str:
         r"|(?:bản|nội\s*dung|điều\s*khoản|phương\s*án)\s*(?:sửa\s*đổi|sửa\s*lại|mới|đề\s*xuất)",
         re.I | re.S,
     )
-    if intent.search(question):
+    # Negated edits in scenario facts are not instructions to review replacement wording.
+    intent_text = re.sub(
+        r'\b(?:không|chưa|chẳng)\s+(?:(?:được|cần|muốn|định|phải|nên)\s+)*'
+        r'(?:sửa(?:\s*đổi)?|thay(?:\s*đổi)?|đổi|viết\s*lại)\b', '', intent_question, flags=re.I,
+    )
+    if intent.search(intent_text):
         wants_review = refers_to_draft or re.search(
             r"kiểm\s*tra|đánh\s*giá|đúng\s*luật|hợp\s*pháp|(?:ổn|được)\s*(?:không|chưa)",
             question, re.I,

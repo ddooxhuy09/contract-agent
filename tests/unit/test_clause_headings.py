@@ -61,5 +61,7 @@ def test_no_heading_gives_no_clauses():
 def test_last_clause_stops_before_signatures_and_annex():
     text = ("Điều 1. A\nx\nĐiều 2. Chung\nHợp đồng lập 02 bản.\nĐẠI DIỆN BÊN A\n(Ký, ghi rõ họ tên)\nNGUYỄN A\n"
             "PHỤ LỤC 01\nDanh mục dữ liệu")
-    last = _extract_clauses(text)[-1]
+    clauses = _extract_clauses(text)
+    last = clauses[1]
     assert last.clause_number == "2" and last.summary == "Chung Hợp đồng lập 02 bản."
+    assert clauses[-1].clause_number == "PHỤ LỤC 01"

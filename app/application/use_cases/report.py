@@ -180,7 +180,7 @@ def _risk_lines(risk: dict) -> list[str]:
     return [*lines, ""]
 
 
-_STATUS_LABEL = {"co": "Đã có", "chua_day_du": "Chưa đầy đủ", "thieu": "Thiếu", "khong_ap_dung": "Không áp dụng", "can_xac_minh": "Dữ liệu đã che — cần đối chiếu bản gốc"}
+_STATUS_LABEL = {"co": "Đã có", "chua_day_du": "Chưa đầy đủ", "thieu": "Thiếu", "khong_ap_dung": "Không áp dụng", "can_xac_minh": "Cần xác minh"}
 
 
 def _scope_lines(analysis: dict) -> list[str]:

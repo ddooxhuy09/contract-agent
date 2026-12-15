@@ -25,7 +25,8 @@ def test_vilao_stream_delivers_prose_before_http_response_finishes(monkeypatch):
         def handler(request):
             payload = json.loads(request.content)
             assert payload['stream'] is True
-            assert payload['response_format'] == {'type': 'json_object'}
+            assert 'response_format' not in payload
+            assert 'do not echo' in payload['messages'][0]['content']
             assert payload['stream_options'] == {'include_usage': True}
             return httpx.Response(200, stream=Body())
 

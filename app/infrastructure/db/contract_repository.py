@@ -1,5 +1,5 @@
 from uuid import uuid4
-from app.domain.errors import ConflictError
+from app.domain.errors import ConflictError, NotFoundError
 from app.domain.revisions import identify_report
 
 from typing import Any
@@ -12,6 +12,22 @@ from app.infrastructure.db.connection import get_db
 
 
 class PgContractRepository:
+    def delete_owned(self, contract_id: str, user_id: UUID) -> str:
+        with get_db() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT storage_key FROM uploaded_contracts WHERE contract_id=%s AND user_id=%s FOR UPDATE", (contract_id, user_id))
+                row = cur.fetchone()
+                if row is None:
+                    raise NotFoundError("Không tìm thấy hợp đồng.")
+                cur.execute("SELECT busy FROM contract_conversations WHERE contract_id=%s FOR UPDATE", (contract_id,))
+                if any(item[0] for item in cur.fetchall()):
+                    raise ConflictError("Hợp đồng đang có cuộc hội thoại xử lý. Chờ hoàn tất trước khi xóa.")
+                cur.execute("SELECT 1 FROM contract_applications WHERE contract_id=%s AND status='running'", (contract_id,))
+                if cur.fetchone():
+                    raise ConflictError("Hợp đồng đang áp dụng thay đổi. Chờ hoàn tất trước khi xóa.")
+                # Existing schema cascades only this contract's chunks, snapshots and collaboration rows.
+                cur.execute("DELETE FROM uploaded_contracts WHERE contract_id=%s AND user_id=%s", (contract_id, user_id))
+                return row[0]
     def upsert(self, contract: Contract) -> None:
         with get_db() as conn:
             with conn.cursor() as cur:

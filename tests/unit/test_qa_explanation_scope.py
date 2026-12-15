@@ -11,6 +11,46 @@ from app.agents import qa_agent as qa
 _real_checker = qa._grounding_feedback
 
 
+@pytest.mark.parametrize('question', [
+    'Trong bản hợp đồng hiện hành, Điều 2 còn quy định người lao động bị phạt 200.000 đồng khi vi phạm nội quy không? Chỉ trả lời theo nguyên văn Điều 2 đang áp dụng.',
+    'Tiền lương trả ngày nào? Chỉ trả lời theo nội dung hợp đồng.',
+])
+def test_contract_only_answer_keeps_scope_and_grounding(monkeypatch, question):
+    state = qa._qa_input(question, 'synthetic', 'standard', context={'version_id': 'new'})
+    state['_contract_context'] = '[Điều 2] Không áp dụng phạt tiền hoặc cắt lương thay việc xử lý kỷ luật lao động.'
+    state['_valid_clause_numbers'] = ['2']
+    checked = []
+
+    async def model(_model, messages, **kwargs):
+        if messages[0].content == qa.QA_GROUNDING_CHECK_PROMPT:
+            checked.append(json.loads(messages[-1].content.split('>', 1)[1].rsplit('<', 1)[0]))
+            return json.dumps({'in_scope': True, 'supported': True, 'issues': [], 'legal_claims': []})
+        for message in (messages[0], messages[-1]):
+            assert 'chỉ hỏi nội dung đang ghi trong hợp đồng' in message.content
+            assert 'cited_legal_sources=[]; proposals=[]' in message.content
+        return json.dumps({'answer': 'Không. Điều 2 ghi: “Không áp dụng phạt tiền hoặc cắt lương thay việc xử lý kỷ luật lao động.”',
+                           'cited_clauses': ['Điều 2'], 'cited_legal_sources': [], 'proposals': []})
+
+    monkeypatch.setattr(qa, 'get_chat_model', lambda *a, **k: object())
+    monkeypatch.setattr(qa, 'ainvoke_masked', model)
+    monkeypatch.setattr(qa, '_grounding_feedback', _real_checker)
+    result = asyncio.run(qa._generate_node(state))
+    assert result['_parse_ok']
+    assert result['source_clauses'] == ['2']
+    assert len(checked) == 1
+    assert checked[0]['contract'] == state['_contract_context']
+    assert checked[0]['question'] == question
+
+
+@pytest.mark.parametrize('question', [
+    'Điều 2 có trái luật không?',
+    'Chỉ trả lời theo nguyên văn Điều 127 Bộ luật Lao động: có được phạt tiền không?',
+    'Hãy sửa Điều 2. Chỉ trả lời theo nội dung hợp đồng.',
+])
+def test_legal_or_drafting_question_keeps_its_scope(question):
+    assert 'chỉ hỏi nội dung đang ghi trong hợp đồng' not in qa._focused_answer_note(question)
+
+
 @pytest.mark.parametrize('streaming', [False, True])
 @pytest.mark.parametrize('reject_first', [False, True])
 @pytest.mark.parametrize('amendment', [False, True])
@@ -96,3 +136,58 @@ def test_insurance_question_with_contract_context_stays_an_explanation(
         assert len(generated) == len(checked) == (2 if reject_first else 1)
 
     asyncio.run(run())
+
+
+@pytest.mark.parametrize('use_definition', [False, True])
+def test_direct_answer_declares_used_sources_without_bypassing_coverage(monkeypatch, use_definition):
+    generated, checked = [], []
+    rights = 'Điều 5. Người lao động có quyền nghỉ và quyền tham gia tổ chức đại diện.'
+    definition = 'Điều 13. Hợp đồng là thỏa thuận về việc làm có trả công và sự quản lý.'
+    state = qa._qa_input('Làm rõ quyền và nghĩa vụ của hai bên', 'c', 'standard')
+    state['_legal_context'] = f'[L1] {rights}\n\n[L2] {definition}'
+    state['_legal_evidence'] = [
+        {'article': 5, 'doc_number': 'synthetic', 'quote': rights},
+        {'article': 13, 'doc_number': 'synthetic', 'quote': definition},
+    ]
+    state['_legal_provisions'] = {
+        'L1.1': {'source_id': 'L1', 'path': 'synthetic.D5', 'text': rights},
+        'L2.1': {'source_id': 'L2', 'path': 'synthetic.D13', 'text': definition},
+    }
+
+    async def model(_model, messages, **kwargs):
+        if messages[0].content == qa.QA_GROUNDING_CHECK_PROMPT:
+            payload = json.loads(messages[-1].content.split('>', 1)[1].rsplit('<', 1)[0])
+            checked.append(payload)
+            assert payload['check_source_coverage'] is True
+            covered = len(checked) > 1
+            return json.dumps({
+                'in_scope': True, 'supported': covered,
+                'issues': [] if covered else ['Nguồn định nghĩa được khai báo nhưng chưa được giải thích.'],
+                'legal_claims': [{'claim_id': 'A1', 'source_id': 'L1',
+                                  'provision_ids': ['L1.1'], 'comparison': 'Đủ hai quyền.'}],
+                'provision_checks': [{'provision_id': key, 'relevant': True,
+                                      'covered': covered or key == 'L1.1'}
+                                     for key in payload['provisions']],
+            })
+        generated.append(messages)
+        prompt = messages[0].content
+        assert 'không chép toàn bộ bảng nguồn' in prompt
+        assert 'đối chiếu từng khoản/điểm liên quan' in prompt
+        assert '[L2]: synthetic, Điều 13' in messages[-1].content
+        assert 'không phải danh sách nguồn bắt buộc viện dẫn' in messages[-1].content
+        answer = 'Người lao động có quyền nghỉ và tham gia tổ chức đại diện [L1].'
+        sources = ['L1', 'L2'] if len(generated) == 1 or use_definition else ['L1']
+        if len(generated) > 1 and use_definition:
+            answer += '\nHợp đồng là thỏa thuận về việc làm có trả công và sự quản lý [L2].'
+        return json.dumps({'answer': answer, 'cited_legal_sources': sources, 'proposals': []})
+
+    monkeypatch.setattr(qa, 'get_chat_model', lambda *a, **k: object())
+    monkeypatch.setattr(qa, 'ainvoke_masked', model)
+    monkeypatch.setattr(qa, '_grounding_feedback', _real_checker)
+    first = asyncio.run(qa._generate_node(state))
+    assert not first['_parse_ok'] and 'messages' not in first
+    assert set(checked[0]['provisions']) == {'L1.1', 'L2.1'}
+    assert 'Điều 13' in first['_answer_feedback']
+    second = asyncio.run(qa._generate_node({**state, **first}))
+    assert second['_parse_ok'] and second['generate_attempts'] == 2
+    assert set(checked[1]['provisions']) == ({'L1.1', 'L2.1'} if use_definition else {'L1.1'})

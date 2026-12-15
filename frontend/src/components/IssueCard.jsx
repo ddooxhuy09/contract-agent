@@ -4,6 +4,7 @@ import { clauseParagraphs, reportText } from "../lib/presentation";
 import HighlightedClause from "./HighlightedClause";
 import CiteBlock from "./CiteBlock";
 import ProvisionGraph from "./ProvisionGraph";
+import CopyButton from "./CopyButton";
 
 const TONE_TEXT = { stamp: "text-stamp", caution: "text-caution", quiet: "text-quiet", ok: "text-ok", ink: "text-ink-muted" };
 
@@ -81,7 +82,6 @@ function ClauseText({ text }) {
 
 export default function IssueCard({ risk, open, onToggle, cardId, clauseFallback, onDiscuss }) {
   const view = useMemo(() => normalizeRiskView(risk, clauseFallback), [risk, clauseFallback]);
-  const [copied, setCopied] = useState(false);
   const [showChanges, setShowChanges] = useState(false);
 
   const isCritical = risk.severity === "critical";
@@ -100,6 +100,7 @@ export default function IssueCard({ risk, open, onToggle, cardId, clauseFallback
   const heading = view.title;
   const chips = titleIsTopicList ? topics : topics.filter((t) => t !== view.title);
   const reasons = view.reasons.filter((r) => r !== view.title);
+  const additionalReasons = reasons.filter((reason) => !view.findings.some((finding) => finding.description === reason));
 
   const citations = useMemo(() => {
     const sources = [...view.citations, ...view.findings.flatMap(finding => finding.citations)];
@@ -116,17 +117,6 @@ export default function IssueCard({ risk, open, onToggle, cardId, clauseFallback
     [view.originalClause, view.revisedClause],
   );
   const hasChanges = revisedRuns.some((r) => r.t !== "same");
-
-  const copyRevised = async () => {
-    if (!view.revisedClause) return;
-    try {
-      await navigator.clipboard.writeText(view.revisedClause);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      /* ignore */
-    }
-  };
 
   return (
     <article
@@ -182,6 +172,9 @@ export default function IssueCard({ risk, open, onToggle, cardId, clauseFallback
                   {(view.findings.length > 1 || finding.title !== view.title) && <h4 className="text-base leading-snug font-semibold text-ink">{view.findings.length > 1 ? `${index + 1}. ` : ""}{reportText(finding.title)}</h4>}
                   <p className="text-sm leading-normal text-ink-muted">{reportText(finding.description)}</p>
                 </div>)}
+                {additionalReasons.map((reason, index) => (
+                  <p key={`additional-${index}`} className="text-sm leading-normal text-ink-muted">{reportText(reason)}</p>
+                ))}
               </div>
             </Section>
           ) : reasons.length > 0 ? (
@@ -248,10 +241,10 @@ export default function IssueCard({ risk, open, onToggle, cardId, clauseFallback
                 </ul>
               )}
               {view.revisedClause && (
-                <div className="overflow-hidden rounded-lg border border-rule">
+                <div className="rounded-lg border border-rule">
                   <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-rule bg-paper px-3 py-1.5">
                     <h5 className="text-sm font-semibold text-ink">Câu chữ đề xuất</h5>
-                    <div className="flex flex-wrap items-center gap-1">
+                    <div className="ml-auto flex flex-wrap items-center gap-1">
                       {hasChanges && (
                         <button
                           type="button"
@@ -263,15 +256,7 @@ export default function IssueCard({ risk, open, onToggle, cardId, clauseFallback
                           {showChanges ? "Xem bản sạch" : "Xem thay đổi"}
                         </button>
                       )}
-                      <button
-                        type="button"
-                        onClick={copyRevised}
-                        aria-label={copied ? "Đã sao chép câu chữ đề xuất" : "Sao chép câu chữ đề xuất"}
-                        className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-sm font-semibold text-quiet hover:bg-quiet-soft transition-colors"
-                      >
-                        <span className="material-symbols-outlined !text-[1rem]" aria-hidden="true">{copied ? "check" : "content_copy"}</span>
-                        {copied ? "Đã sao chép" : "Sao chép"}
-                      </button>
+                      <CopyButton text={view.revisedClause} label="Sao chép câu chữ đề xuất" />
                     </div>
                   </div>
                   <div className="p-3 break-words">

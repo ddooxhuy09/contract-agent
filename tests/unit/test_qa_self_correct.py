@@ -212,6 +212,50 @@ def test_generate_gives_up_after_budget(monkeypatch):
     assert result.source_clauses == []
 
 
+@pytest.mark.parametrize('streaming', [False, True])
+@pytest.mark.parametrize('recover', [False, True])
+def test_empty_answer_retry_keeps_budget_and_verified_history(monkeypatch, streaming, recover):
+    import json
+
+    monkeypatch.setattr(qa, 'retrieve_contract', lambda *a, **kw: [type('D', (), {
+        'page_content': 'Nội dung.', 'metadata': {'clause_number': '4', 'score': .95},
+    })()])
+    final = 'Câu trả lời đã sửa.' if recover else '...'
+    _install_model(monkeypatch, [json.dumps({'answer': text, 'proposals': []})
+                               for text in ['...', final]])
+    checked, memory, frames = [], [], []
+
+    async def check(result, state, *args):
+        checked.append(result['answer'])
+        return ''
+
+    async def save(_id, question, answer, clauses):
+        memory.append(answer)
+
+    monkeypatch.setattr(qa, '_grounding_feedback', check)
+    monkeypatch.setattr(qa, 'save_qa_memory', save)
+
+    async def run():
+        if streaming:
+            async for frame in qa.stream_answer_events('hỏi', 'c-empty-answer'):
+                frames.append(frame)
+            assert frames[-1].startswith(f"event: {'done' if recover else 'error'}\n")
+            assert all(frame.startswith('event: step\n') for frame in frames[:-1])
+        else:
+            result = await qa.answer_question('hỏi', 'c-empty-answer')
+            assert result.answer == (final if recover else qa._GENERATION_FAILED_ANSWER)
+        snapshot = await qa._get_graph().aget_state(qa._qa_config('c-empty-answer'))
+        assert snapshot.values['generate_attempts'] == 2
+        history = await qa.get_conversation_history('c-empty-answer')
+        assert len(history) == 1
+        assert history[0].answer == (final if recover else qa._GENERATION_FAILED_ANSWER)
+
+    asyncio.run(run())
+    assert checked == ([final] if recover else [])
+    assert memory == ([final] if recover else [])
+    assert all('"answer": "..."' not in frame for frame in frames)
+
+
 def test_history_excludes_failed_attempts(monkeypatch):
     """A failed generate attempt must not leak into the persisted history."""
     monkeypatch.setattr(
@@ -289,15 +333,61 @@ def test_stream_answer_emits_steps_then_done(monkeypatch, retry):
     done_data = json.loads(frames[-1].split("data: ", 1)[1].strip())
     assert done_data["answer"] == "Trả lời stream."
     assert done_data["source_clauses"] == ["4"]
-    partials = [json.loads(frame.split('data: ', 1)[1])['answer']
-                for frame in frames if frame.startswith('event: answer')]
-    assert 'Trả' in partials and partials[-1] == 'Trả lời stream.'
-    if retry:
-        rejected = partials.index('Bản nháp bị loại')
-        assert '' in partials[rejected + 1:]
+    assert all(frame.startswith('event: step\n') for frame in frames[:-1])
+    assert 'Bản nháp bị loại' not in joined
     history = asyncio.run(qa.get_conversation_history('c-9'))
     assert history[-1].answer == done_data['answer']
     assert all('Bản nháp' not in (item.answer or '') for item in history)
+
+
+@pytest.mark.parametrize('reject_all', [False, True])
+def test_stream_withholds_drafts_until_grounding_and_has_one_terminal_event(monkeypatch, reject_all):
+    import json
+
+    frames, checked, memory = [], [], []
+    monkeypatch.setattr(qa, 'retrieve_contract', lambda *a, **kw: [type('D', (), {
+        'page_content': 'Nội dung.', 'metadata': {'clause_number': '4', 'score': .95},
+    })()])
+    _install_model(monkeypatch, [json.dumps({
+        'needs_clarification': False, 'answer': answer, 'cited_clauses': ['4'],
+    }) for answer in ['Nháp chưa đạt.', 'Câu trả lời đã sửa.']])
+
+    async def check(result, state, *args):
+        # No answer may reach the client while the checker is still running.
+        assert all(frame.startswith('event: step\n') for frame in frames)
+        checked.append(result['answer'])
+        await asyncio.sleep(0)
+        return 'Chưa đủ căn cứ.' if reject_all or len(checked) == 1 else ''
+
+    async def save(_id, question, answer, clauses):
+        memory.append(answer)
+
+    monkeypatch.setattr(qa, '_grounding_feedback', check)
+    monkeypatch.setattr(qa, 'save_qa_memory', save)
+
+    async def run():
+        async for frame in qa.stream_answer_events('hỏi', 'c-verified-stream'):
+            frames.append(frame)
+        snapshot = await qa._get_graph().aget_state(qa._qa_config('c-verified-stream'))
+        assert snapshot.values['generate_attempts'] == 2
+        history = await qa.get_conversation_history('c-verified-stream')
+        expected = qa._GENERATION_FAILED_ANSWER if reject_all else 'Câu trả lời đã sửa.'
+        assert history[-1].answer == expected == snapshot.values['messages'][-1].content
+
+    asyncio.run(run())
+    assert checked == ['Nháp chưa đạt.', 'Câu trả lời đã sửa.']
+    assert all(frame.startswith('event: step\n') for frame in frames[:-1])
+    terminal = 'error' if reject_all else 'done'
+    assert frames[-1].startswith(f'event: {terminal}\n')
+    payload = json.loads(frames[-1].split('data: ', 1)[1])
+    if reject_all:
+        assert payload == {'message': qa._GENERATION_FAILED_ANSWER, 'recoverable': True}
+        assert memory == []
+    else:
+        assert payload['answer'] == 'Câu trả lời đã sửa.'
+        assert payload['source_clauses'] == ['4']
+        assert memory == [payload['answer']]
+    assert 'Nháp chưa đạt.' not in ''.join(frames)
 
 
 def test_retrieve_node_forwards_as_of_date(monkeypatch):

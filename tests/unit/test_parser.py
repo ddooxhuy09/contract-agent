@@ -105,7 +105,7 @@ def test_ocr_rejects_confident_fragment_and_keeps_low_confidence_words(tmp_path,
     path = tmp_path / "page.png"
     Image.new("RGB", (100, 200), "white").save(path)
     original = "Điều 1. Tiền lương bằng 703 mức lương cho Bên 4"
-    passes = iter([_ocr_data(original, 40), _ocr_data("Điều 1.", 99)])
+    passes = iter([_ocr_data(original, 40), _ocr_data("Điều 1.", 99), _ocr_data("Điều 1.", 99)])
     monkeypatch.setattr(pytesseract, "image_to_data", lambda *a, **k: next(passes))
     assert parse_document(str(path), ".png") == original
 

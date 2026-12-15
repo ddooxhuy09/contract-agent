@@ -9,6 +9,33 @@ from app.agents import qa_agent as qa
 from app.agents.qa_evidence import topic_articles
 from langchain_core.documents import Document
 
+
+@pytest.mark.parametrize('question', [
+    'Trước khi ký, tôi nên kiểm tra những nội dung chủ yếu nào? Nêu các nhóm nội dung bắt buộc, không cần chép nguyên điều luật.',
+    'Hãy nêu những nội dung bắt buộc; không cần chép lại điều luật.',
+    'Tôi cần danh mục nội dung bắt buộc. Không cần chép nguyên văn luật.',
+    'Nội dung nào bắt buộc trong hợp đồng và cần kiểm tra trước khi ký?',
+    'Hợp đồng phải ghi những nội dung chủ yếu nào?',
+    'Các nội dung phải ghi trong hợp đồng gồm những gì?',
+    'Liệt kê các nội dung phải nêu trong hợp đồng, không chép nguyên văn luật.',
+])
+def test_checklist_request_is_not_a_question_about_copying_procedures(question):
+    assert not qa._asks_contract_writing_only(question)
+    note = qa._focused_answer_note(question)
+    assert 'Không lập danh sách bắt buộc ghi' not in note
+    assert 'giữ câu chữ hiện tại' not in note
+
+
+@pytest.mark.parametrize('question', [
+    'Có bắt buộc ghi toàn bộ thủ tục kỷ luật vào hợp đồng không?',
+    'Có bắt buộc phải nêu chi tiết thủ tục hòa giải trong hợp đồng không?',
+    'Hợp đồng có phải chép lại toàn bộ điều luật không?',
+    'Điều 5 không chép lại từng bước hòa giải có tự làm hợp đồng vi phạm không?',
+])
+def test_actual_question_about_copying_procedures_keeps_focused_scope(question):
+    assert qa._asks_contract_writing_only(question)
+    assert 'Không lập danh sách bắt buộc ghi' in qa._focused_answer_note(question)
+
 LABOR = "Hợp đồng lao động; kỷ luật lao động theo pháp luật."
 
 

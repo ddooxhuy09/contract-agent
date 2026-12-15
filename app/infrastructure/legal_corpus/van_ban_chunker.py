@@ -20,6 +20,10 @@ _ARTICLE_HEADING = re.compile(
     r"^#{1,3}\s*\**\s*(Điều\s+\d+[^\n]*?)\**\s*$",
     re.MULTILINE | re.IGNORECASE,
 )
+_LEGACY_ARTICLE_HEADING = re.compile(
+    r"^[ \t]*(?:\*\*)?(Điều\s+(\d+)\.\s*[^\n]*?)(?:\*\*)?[ \t]*$",
+    re.MULTILINE | re.IGNORECASE,
+)
 _POINT_SPLIT = re.compile(
     r"(?m)^(?:\*?([a-zđ])\)\*?\s+)",
     re.IGNORECASE,
@@ -163,6 +167,10 @@ def build_body_chunks(
     if m_anch:
         # include heading before anchor
         first_article_pos = min(first_article_pos, m_anch.start())
+    if not m_anch:
+        legacy_heading = _LEGACY_ARTICLE_HEADING.search(text)
+        if legacy_heading:
+            first_article_pos = min(first_article_pos, legacy_heading.start())
     preamble = text[:first_article_pos].strip()
     if preamble and len(preamble) > 40:
         chunks.append(
@@ -182,6 +190,14 @@ def build_body_chunks(
         else:
             chunk = _chunk_for_article_leaf(leaf, index, text, articles, doc_id)
         if chunk:
+            article = _parent_article(index, leaf)
+            if article and leaf.level != "Article" and article.id in articles:
+                start, end = articles[article.id]
+                lead = _ARTICLE_ANCHOR.sub("", text[start:_line_start(text, end)]).strip()
+                # The article's unnumbered rule governs every child clause/point too.
+                if lead and lead not in chunk["chunk_text"]:
+                    rubric, _, body = chunk["chunk_text"].partition("\n")
+                    chunk["chunk_text"] = "\n".join((rubric, lead, body)).strip()
             chunks.append(chunk)
 
     # Signature: trailing block after last article content if it looks like signature
@@ -319,11 +335,23 @@ def _chunk_for_article_leaf(
         body = text[s:e]
         body = _ARTICLE_ANCHOR.sub("", body)
         body = _CLAUSE_ANCHOR.sub("", body).strip()
+    recovered = False
+    if not body:
+        # Legacy corpus has bold/plain headings without crawler anchors; never replace its body with a title.
+        number = re.search(r"(?:^|\.)D(\d+)(?:\.|$)", leaf.path)
+        headings = list(_LEGACY_ARTICLE_HEADING.finditer(text))
+        for i, heading in enumerate(headings):
+            if number and heading[2] == number[1]:
+                end = headings[i + 1].start() if i + 1 < len(headings) else len(text)
+                rubric = heading[1].strip("*").strip()
+                body = text[heading.end():end].strip()
+                recovered = True
+                break
     chunk_text = f"{rubric}\n{body}".strip() if body else rubric
     chunk_type = "effectivity" if is_effectivity_title(rubric) else "body"
     return {
         "path": to_ltree_path(doc_id, leaf.path),
-        "source_element_id": leaf.id or None,
+        "source_element_id": None if recovered else leaf.id or None,
         "chunk_type": chunk_type,
         "chunk_text": chunk_text,
         "is_effective": True,

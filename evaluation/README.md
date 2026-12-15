@@ -4,6 +4,8 @@
 
 | Bạn muốn | Mở |
 |---|---|
+| Bộ **100 câu hỏi thực tế lao động–bảo hiểm, đúng định dạng ALQAC** | [`labor_qa_alqac_20261215/PREVIEW.md`](labor_qa_alqac_20261215/PREVIEW.md): 48 Đúng/Sai, 43 trắc nghiệm, 9 tự luận; luật tại 15/12/2026, đề/gold/rubric tách riêng, tái sử dụng 35 tình huống và soạn mới 65 câu. Bộ tự xây, chưa có gold chuyên gia hoặc inference; [hướng dẫn](labor_qa_alqac_20261215/README.md) |
+| Đánh giá **phân tích toàn hợp đồng**, không chạy lại luật chung | [`whole_contract_20261214/README.md`](whole_contract_20261214/README.md): 12 DOCX + 5 scan đã ẩn danh, 213 Điều/mục có nhãn AI, checklist, đối chứng đọc file và công cụ kiểm/chấm; chưa có điểm inference mới |
 | Xem bộ ứng viên mới để duyệt **trước khi chạy hệ thống** | [`defense_candidate_20261203/PREVIEW.md`](defense_candidate_20261203/PREVIEW.md): 54 tình huống, 108 câu; nhãn đề xuất, chưa có gold cuối. Phạm vi và điều kiện kiểm định: [`README`](defense_candidate_20261203/README.md) |
 | Xem **câu hỏi** của 34 case | [`benchmark/v04/PREVIEW_34_MIXED_TEMPORAL_CASES.md`](benchmark/v04/PREVIEW_34_MIXED_TEMPORAL_CASES.md) (bảng dễ đọc) hoặc `benchmark/v04/QUESTIONS_ONLY_NO_GOLD.json` (đầu vào runner) |
 | Xem **đáp án gold** | `benchmark/v04/MIXED_34_TEST_CASES_V04.json`. Runner không đọc file này, chỉ bước chấm điểm đọc |

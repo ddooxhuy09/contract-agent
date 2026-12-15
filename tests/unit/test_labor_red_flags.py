@@ -117,8 +117,9 @@ def test_each_violation_is_its_own_finding_with_its_own_sentence(risks):
     # against its own provisions (Điều 62 / Điều 40 khoản 3), not folded into one generic warning.
     training = keys["training_cost_flat"]
     assert "3 tháng tiền lương" in training.violated_text
-    assert {c.article for c in training.legal_citations} == {"Điều 62", "Điều 40"}
-    assert {c.article for c in keys["forfeit_wage_quit"].legal_citations} == {"Điều 94", "Điều 40"}
+    assert {c.article for c in training.legal_citations} == {"Điều 62"}
+    assert training.severity == "warning"
+    assert {c.article for c in keys["forfeit_wage_quit"].legal_citations} == {"Điều 94"}
 
 
 def test_violation_is_located_from_the_text_not_the_hint():
@@ -222,6 +223,30 @@ def test_every_shown_revised_clause_passes_revalidation(risks):
         assert revised_clause_problems(r.original_clause, r.revised_clause) == [], r.clause_ref
 
 
+def test_training_cost_hint_does_not_assert_a_salary_cap_or_unlawful_termination():
+    flag = next(f for f in _FLAGS if f.key == "training_cost_flat")
+    assert flag.severity == "warning"
+    assert {ref.article for ref in flag.refs} == {62}
+    assert "cần đối chiếu" in flag.reason
+    assert "trái quy định" not in flag.impact
+
+
+def test_wage_forfeiture_hint_keeps_independent_training_obligations():
+    flag = next(f for f in _FLAGS if f.key == "forfeit_wage_quit")
+    assert {ref.article for ref in flag.refs} == {94}
+    assert "thanh toán đầy đủ tiền lương" in flag.action
+    assert "được xác định riêng" in flag.action
+    assert "thỏa thuận hợp pháp" in flag.action
+    assert "chỉ áp dụng nghĩa vụ" not in flag.action
+    assert "chỉ phải bồi thường" not in flag.law_blurb
+
+
+def test_fillable_amount_dots_are_not_a_sentence_break():
+    draft = "Mức lương: .......... đồng/tháng, không thấp hơn mức tối thiểu áp dụng."
+    assert not revised_clause_problems("Mức lương cần thỏa thuận.", draft, check_facts=False)
+    assert revised_clause_problems("Mức lương cần thỏa thuận.", "Mức lương được thỏa thuận. đồng/tháng.", check_facts=False)
+
+
 def test_revalidation_catches_a_bad_rewrite():
     original = _by(_run_without_corpus(SAMPLE.read_text(encoding="utf-8")), "Điều 3").original_clause
     assert revised_clause_problems(original, original)  # unchanged / still illegal
@@ -238,6 +263,13 @@ def test_negated_mention_is_not_a_violation():
         "(ii) Công ty không đơn phương chấm dứt hợp đồng vì lý do kết hôn, mang thai."
     )
     assert revised_clause_problems("Điều 4: x", fixed) == []
+
+
+@pytest.mark.parametrize("marker", ["b)", "đ)", "(ii)", "-"])
+def test_lawful_rewrite_keeps_common_list_markers_without_false_fragment(marker):
+    original = "Điều 8. Điều kiện làm việc."
+    revised = f"Điều 8. Điều kiện làm việc.\n{marker} Người lao động được cung cấp công cụ phù hợp."
+    assert revised_clause_problems(original, revised, check_facts=False) == []
 
 
 def test_revise_clause_text_ot():

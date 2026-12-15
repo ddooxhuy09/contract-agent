@@ -50,13 +50,13 @@ class PgCollaborationRepository:
 
     def conversations(self, contract_id):
         return self._rows(
-            "SELECT * FROM contract_conversations WHERE contract_id=%s ORDER BY updated_at DESC",
+            "SELECT * FROM contract_conversations WHERE contract_id=%s AND deleted_at IS NULL ORDER BY updated_at DESC",
             (contract_id,),
         )
 
     def conversation(self, contract_id, conversation_id):
         return self._one(
-            "SELECT * FROM contract_conversations WHERE contract_id=%s AND conversation_id=%s",
+            "SELECT * FROM contract_conversations WHERE contract_id=%s AND conversation_id=%s AND deleted_at IS NULL",
             (contract_id, conversation_id),
         )
 
@@ -68,11 +68,23 @@ class PgCollaborationRepository:
         )
         return self.conversation(contract_id, cid)
 
+    def delete_conversation(self, contract_id, conversation_id):
+        with get_db() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT busy FROM contract_conversations WHERE contract_id=%s AND conversation_id=%s AND deleted_at IS NULL FOR UPDATE", (contract_id, conversation_id))
+                row = cur.fetchone()
+                if row is None:
+                    raise NotFoundError("Không tìm thấy cuộc hội thoại.")
+                if row[0]:
+                    raise ConflictError("Cuộc hội thoại đang xử lý. Chờ hoàn tất trước khi xóa.")
+                # Keep version/proposal provenance; a tombstone also prevents bootstrap resurrecting the default thread.
+                cur.execute("UPDATE contract_conversations SET deleted_at=NOW() WHERE contract_id=%s AND conversation_id=%s", (contract_id, conversation_id))
+
     def claim_conversation(self, conversation_id, busy, token=None):
         if busy:
             token = str(uuid4())
             rows = self._rows(
-                "UPDATE contract_conversations SET busy=TRUE,busy_token=%s,updated_at=NOW() WHERE conversation_id=%s AND (busy=FALSE OR updated_at<NOW()-INTERVAL '30 minutes') RETURNING conversation_id",
+                "UPDATE contract_conversations SET busy=TRUE,busy_token=%s,updated_at=NOW() WHERE conversation_id=%s AND deleted_at IS NULL AND (busy=FALSE OR updated_at<NOW()-INTERVAL '30 minutes') RETURNING conversation_id",
                 (token, conversation_id),
             )
             if not rows:

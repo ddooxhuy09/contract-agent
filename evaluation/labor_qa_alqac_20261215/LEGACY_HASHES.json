@@ -1,0 +1,8 @@
+{
+  "evaluation/external/alqac2024/inputs.jsonl": "3c2640f91e8662c6bb16b7acf68dd4f60b2bb99b71fb8fe27c5bcd4bc2761be0",
+  "evaluation/external/alqac2024/gold.jsonl": "0e9724ab7532004ebb5b4492f4c57f78de00ed82f3f36a0f3d2f6841bb47a03e",
+  "evaluation/contract_binary_48/inputs.jsonl": "f7479620fbc4ac272ab7ce82f2525765f9512bd1aaf803fd56cb0f44e0c01618",
+  "evaluation/contract_binary_48/gold.jsonl": "f6e1ae7cff573b4c65bb97704d329f474b2cadebfebccc46e9e4158d2646af09",
+  "evaluation/defense_validation_20261207/contracts/inputs.jsonl": "5ff150257e3e0999dbd9b88594efd7058c3502bd7220beebc6142688a2b5640b",
+  "evaluation/defense_validation_20261207/contracts/gold.jsonl": "d170019c78992b646e5435ee84bf043baed4cf2ea5206677b54282a258633725"
+}

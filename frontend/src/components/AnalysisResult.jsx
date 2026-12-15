@@ -14,7 +14,7 @@ import DiscussionPicker from "./DiscussionPicker";
 import { contractName, formatDate, reportText } from "../lib/presentation";
 import { legalExpiryItems } from "../lib/legalExpiry";
 import { safeChatHref } from "../lib/chatPresentation";
-import { riskKey, numberReportRisks, requiredCitations, isCompletenessSummary, normalizeRiskView, completenessNotes } from "../lib/riskDisplay";
+import { riskKey, numberReportRisks, requiredCitations, isCompletenessSummary, normalizeRiskView, completenessNotes, countRiskProblems } from "../lib/riskDisplay";
 import { reportDiscussion } from "../lib/collaboration";
 
 
@@ -183,6 +183,7 @@ export default function AnalysisResult({
             <ExecutiveSummary
               onFilter={showFiltered}
               criticalCount={criticalCount}
+              problemCount={countRiskProblems(actionable)}
               warningCount={warningCount}
               infoCount={infoCount}
               requiredCount={requiredAttention.length}

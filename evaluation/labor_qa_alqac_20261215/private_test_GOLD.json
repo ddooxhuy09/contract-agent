@@ -1,0 +1,1552 @@
+[
+  {
+    "question_id": "LD-DS-01",
+    "question_type": "Đúng/Sai",
+    "text": "Công ty gọi văn bản là “hợp đồng cộng tác viên”, nhưng giao việc có trả lương và trực tiếp quản lý, điều hành, giám sát người làm. Chỉ vì tên gọi đó nên thỏa thuận không thể là hợp đồng lao động. Nhận định này đúng hay sai?",
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "13"
+      }
+    ],
+    "answer": "Sai"
+  },
+  {
+    "question_id": "LD-DS-02",
+    "question_type": "Đúng/Sai",
+    "text": "Một nhân viên văn phòng trưởng thành ký hợp đồng 12 tháng. Công ty chỉ cần giao kết bằng lời nói, không cần văn bản hoặc thông điệp dữ liệu. Nhận định này đúng hay sai?",
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "14"
+      }
+    ],
+    "answer": "Sai"
+  },
+  {
+    "question_id": "LD-DS-03",
+    "question_type": "Đúng/Sai",
+    "text": "Hai bên ký hợp đồng lao động điện tử dưới dạng thông điệp dữ liệu đúng pháp luật về giao dịch điện tử. Hợp đồng đó có giá trị như hợp đồng lao động bằng văn bản. Nhận định này đúng hay sai?",
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "14"
+      }
+    ],
+    "answer": "Đúng"
+  },
+  {
+    "question_id": "LD-DS-04",
+    "question_type": "Đúng/Sai",
+    "text": "Khi tuyển nhân viên, công ty yêu cầu nộp tiền đặt cọc chỉ để bảo đảm người đó thực hiện hợp đồng lao động. Việc yêu cầu này bị pháp luật cấm. Nhận định này đúng hay sai?",
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "17"
+      }
+    ],
+    "answer": "Đúng"
+  },
+  {
+    "question_id": "LD-DS-05",
+    "question_type": "Đúng/Sai",
+    "text": "Công ty được giữ bản chính bằng đại học của nhân viên cho đến khi nghỉ việc nếu nhân viên đã ký giấy đồng ý. Nhận định này đúng hay sai?",
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "17"
+      }
+    ],
+    "answer": "Sai"
+  },
+  {
+    "question_id": "LD-DS-06",
+    "question_type": "Đúng/Sai",
+    "text": "Phụ lục chỉ diễn giải cách trả lương, không sửa hợp đồng: hợp đồng chính ghi 16 triệu đồng/tháng, phụ lục ghi 14 triệu đồng/tháng. Khi hai nội dung dẫn đến cách hiểu khác nhau, phải thực hiện theo hợp đồng chính. Nhận định này đúng hay sai?",
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "22"
+      }
+    ],
+    "answer": "Đúng"
+  },
+  {
+    "question_id": "LD-TN-01",
+    "question_type": "Trắc nghiệm",
+    "text": "Một nhân viên 28 tuổi làm việc thường xuyên cho doanh nghiệp, không thuộc trường hợp ngoại lệ. Thời hạn tối đa của một hợp đồng lao động xác định thời hạn là bao lâu?",
+    "choices": {
+      "A": "12 tháng",
+      "B": "24 tháng",
+      "C": "36 tháng",
+      "D": "60 tháng"
+    },
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "20"
+      }
+    ],
+    "answer": "C"
+  },
+  {
+    "question_id": "LD-TN-02",
+    "question_type": "Trắc nghiệm",
+    "text": "Hợp đồng 24 tháng đã hết hạn, nhân viên vẫn làm việc; quá 30 ngày hai bên chưa ký hợp đồng mới. Không có ngoại lệ pháp luật. Hợp đồng chuyển thành loại nào?",
+    "choices": {
+      "A": "Tự chấm dứt và không còn quan hệ lao động",
+      "B": "Không xác định thời hạn",
+      "C": "Tự gia hạn thêm 24 tháng",
+      "D": "Hợp đồng thử việc"
+    },
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "20"
+      }
+    ],
+    "answer": "B"
+  },
+  {
+    "question_id": "LD-TN-03",
+    "question_type": "Trắc nghiệm",
+    "text": "Công ty muốn kéo dài thời hạn của hợp đồng lao động bằng phụ lục. Cách hiểu nào đúng?",
+    "choices": {
+      "A": "Được nếu người lao động ký",
+      "B": "Được nếu kéo dài dưới 12 tháng",
+      "C": "Được nếu không giảm lương",
+      "D": "Phụ lục không được sửa thời hạn hợp đồng lao động"
+    },
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "22"
+      }
+    ],
+    "answer": "D"
+  },
+  {
+    "question_id": "LD-TN-04",
+    "question_type": "Trắc nghiệm",
+    "text": "Nhân viên phát hiện hợp đồng ghi sai địa điểm làm việc đã thỏa thuận. Muốn sửa nội dung hợp đồng, bên đề nghị phải thông báo nội dung cần sửa trước ít nhất bao nhiêu ngày làm việc?",
+    "choices": {
+      "A": "03 ngày làm việc",
+      "B": "05 ngày làm việc",
+      "C": "07 ngày làm việc",
+      "D": "30 ngày làm việc"
+    },
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "33"
+      }
+    ],
+    "answer": "A"
+  },
+  {
+    "question_id": "LD-TN-05",
+    "question_type": "Trắc nghiệm",
+    "text": "Nhân sự cần kiểm tra hộ chiếu gốc của ứng viên để đối chiếu hồ sơ. Cách nào phù hợp với điều cấm giữ giấy tờ gốc?",
+    "choices": {
+      "A": "Giữ đến hết thử việc",
+      "B": "Giữ đến khi bàn giao xong khi nghỉ việc",
+      "C": "Đối chiếu rồi trả lại ngay, chỉ lưu bản sao khi phù hợp",
+      "D": "Giữ và viết biên nhận thay hộ chiếu"
+    },
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "17"
+      }
+    ],
+    "answer": "C"
+  },
+  {
+    "question_id": "LD-TL-01",
+    "question_type": "Tự luận",
+    "text": "Tôi làm nhân viên văn phòng tại doanh nghiệp tư nhân. Trước khi ký, tôi nên kiểm tra những nội dung chủ yếu nào trong hợp đồng để biết rõ công việc và quyền lợi của mình? Nêu các nhóm nội dung bắt buộc, không cần chép nguyên điều luật.",
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "21"
+      }
+    ],
+    "answer": "Kiểm tra thông tin người sử dụng lao động/người ký và người lao động; công việc, địa điểm, thời hạn; lương, hình thức và kỳ trả, phụ cấp/bổ sung, nâng lương; giờ làm và nghỉ; bảo hộ lao động; BHXH, BHYT, BHTN; đào tạo, bồi dưỡng kỹ năng."
+  },
+  {
+    "question_id": "LD-DS-07",
+    "question_type": "Đúng/Sai",
+    "text": "Một kỹ sư kiểm thử phần mềm làm công việc yêu cầu bằng đại học, không phải người quản lý doanh nghiệp. Hai bên được thỏa thuận thử việc 90 ngày cho công việc đó. Nhận định này đúng hay sai?",
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "25"
+      }
+    ],
+    "answer": "Sai"
+  },
+  {
+    "question_id": "LD-DS-08",
+    "question_type": "Đúng/Sai",
+    "text": "Công việc có lương thỏa thuận 10 triệu đồng/tháng. Hai bên thỏa thuận lương thử việc 8,5 triệu đồng/tháng; xét riêng tỷ lệ lương thử việc, mức này đáp ứng sàn luật định. Nhận định này đúng hay sai?",
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "26"
+      }
+    ],
+    "answer": "Đúng"
+  },
+  {
+    "question_id": "LD-DS-09",
+    "question_type": "Đúng/Sai",
+    "text": "Nhân viên đang thử việc muốn dừng vì công việc không phù hợp. Trong thời gian thử việc, người đó có quyền hủy bỏ thỏa thuận thử việc mà không cần báo trước và không phải bồi thường. Nhận định này đúng hay sai?",
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "27"
+      }
+    ],
+    "answer": "Đúng"
+  },
+  {
+    "question_id": "LD-DS-10",
+    "question_type": "Đúng/Sai",
+    "text": "Nhân viên đã thử việc một lần cho đúng công việc kế toán đó. Công ty được yêu cầu thử việc lần thứ hai cũng cho công việc ấy để có thêm thời gian đánh giá. Nhận định này đúng hay sai?",
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "25"
+      }
+    ],
+    "answer": "Sai"
+  },
+  {
+    "question_id": "LD-TN-06",
+    "question_type": "Trắc nghiệm",
+    "text": "Công việc bán hàng chỉ được giao kết bằng hợp đồng lao động thời hạn 20 ngày. Quy định nào áp dụng về thử việc?",
+    "choices": {
+      "A": "Được thử 6 ngày làm việc",
+      "B": "Được thử 30 ngày",
+      "C": "Được thử nếu trả đủ lương",
+      "D": "Không áp dụng thử việc với HĐLĐ dưới 01 tháng"
+    },
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "24"
+      }
+    ],
+    "answer": "D"
+  },
+  {
+    "question_id": "LD-TN-07",
+    "question_type": "Trắc nghiệm",
+    "text": "Nhân viên thu ngân làm công việc không thuộc nhóm quản lý doanh nghiệp, không đòi hỏi trình độ cao đẳng hay trung cấp, không thuộc nhóm công nhân kỹ thuật/nhân viên nghiệp vụ. Trần thử việc cho nhóm công việc khác này là bao nhiêu?",
+    "choices": {
+      "A": "06 ngày làm việc",
+      "B": "15 ngày theo lịch",
+      "C": "30 ngày theo lịch",
+      "D": "60 ngày theo lịch"
+    },
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "25"
+      }
+    ],
+    "answer": "A"
+  },
+  {
+    "question_id": "LD-TN-08",
+    "question_type": "Trắc nghiệm",
+    "text": "Tôi làm công việc cần trình độ trung cấp, không thuộc nhóm quản lý hoặc trình độ từ cao đẳng. Thời gian thử việc tối đa là bao nhiêu?",
+    "choices": {
+      "A": "06 ngày làm việc",
+      "B": "60 ngày",
+      "C": "30 ngày",
+      "D": "180 ngày"
+    },
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "25"
+      }
+    ],
+    "answer": "C"
+  },
+  {
+    "question_id": "LD-TL-02",
+    "question_type": "Tự luận",
+    "text": "Tôi ký hợp đồng lao động có nội dung thử việc cho vị trí kỹ sư yêu cầu bằng đại học, không quản lý doanh nghiệp: thử 90 ngày và hưởng 80% lương công việc. Hai điểm này cần sửa thế nào? Khi kết thúc thử việc công ty phải làm gì?",
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "25"
+      },
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "26"
+      },
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "27"
+      }
+    ],
+    "answer": "Giảm thời gian thử việc xuống tối đa 60 ngày, nâng lương lên ít nhất 85% lương công việc. Công ty thông báo kết quả; nếu đạt thì tiếp tục thực hiện HĐLĐ đã giao kết, nếu không đạt thì chấm dứt theo quy định."
+  },
+  {
+    "question_id": "LD-DS-11",
+    "question_type": "Đúng/Sai",
+    "text": "Nhân viên hưởng lương tháng đang làm việc bình thường, không có bất khả kháng. Công ty có thể chỉ trả lương khi có lợi nhuận, không cần kỳ trả cố định. Nhận định này đúng hay sai?",
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "94"
+      },
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "97"
+      }
+    ],
+    "answer": "Sai"
+  },
+  {
+    "question_id": "LD-DS-12",
+    "question_type": "Đúng/Sai",
+    "text": "Công ty trả lương qua tài khoản cá nhân của nhân viên thì phải chịu các loại phí liên quan đến mở tài khoản và chuyển tiền lương. Nhận định này đúng hay sai?",
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "96"
+      }
+    ],
+    "answer": "Đúng"
+  },
+  {
+    "question_id": "LD-DS-13",
+    "question_type": "Đúng/Sai",
+    "text": "Lương tháng đã thỏa thuận được trả một lần vào ngày 05 tháng kế tiếp. Xét riêng tính chu kỳ trả lương, việc chọn ngày đó không tự là vi phạm. Nhận định này đúng hay sai?",
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "97"
+      }
+    ],
+    "answer": "Đúng"
+  },
+  {
+    "question_id": "LD-DS-14",
+    "question_type": "Đúng/Sai",
+    "text": "Mỗi lần trả lương, công ty chỉ cần thông báo số tiền thực nhận, không cần bảng kê các khoản lương làm thêm và khấu trừ. Nhận định này đúng hay sai?",
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "95"
+      }
+    ],
+    "answer": "Sai"
+  },
+  {
+    "question_id": "LD-DS-15",
+    "question_type": "Đúng/Sai",
+    "text": "Người lao động làm hỏng thiết bị và có căn cứ khấu trừ để bồi thường đúng luật. Mức khấu trừ tiền lương hằng tháng vẫn không được quá 30% lương thực trả sau các khoản BHXH, BHYT, BHTN và thuế thu nhập cá nhân. Nhận định này đúng hay sai?",
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "102"
+      }
+    ],
+    "answer": "Đúng"
+  },
+  {
+    "question_id": "LD-DS-16",
+    "question_type": "Đúng/Sai",
+    "text": "Đơn hàng giảm, không có sự kiện bất khả kháng. Công ty được tự ý dời kỳ trả lương chỉ vì đang kinh doanh khó khăn. Nhận định này đúng hay sai?",
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "94"
+      },
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "97"
+      }
+    ],
+    "answer": "Sai"
+  },
+  {
+    "question_id": "LD-DS-17",
+    "question_type": "Đúng/Sai",
+    "text": "Người lao động được biết lý do khấu trừ tiền lương của mình khi công ty thực hiện khấu trừ. Nhận định này đúng hay sai?",
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "102"
+      }
+    ],
+    "answer": "Đúng"
+  },
+  {
+    "question_id": "LD-TN-09",
+    "question_type": "Trắc nghiệm",
+    "text": "Một người làm thêm ban ngày vào ngày làm việc bình thường, không phải ngày nghỉ/lễ. Mức trả tối thiểu theo tiền lương giờ thực trả của công việc là bao nhiêu?",
+    "choices": {
+      "A": "100%",
+      "B": "150%",
+      "C": "200%",
+      "D": "300%"
+    },
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "98"
+      }
+    ],
+    "answer": "B"
+  },
+  {
+    "question_id": "LD-TN-10",
+    "question_type": "Trắc nghiệm",
+    "text": "Tôi làm thêm ban ngày vào ngày nghỉ hằng tuần, không trùng ngày lễ. Mức lương làm thêm tối thiểu là bao nhiêu?",
+    "choices": {
+      "A": "100%",
+      "B": "150%",
+      "C": "180%",
+      "D": "200%"
+    },
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "98"
+      }
+    ],
+    "answer": "D"
+  },
+  {
+    "question_id": "LD-TN-11",
+    "question_type": "Trắc nghiệm",
+    "text": "Người hưởng lương ngày làm thêm ban ngày vào ngày lễ có hưởng lương. Mức lương làm thêm tối thiểu, chưa kể tiền lương ngày lễ được hưởng, là bao nhiêu?",
+    "choices": {
+      "A": "300%",
+      "B": "200%",
+      "C": "150%",
+      "D": "100%"
+    },
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "98"
+      }
+    ],
+    "answer": "A"
+  },
+  {
+    "question_id": "LD-TN-12",
+    "question_type": "Trắc nghiệm",
+    "text": "Không làm thêm giờ nhưng làm việc vào ban đêm. Ngoài tiền lương công việc, người lao động được trả thêm ít nhất bao nhiêu phần trăm theo tiền lương của ngày làm việc bình thường?",
+    "choices": {
+      "A": "10%",
+      "B": "20%",
+      "C": "30%",
+      "D": "50%"
+    },
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "98"
+      }
+    ],
+    "answer": "C"
+  },
+  {
+    "question_id": "LD-TN-13",
+    "question_type": "Trắc nghiệm",
+    "text": "Do bất khả kháng, công ty đã tìm mọi biện pháp khắc phục mà vẫn không trả lương đúng hạn. Thời gian chậm tối đa theo Bộ luật Lao động là bao lâu?",
+    "choices": {
+      "A": "15 ngày",
+      "B": "30 ngày",
+      "C": "45 ngày",
+      "D": "60 ngày"
+    },
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "97"
+      }
+    ],
+    "answer": "B"
+  },
+  {
+    "question_id": "LD-TN-14",
+    "question_type": "Trắc nghiệm",
+    "text": "Công ty chậm lương do bất khả kháng, đã tìm mọi biện pháp khắc phục. Chậm từ bao nhiêu ngày trở lên thì phải đền bù khoản tiền tối thiểu theo lãi suất luật định?",
+    "choices": {
+      "A": "03 ngày",
+      "B": "07 ngày",
+      "C": "10 ngày",
+      "D": "15 ngày"
+    },
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "97"
+      }
+    ],
+    "answer": "D"
+  },
+  {
+    "question_id": "LD-TL-03",
+    "question_type": "Tự luận",
+    "text": "Tôi hưởng lương tháng. Công ty muốn trả gộp ba tháng một lần và không đưa bảng kê lương. Tôi cần yêu cầu sửa hai việc gì?",
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "95"
+      },
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "97"
+      }
+    ],
+    "answer": "Yêu cầu trả lương tháng một lần hoặc nửa tháng một lần, ấn định thời điểm có tính chu kỳ; mỗi lần trả phải thông báo bảng kê ghi tiền lương, tiền làm thêm, làm ban đêm và nội dung/số tiền khấu trừ nếu có."
+  },
+  {
+    "question_id": "LD-DS-18",
+    "question_type": "Đúng/Sai",
+    "text": "Nhân viên làm theo chế độ ngày được thỏa thuận 9 giờ làm việc bình thường mỗi ngày, không tính giờ làm thêm. Chỉ cần tổng tuần dưới 48 giờ thì lịch này luôn hợp pháp. Nhận định này đúng hay sai?",
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "105"
+      }
+    ],
+    "answer": "Sai"
+  },
+  {
+    "question_id": "LD-DS-19",
+    "question_type": "Đúng/Sai",
+    "text": "Công ty áp dụng chế độ tuần, đã thông báo cho nhân viên: 9 giờ làm việc bình thường/ngày, 5 ngày/tuần, không có làm thêm. Xét riêng giới hạn giờ làm bình thường, lịch này nằm trong trần luật định. Nhận định này đúng hay sai?",
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "105"
+      }
+    ],
+    "answer": "Đúng"
+  },
+  {
+    "question_id": "LD-DS-20",
+    "question_type": "Đúng/Sai",
+    "text": "Trong tình huống làm thêm thông thường, không thuộc trường hợp đặc biệt tại Điều 108, công ty phải có sự đồng ý của người lao động khi huy động làm thêm. Nhận định này đúng hay sai?",
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "107"
+      },
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "108"
+      }
+    ],
+    "answer": "Đúng"
+  },
+  {
+    "question_id": "LD-DS-21",
+    "question_type": "Đúng/Sai",
+    "text": "Đã được nhân viên đồng ý thì công ty có thể bố trí làm thêm 60 giờ trong một tháng, trong quan hệ lao động thông thường không có quy định đặc thù khác. Nhận định này đúng hay sai?",
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "107"
+      }
+    ],
+    "answer": "Sai"
+  },
+  {
+    "question_id": "LD-DS-22",
+    "question_type": "Đúng/Sai",
+    "text": "Nhân viên mang thai tháng thứ 7 làm việc tại thành phố. Công ty được bố trí làm thêm giờ nếu người đó tự nguyện ký giấy đồng ý. Nhận định này đúng hay sai?",
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "137"
+      }
+    ],
+    "answer": "Sai"
+  },
+  {
+    "question_id": "LD-DS-23",
+    "question_type": "Đúng/Sai",
+    "text": "Lao động nữ đang nuôi con dưới 12 tháng tuổi được nghỉ mỗi ngày 60 phút trong thời gian làm việc và vẫn hưởng đủ lương theo hợp đồng. Nhận định này đúng hay sai?",
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "137"
+      }
+    ],
+    "answer": "Đúng"
+  },
+  {
+    "question_id": "LD-TN-15",
+    "question_type": "Trắc nghiệm",
+    "text": "Một nhân viên đã làm ca sáng, sau đó được chuyển sang ca tối. Theo quy định nghỉ chuyển ca, người đó phải được nghỉ tối thiểu bao nhiêu giờ trước ca mới?",
+    "choices": {
+      "A": "08 giờ",
+      "B": "10 giờ",
+      "C": "12 giờ",
+      "D": "24 giờ"
+    },
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "110"
+      }
+    ],
+    "answer": "C"
+  },
+  {
+    "question_id": "LD-TN-16",
+    "question_type": "Trắc nghiệm",
+    "text": "Nhân viên làm ban ngày từ đủ 6 giờ, không phải ca liên tục. Thời gian nghỉ giữa giờ tối thiểu liên tục là bao nhiêu?",
+    "choices": {
+      "A": "30 phút",
+      "B": "15 phút",
+      "C": "45 phút",
+      "D": "60 phút"
+    },
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "109"
+      }
+    ],
+    "answer": "A"
+  },
+  {
+    "question_id": "LD-TN-17",
+    "question_type": "Trắc nghiệm",
+    "text": "Tôi làm ban đêm từ đủ 6 giờ. Thời gian nghỉ giữa giờ liên tục tối thiểu là bao nhiêu?",
+    "choices": {
+      "A": "20 phút",
+      "B": "30 phút",
+      "C": "35 phút",
+      "D": "45 phút"
+    },
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "109"
+      }
+    ],
+    "answer": "D"
+  },
+  {
+    "question_id": "LD-TN-18",
+    "question_type": "Trắc nghiệm",
+    "text": "Nhân viên văn phòng có thể được bố trí nghỉ tuần vào ngày nào theo Bộ luật Lao động?",
+    "choices": {
+      "A": "Bắt buộc Chủ nhật trong mọi trường hợp",
+      "B": "Chủ nhật hoặc ngày xác định khác trong tuần, ghi vào nội quy lao động",
+      "C": "Bất kỳ lúc nào quản lý muốn, không cần ngày xác định",
+      "D": "Chỉ ngày thứ Bảy"
+    },
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "111"
+      }
+    ],
+    "answer": "B"
+  },
+  {
+    "question_id": "LD-TN-19",
+    "question_type": "Trắc nghiệm",
+    "text": "Ngoài các trường hợp đặc biệt do chu kỳ lao động không thể nghỉ tuần, mỗi tuần người lao động được nghỉ ít nhất bao nhiêu giờ liên tục?",
+    "choices": {
+      "A": "12 giờ",
+      "B": "18 giờ",
+      "C": "24 giờ",
+      "D": "36 giờ"
+    },
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "111"
+      }
+    ],
+    "answer": "C"
+  },
+  {
+    "question_id": "LD-TL-04",
+    "question_type": "Tự luận",
+    "text": "Lịch làm việc của tôi chỉ ghi 8 giờ/ngày và 26 ngày công/tháng. Có thể chỉ dựa vào đó kết luận chắc chắn vượt trần 48 giờ/tuần không? Cần kiểm tra thêm gì?",
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "105"
+      },
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "107"
+      },
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "111"
+      }
+    ],
+    "answer": "Chưa đủ để kết luận chắc chắn: một tháng không mặc định bằng bốn tuần. Cần lịch cụ thể từng tuần, số ngày và giờ làm bình thường, chế độ tính theo ngày/tuần và thời gian nghỉ; tách giờ làm thêm để đối chiếu riêng giới hạn áp dụng."
+  },
+  {
+    "question_id": "LD-DS-24",
+    "question_type": "Đúng/Sai",
+    "text": "Nhân viên trưởng thành, không khuyết tật, làm việc đủ 12 tháng trong điều kiện bình thường được nghỉ hằng năm tối thiểu 12 ngày làm việc hưởng nguyên lương. Nhận định này đúng hay sai?",
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "113"
+      }
+    ],
+    "answer": "Đúng"
+  },
+  {
+    "question_id": "LD-DS-25",
+    "question_type": "Đúng/Sai",
+    "text": "Nhân viên làm việc mới 8 tháng cho công ty thì chưa được tính bất kỳ ngày nghỉ hằng năm nào. Nhận định này đúng hay sai?",
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "113"
+      }
+    ],
+    "answer": "Sai"
+  },
+  {
+    "question_id": "LD-DS-26",
+    "question_type": "Đúng/Sai",
+    "text": "Hai bên có thể thỏa thuận nghỉ gộp phép năm tối đa 3 năm một lần. Nhận định này đúng hay sai?",
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "113"
+      }
+    ],
+    "answer": "Đúng"
+  },
+  {
+    "question_id": "LD-DS-27",
+    "question_type": "Đúng/Sai",
+    "text": "Khi nhân viên kết hôn, công ty có thể bắt dùng phép năm thay cho quyền nghỉ việc riêng hưởng nguyên lương 3 ngày theo luật. Nhận định này đúng hay sai?",
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "115"
+      }
+    ],
+    "answer": "Sai"
+  },
+  {
+    "question_id": "LD-DS-28",
+    "question_type": "Đúng/Sai",
+    "text": "Nhân viên nghỉ việc, còn ngày phép năm chưa nghỉ. Công ty không bao giờ phải trả tiền cho những ngày còn lại vì không quy đổi phép ra tiền. Nhận định này đúng hay sai?",
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "113"
+      }
+    ],
+    "answer": "Sai"
+  },
+  {
+    "question_id": "LD-TN-20",
+    "question_type": "Trắc nghiệm",
+    "text": "Làm việc đủ mỗi 5 năm cho cùng một người sử dụng lao động, số ngày nghỉ hằng năm được tăng thêm bao nhiêu?",
+    "choices": {
+      "A": "01 ngày",
+      "B": "02 ngày",
+      "C": "03 ngày",
+      "D": "05 ngày"
+    },
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "114"
+      }
+    ],
+    "answer": "A"
+  },
+  {
+    "question_id": "LD-TN-21",
+    "question_type": "Trắc nghiệm",
+    "text": "Con đẻ của nhân viên kết hôn. Nhân viên thông báo cho công ty thì được nghỉ việc riêng hưởng nguyên lương bao nhiêu ngày?",
+    "choices": {
+      "A": "Không có ngày nào",
+      "B": "03 ngày",
+      "C": "01 ngày",
+      "D": "05 ngày"
+    },
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "115"
+      }
+    ],
+    "answer": "C"
+  },
+  {
+    "question_id": "LD-TN-22",
+    "question_type": "Trắc nghiệm",
+    "text": "Cha đẻ của nhân viên qua đời. Người đó thông báo với công ty và được nghỉ việc riêng hưởng nguyên lương bao nhiêu ngày?",
+    "choices": {
+      "A": "01 ngày",
+      "B": "02 ngày",
+      "C": "05 ngày",
+      "D": "03 ngày"
+    },
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "115"
+      }
+    ],
+    "answer": "D"
+  },
+  {
+    "question_id": "LD-TN-23",
+    "question_type": "Trắc nghiệm",
+    "text": "Ngày nghỉ lễ hưởng lương trùng với ngày nghỉ hằng tuần của nhân viên. Quyền nghỉ bù theo luật là gì?",
+    "choices": {
+      "A": "Mất ngày nghỉ tuần",
+      "B": "Nghỉ bù ngày nghỉ tuần vào ngày làm việc kế tiếp",
+      "C": "Chỉ được bù nếu công ty có lợi nhuận",
+      "D": "Bắt buộc dùng phép năm"
+    },
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "111"
+      }
+    ],
+    "answer": "B"
+  },
+  {
+    "question_id": "LD-TL-05",
+    "question_type": "Tự luận",
+    "text": "Tôi làm công việc trong điều kiện bình thường, trưởng thành và không khuyết tật, đã làm đủ 12 tháng rồi nghỉ việc. Tôi được tính 12 ngày phép năm nhưng mới nghỉ 5 ngày. Công ty phải xử lý 7 ngày còn lại thế nào?",
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "113"
+      }
+    ],
+    "answer": "Công ty phải thanh toán tiền lương cho 7 ngày nghỉ hằng năm chưa nghỉ khi thôi việc; không được tự xóa số ngày này chỉ vì quan hệ lao động kết thúc."
+  },
+  {
+    "question_id": "LD-DS-29",
+    "question_type": "Đúng/Sai",
+    "text": "Nhân viên hợp đồng không xác định thời hạn, không thuộc ngành nghề báo trước đặc thù và không có căn cứ nghỉ ngay, đã báo trước đủ 45 ngày. Quyền đơn phương nghỉ việc không phụ thuộc công ty ký duyệt đơn. Nhận định này đúng hay sai?",
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "35"
+      }
+    ],
+    "answer": "Đúng"
+  },
+  {
+    "question_id": "LD-DS-30",
+    "question_type": "Đúng/Sai",
+    "text": "Người lao động thuộc hợp đồng không xác định thời hạn, không thuộc ngoại lệ báo trước, muốn nghỉ vì lý do cá nhân thông thường thì chỉ cần báo trước 15 ngày. Nhận định này đúng hay sai?",
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "35"
+      }
+    ],
+    "answer": "Sai"
+  },
+  {
+    "question_id": "LD-DS-31",
+    "question_type": "Đúng/Sai",
+    "text": "Công ty trả thiếu lương, không thuộc ngoại lệ bất khả kháng tại khoản 4 Điều 97. Người lao động có quyền đơn phương chấm dứt mà không cần báo trước. Nhận định này đúng hay sai?",
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "35"
+      },
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "97"
+      }
+    ],
+    "answer": "Đúng"
+  },
+  {
+    "question_id": "LD-DS-32",
+    "question_type": "Đúng/Sai",
+    "text": "Nhân viên đã chấm dứt hợp đồng hợp pháp. Công ty được giữ toàn bộ lương vô thời hạn cho đến khi hoàn tất bàn giao, dù vượt thời hạn thanh toán theo luật. Nhận định này đúng hay sai?",
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "48"
+      },
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "94"
+      }
+    ],
+    "answer": "Sai"
+  },
+  {
+    "question_id": "LD-DS-33",
+    "question_type": "Đúng/Sai",
+    "text": "Nhân viên đã báo trước đủ thời hạn theo luật và đến ngày nghỉ hợp pháp. Công ty được đơn phương buộc người đó tiếp tục làm việc thêm 30 ngày để đào tạo người thay thế. Nhận định này đúng hay sai?",
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "35"
+      }
+    ],
+    "answer": "Sai"
+  },
+  {
+    "question_id": "LD-DS-34",
+    "question_type": "Đúng/Sai",
+    "text": "Công ty không được đơn phương chấm dứt hợp đồng chỉ vì nhân viên nữ kết hôn hoặc mang thai. Nhận định này đúng hay sai?",
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "137"
+      }
+    ],
+    "answer": "Đúng"
+  },
+  {
+    "question_id": "LD-TN-24",
+    "question_type": "Trắc nghiệm",
+    "text": "Nhân viên làm theo HĐLĐ xác định thời hạn 24 tháng, nghề thông thường, nghỉ vì lý do cá nhân và không có căn cứ nghỉ ngay. Thời hạn báo trước tối thiểu là bao nhiêu?",
+    "choices": {
+      "A": "03 ngày làm việc",
+      "B": "15 ngày",
+      "C": "45 ngày",
+      "D": "30 ngày"
+    },
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "35"
+      }
+    ],
+    "answer": "D"
+  },
+  {
+    "question_id": "LD-TN-25",
+    "question_type": "Trắc nghiệm",
+    "text": "Nhân viên có HĐLĐ thời hạn 8 tháng, nghề thông thường, không thuộc trường hợp nghỉ không báo trước. Thời hạn báo trước tối thiểu là bao nhiêu?",
+    "choices": {
+      "A": "03 ngày làm việc",
+      "B": "07 ngày theo lịch",
+      "C": "15 ngày theo lịch",
+      "D": "30 ngày theo lịch"
+    },
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "35"
+      }
+    ],
+    "answer": "A"
+  },
+  {
+    "question_id": "LD-TN-26",
+    "question_type": "Trắc nghiệm",
+    "text": "Hai bên chấm dứt HĐLĐ, không thuộc các trường hợp được kéo dài thanh toán. Thời hạn thông thường để thanh toán đầy đủ quyền lợi là bao lâu kể từ ngày chấm dứt?",
+    "choices": {
+      "A": "07 ngày theo lịch",
+      "B": "30 ngày làm việc",
+      "C": "14 ngày làm việc",
+      "D": "45 ngày theo lịch"
+    },
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "48"
+      }
+    ],
+    "answer": "C"
+  },
+  {
+    "question_id": "LD-TN-27",
+    "question_type": "Trắc nghiệm",
+    "text": "Sau khi nhân viên nghỉ việc, công ty có trách nhiệm gì với sổ/thông tin đóng BHXH và BHTN?",
+    "choices": {
+      "A": "Chỉ xác nhận nếu nhân viên không khiếu nại",
+      "B": "Hoàn thành thủ tục xác nhận thời gian đóng và trả lại bản chính giấy tờ đã giữ",
+      "C": "Có thể giữ đến khi tuyển được người mới",
+      "D": "Nhân viên phải tự xin mọi xác nhận, công ty không liên quan"
+    },
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "48"
+      }
+    ],
+    "answer": "B"
+  },
+  {
+    "question_id": "LD-TN-28",
+    "question_type": "Trắc nghiệm",
+    "text": "Công ty định đơn phương chấm dứt HĐLĐ vì nhân viên thường xuyên không hoàn thành công việc. Mức độ hoàn thành phải được xác định theo căn cứ nào?",
+    "choices": {
+      "A": "Chỉ cảm nhận của giám đốc",
+      "B": "Chỉ doanh thu chung của công ty",
+      "C": "Chỉ một lời phàn nàn bất kỳ",
+      "D": "Tiêu chí đánh giá trong quy chế của người sử dụng lao động, ban hành theo yêu cầu luật định"
+    },
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "36"
+      }
+    ],
+    "answer": "D"
+  },
+  {
+    "question_id": "LD-TL-06",
+    "question_type": "Tự luận",
+    "text": "Tôi có hợp đồng không xác định thời hạn, công việc không có thời hạn báo trước đặc thù. Tôi nghỉ vì lý do cá nhân, đã báo trước đủ 45 ngày. Công ty chưa duyệt đơn và yêu cầu bàn giao thêm 30 ngày sau ngày nghỉ, giữ lương đến lúc xong. Tôi có thể yêu cầu gì?",
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "35"
+      },
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "48"
+      },
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "94"
+      }
+    ],
+    "answer": "Có thể thực hiện quyền đơn phương chấm dứt khi đủ điều kiện báo trước, không cần công ty duyệt; thực hiện bàn giao hợp lý trong thời gian còn làm việc, không chấp nhận việc công ty đơn phương kéo dài thêm. Yêu cầu thanh toán trong thời hạn luật định; việc chưa xong bàn giao không cho phép giữ lương vô thời hạn. Thời hạn thông thường 14 ngày làm việc, trường hợp luật liệt kê có thể kéo dài nhưng không quá 30 ngày."
+  },
+  {
+    "question_id": "LD-DS-35",
+    "question_type": "Đúng/Sai",
+    "text": "Nhân viên đi muộn. Công ty được phạt tiền rồi trừ vào tiền lương đã phát sinh như một hình thức kỷ luật lao động. Nhận định này đúng hay sai?",
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "127"
+      }
+    ],
+    "answer": "Sai"
+  },
+  {
+    "question_id": "LD-DS-36",
+    "question_type": "Đúng/Sai",
+    "text": "Trong xử lý kỷ luật lao động, người sử dụng lao động phải chứng minh lỗi của người lao động. Nhận định này đúng hay sai?",
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "122"
+      }
+    ],
+    "answer": "Đúng"
+  },
+  {
+    "question_id": "LD-DS-37",
+    "question_type": "Đúng/Sai",
+    "text": "Hợp đồng đào tạo nghề giữa công ty tài trợ và người lao động phải làm thành 2 bản, mỗi bên giữ 1 bản. Nhận định này đúng hay sai?",
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "62"
+      }
+    ],
+    "answer": "Đúng"
+  },
+  {
+    "question_id": "LD-DS-38",
+    "question_type": "Đúng/Sai",
+    "text": "Chỉ vì hợp đồng lao động không ghi đủ thời hạn cam kết sau đào tạo nên có thể kết luận chắc chắn hai bên không ký hợp đồng đào tạo nghề riêng. Nhận định này đúng hay sai?",
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "62"
+      }
+    ],
+    "answer": "Sai"
+  },
+  {
+    "question_id": "LD-TN-29",
+    "question_type": "Trắc nghiệm",
+    "text": "Hình thức nào sau đây thuộc các hình thức kỷ luật lao động được luật liệt kê?",
+    "choices": {
+      "A": "Phạt 200.000 đồng mỗi lần đi muộn",
+      "B": "Giữ lương tháng cuối",
+      "C": "Khiển trách",
+      "D": "Giữ bằng đại học"
+    },
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "124"
+      },
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "127"
+      },
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "17"
+      }
+    ],
+    "answer": "C"
+  },
+  {
+    "question_id": "LD-TN-30",
+    "question_type": "Trắc nghiệm",
+    "text": "Nhân viên gây thiệt hại không nghiêm trọng do sơ suất, giá trị không quá 10 tháng lương tối thiểu vùng áp dụng tại nơi làm việc. Theo trường hợp này, mức bồi thường tối đa là bao nhiêu?",
+    "choices": {
+      "A": "01 tháng lương",
+      "B": "03 tháng tiền lương",
+      "C": "06 tháng tiền lương",
+      "D": "Toàn bộ lương của cả năm"
+    },
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "129"
+      }
+    ],
+    "answer": "B"
+  },
+  {
+    "question_id": "LD-TN-31",
+    "question_type": "Trắc nghiệm",
+    "text": "Trong hồ sơ đào tạo do công ty tài trợ, khoản nào sau đây có thể thuộc chi phí đào tạo theo Bộ luật Lao động?",
+    "choices": {
+      "A": "Khoản phạt tự đặt không liên quan đào tạo",
+      "B": "Chi phí tuyển người thay thế không có chứng từ",
+      "C": "Mọi khoản công ty muốn thu dù không phát sinh",
+      "D": "Tiền trả người dạy, tài liệu có chứng từ hợp lệ và các khoản luật cho phép"
+    },
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "62"
+      }
+    ],
+    "answer": "D"
+  },
+  {
+    "question_id": "LD-TL-07",
+    "question_type": "Tự luận",
+    "text": "Tôi được công ty cử đi học bằng kinh phí của công ty. HĐLĐ chỉ ghi “phục vụ lâu dài, nếu nghỉ phải hoàn trả phí đào tạo và các chế độ đã nhận”. Có thể kết luận ngay số tiền tôi phải hoàn trả chỉ từ câu này không? Cần kiểm gì?",
+    "relevant_articles": [
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "62"
+      }
+    ],
+    "answer": "Chưa đủ để chốt số tiền/nghĩa vụ cụ thể. Cần xem hợp đồng đào tạo riêng, điều kiện và thời hạn cam kết, trách nhiệm hoàn trả; đối chiếu khoản chi thực tế có chứng từ hợp lệ và phạm vi chi phí đào tạo luật cho phép. Không mặc định mọi chế độ đều bị loại: tiền lương và tiền đóng BHXH/BHYT/BHTN trong thời gian đi học có thể thuộc chi phí theo luật. Cũng không suy rằng chưa có hợp đồng đào tạo chỉ vì HĐLĐ không kèm."
+  },
+  {
+    "question_id": "LD-DS-39",
+    "question_type": "Đúng/Sai",
+    "text": "Nhân viên Việt Nam 30 tuổi, không hưởng lương hưu hoặc thuộc diện loại trừ, làm toàn thời gian theo HĐLĐ 24 tháng. Công ty được trả phụ cấp tiền mặt thay cho tham gia BHXH bắt buộc. Nhận định này đúng hay sai?",
+    "relevant_articles": [
+      {
+        "law_id": "Luật Bảo hiểm xã hội số 41/2024/QH15 (đã sửa đổi)",
+        "article_id": "2"
+      },
+      {
+        "law_id": "Luật Bảo hiểm xã hội số 41/2024/QH15 (đã sửa đổi)",
+        "article_id": "33"
+      },
+      {
+        "law_id": "Luật Bảo hiểm xã hội số 41/2024/QH15 (đã sửa đổi)",
+        "article_id": "34"
+      }
+    ],
+    "answer": "Sai"
+  },
+  {
+    "question_id": "LD-DS-40",
+    "question_type": "Đúng/Sai",
+    "text": "Nhân viên thuộc diện tham gia BHXH bắt buộc, vẫn làm việc hưởng đủ lương, ký giấy tự nguyện không tham gia. Giấy này không làm công ty được miễn nghĩa vụ đóng. Nhận định này đúng hay sai?",
+    "relevant_articles": [
+      {
+        "law_id": "Luật Bảo hiểm xã hội số 41/2024/QH15 (đã sửa đổi)",
+        "article_id": "2"
+      },
+      {
+        "law_id": "Luật Bảo hiểm xã hội số 41/2024/QH15 (đã sửa đổi)",
+        "article_id": "33"
+      },
+      {
+        "law_id": "Luật Bảo hiểm xã hội số 41/2024/QH15 (đã sửa đổi)",
+        "article_id": "34"
+      }
+    ],
+    "answer": "Đúng"
+  },
+  {
+    "question_id": "LD-DS-41",
+    "question_type": "Đúng/Sai",
+    "text": "Lao động nữ đã đóng BHXH bắt buộc đủ 6 tháng trong 12 tháng liền kề trước sinh, thuộc điều kiện hưởng khi sinh con. Chỉ vì nghỉ việc trước ngày sinh nên luôn mất quyền hưởng thai sản. Nhận định này đúng hay sai?",
+    "relevant_articles": [
+      {
+        "law_id": "Luật Bảo hiểm xã hội số 41/2024/QH15 (đã sửa đổi)",
+        "article_id": "50"
+      }
+    ],
+    "answer": "Sai"
+  },
+  {
+    "question_id": "LD-DS-42",
+    "question_type": "Đúng/Sai",
+    "text": "Một người đóng BHXH bắt buộc làm việc trong điều kiện bình thường, nghỉ ốm theo điều kiện luật định. Khi tính số ngày hưởng ốm đau trong năm theo Điều 43 khoản 1, không tính ngày nghỉ lễ, tết và nghỉ hằng tuần. Nhận định này đúng hay sai?",
+    "relevant_articles": [
+      {
+        "law_id": "Luật Bảo hiểm xã hội số 41/2024/QH15 (đã sửa đổi)",
+        "article_id": "43"
+      }
+    ],
+    "answer": "Đúng"
+  },
+  {
+    "question_id": "LD-TN-32",
+    "question_type": "Trắc nghiệm",
+    "text": "Nhân viên Việt Nam làm theo HĐLĐ 24 tháng, thuộc nhóm đóng BHXH thông thường tại doanh nghiệp. Phần đóng vào quỹ hưu trí và tử tuất của người lao động hằng tháng là bao nhiêu phần trăm tiền lương làm căn cứ đóng?",
+    "choices": {
+      "A": "3%",
+      "B": "6%",
+      "C": "14%",
+      "D": "8%"
+    },
+    "relevant_articles": [
+      {
+        "law_id": "Luật Bảo hiểm xã hội số 41/2024/QH15 (đã sửa đổi)",
+        "article_id": "33"
+      }
+    ],
+    "answer": "D"
+  },
+  {
+    "question_id": "LD-TN-33",
+    "question_type": "Trắc nghiệm",
+    "text": "Nhân viên văn phòng điều kiện bình thường, đã đóng BHXH bắt buộc 8 năm, đủ điều kiện nghỉ ốm, không thuộc bệnh cần chữa trị dài ngày. Số ngày làm việc tối đa hưởng ốm đau trong năm theo nhóm này là bao nhiêu?",
+    "choices": {
+      "A": "30 ngày",
+      "B": "40 ngày",
+      "C": "60 ngày",
+      "D": "70 ngày"
+    },
+    "relevant_articles": [
+      {
+        "law_id": "Luật Bảo hiểm xã hội số 41/2024/QH15 (đã sửa đổi)",
+        "article_id": "43"
+      }
+    ],
+    "answer": "A"
+  },
+  {
+    "question_id": "LD-TN-34",
+    "question_type": "Trắc nghiệm",
+    "text": "Tôi tham gia BHXH bắt buộc, nghỉ việc đủ điều kiện để chăm con 2 tuổi bị ốm. Mỗi con trong năm, thời gian tối đa hưởng chế độ chăm con ốm theo nhóm tuổi này là bao nhiêu ngày làm việc?",
+    "choices": {
+      "A": "10 ngày",
+      "B": "15 ngày",
+      "C": "20 ngày",
+      "D": "30 ngày"
+    },
+    "relevant_articles": [
+      {
+        "law_id": "Luật Bảo hiểm xã hội số 41/2024/QH15 (đã sửa đổi)",
+        "article_id": "44"
+      }
+    ],
+    "answer": "C"
+  },
+  {
+    "question_id": "LD-TN-35",
+    "question_type": "Trắc nghiệm",
+    "text": "Nhân viên hưởng chế độ ốm đau thông thường theo khoản 1 Điều 43, không thuộc nhóm đặc biệt. Tỷ lệ hưởng theo tháng là bao nhiêu phần trăm tiền lương làm căn cứ đóng được luật xác định?",
+    "choices": {
+      "A": "50%",
+      "B": "75%",
+      "C": "85%",
+      "D": "100%"
+    },
+    "relevant_articles": [
+      {
+        "law_id": "Luật Bảo hiểm xã hội số 41/2024/QH15 (đã sửa đổi)",
+        "article_id": "45"
+      }
+    ],
+    "answer": "B"
+  },
+  {
+    "question_id": "LD-TN-36",
+    "question_type": "Trắc nghiệm",
+    "text": "Nam nhân viên đang tham gia BHXH bắt buộc có vợ sinh thường một con, đây là con thứ hai của vợ. Ca sinh diễn ra tháng 12/2026. Theo quy định đã sửa đổi từ 01/7/2026, người chồng được nghỉ hưởng thai sản bao nhiêu ngày làm việc?",
+    "choices": {
+      "A": "05 ngày",
+      "B": "07 ngày",
+      "C": "14 ngày",
+      "D": "10 ngày"
+    },
+    "relevant_articles": [
+      {
+        "law_id": "Luật Bảo hiểm xã hội số 41/2024/QH15 (đã sửa đổi)",
+        "article_id": "53"
+      }
+    ],
+    "answer": "D"
+  },
+  {
+    "question_id": "LD-TL-08",
+    "question_type": "Tự luận",
+    "text": "Tôi là lao động nữ đã đóng BHXH bắt buộc 8 tháng trong 12 tháng liền kề trước sinh, không thuộc trường hợp đặc biệt khác; dự kiến sinh một con, là con thứ hai, vào tháng 12/2026. Tôi có đủ điều kiện hưởng thai sản khi sinh không, được nghỉ bao lâu và trợ cấp thai sản hằng tháng tính thế nào?",
+    "relevant_articles": [
+      {
+        "law_id": "Luật Bảo hiểm xã hội số 41/2024/QH15 (đã sửa đổi)",
+        "article_id": "50"
+      },
+      {
+        "law_id": "Luật Bảo hiểm xã hội số 41/2024/QH15 (đã sửa đổi)",
+        "article_id": "53"
+      },
+      {
+        "law_id": "Luật Bảo hiểm xã hội số 41/2024/QH15 (đã sửa đổi)",
+        "article_id": "59"
+      },
+      {
+        "law_id": "Bộ luật Lao động số 45/2019/QH14 (đã sửa đổi)",
+        "article_id": "139"
+      }
+    ],
+    "answer": "Đủ điều kiện đóng ít nhất 6 tháng trong 12 tháng trước sinh. Sinh con thứ hai từ 01/7/2026 được nghỉ trước và sau sinh 7 tháng; nghỉ trước sinh không quá 2 tháng. Trợ cấp một tháng bằng 100% bình quân tiền lương làm căn cứ đóng BHXH bắt buộc của 6 tháng gần nhất trước nghỉ hưởng thai sản."
+  },
+  {
+    "question_id": "LD-DS-43",
+    "question_type": "Đúng/Sai",
+    "text": "Nhân viên làm theo HĐLĐ thuộc nhóm cùng đóng BHYT với doanh nghiệp. Theo tỷ lệ phân chia trách nhiệm trong luật, doanh nghiệp đóng hai phần ba và người lao động đóng một phần ba mức đóng của nhóm này. Nhận định này đúng hay sai?",
+    "relevant_articles": [
+      {
+        "law_id": "Luật Bảo hiểm y tế số 25/2008/QH12 (đã sửa đổi)",
+        "article_id": "13"
+      }
+    ],
+    "answer": "Đúng"
+  },
+  {
+    "question_id": "LD-DS-44",
+    "question_type": "Đúng/Sai",
+    "text": "Một nhân viên đồng thời thuộc nhiều đối tượng tham gia BHYT thì được hưởng quyền lợi theo đối tượng có quyền lợi cao nhất. Nhận định này đúng hay sai?",
+    "relevant_articles": [
+      {
+        "law_id": "Luật Bảo hiểm y tế số 25/2008/QH12 (đã sửa đổi)",
+        "article_id": "22"
+      }
+    ],
+    "answer": "Đúng"
+  },
+  {
+    "question_id": "LD-DS-45",
+    "question_type": "Đúng/Sai",
+    "text": "Người lao động có thẻ BHYT còn giá trị đi dùng dịch vụ thẩm mỹ thuần túy. Chỉ cần có thẻ thì quỹ BHYT phải thanh toán chi phí dịch vụ này. Nhận định này đúng hay sai?",
+    "relevant_articles": [
+      {
+        "law_id": "Luật Bảo hiểm y tế số 25/2008/QH12 (đã sửa đổi)",
+        "article_id": "23"
+      }
+    ],
+    "answer": "Sai"
+  },
+  {
+    "question_id": "LD-TN-37",
+    "question_type": "Trắc nghiệm",
+    "text": "Nhân viên có thẻ BHYT hợp lệ bị cấp cứu, chưa kịp mang thông tin thẻ và giấy tờ nhân thân. Theo thủ tục luật định, thời hạn xuất trình thông tin/giấy tờ là lúc nào?",
+    "choices": {
+      "A": "Bắt buộc trước mọi can thiệp cấp cứu",
+      "B": "Chỉ sau khi đã tự trả toàn bộ viện phí",
+      "C": "Trước khi kết thúc đợt điều trị",
+      "D": "Không bao giờ cần cung cấp"
+    },
+    "relevant_articles": [
+      {
+        "law_id": "Luật Bảo hiểm y tế số 25/2008/QH12 (đã sửa đổi)",
+        "article_id": "28"
+      }
+    ],
+    "answer": "C"
+  },
+  {
+    "question_id": "LD-TN-38",
+    "question_type": "Trắc nghiệm",
+    "text": "Nhân viên doanh nghiệp chỉ có quyền lợi BHYT của nhóm người lao động thông thường, không thuộc nhóm hưởng cao hơn. Khám chữa bệnh đúng quy định, chi phí thuộc phạm vi chi trả, không thuộc trường hợp được thanh toán100% đặc biệt. Mức hưởng thông thường là bao nhiêu?",
+    "choices": {
+      "A": "80% chi phí thuộc phạm vi được hưởng",
+      "B": "95% mọi khoản trong hóa đơn",
+      "C": "100% mọi khoản trong hóa đơn",
+      "D": "50% chi phí thuộc phạm vi được hưởng"
+    },
+    "relevant_articles": [
+      {
+        "law_id": "Luật Bảo hiểm y tế số 25/2008/QH12 (đã sửa đổi)",
+        "article_id": "22"
+      }
+    ],
+    "answer": "A"
+  },
+  {
+    "question_id": "LD-TN-39",
+    "question_type": "Trắc nghiệm",
+    "text": "Nhân viên đã tham gia BHYT theo doanh nghiệp có hai hợp đồng lao động cùng lúc. Theo quy định hiện hành về nhóm này, hợp đồng nào làm căn cứ đóng BHYT?",
+    "choices": {
+      "A": "Hợp đồng có tên chức vụ cao hơn",
+      "B": "Hợp đồng ký sau cùng bất kể BHXH",
+      "C": "Tự chọn hợp đồng ít tiền nhất",
+      "D": "Hợp đồng làm căn cứ tham gia BHXH bắt buộc"
+    },
+    "relevant_articles": [
+      {
+        "law_id": "Luật Bảo hiểm y tế số 25/2008/QH12 (đã sửa đổi)",
+        "article_id": "13"
+      }
+    ],
+    "answer": "D"
+  },
+  {
+    "question_id": "LD-DS-46",
+    "question_type": "Đúng/Sai",
+    "text": "Người đang làm việc theo hợp đồng thử việc riêng đúng pháp luật lao động thuộc đối tượng bắt buộc tham gia BHTN chỉ vì hợp đồng thử việc kéo dài hơn một tháng. Nhận định này đúng hay sai?",
+    "relevant_articles": [
+      {
+        "law_id": "Luật Việc làm số 74/2025/QH15",
+        "article_id": "31"
+      }
+    ],
+    "answer": "Sai"
+  },
+  {
+    "question_id": "LD-DS-47",
+    "question_type": "Đúng/Sai",
+    "text": "Một nhân viên đóng BHTN đủ thời gian, nhưng tự ý đơn phương chấm dứt HĐLĐ trái pháp luật. Chỉ cần đủ tháng đóng thì chắc chắn được trợ cấp thất nghiệp. Nhận định này đúng hay sai?",
+    "relevant_articles": [
+      {
+        "law_id": "Luật Việc làm số 74/2025/QH15",
+        "article_id": "38"
+      }
+    ],
+    "answer": "Sai"
+  },
+  {
+    "question_id": "LD-DS-48",
+    "question_type": "Đúng/Sai",
+    "text": "Trong thời gian hưởng trợ cấp thất nghiệp, người lao động phải thông báo hằng tháng về việc tìm kiếm việc làm cho tổ chức dịch vụ việc làm công nơi đang hưởng, theo quy định. Nhận định này đúng hay sai?",
+    "relevant_articles": [
+      {
+        "law_id": "Luật Việc làm số 74/2025/QH15",
+        "article_id": "40"
+      }
+    ],
+    "answer": "Đúng"
+  },
+  {
+    "question_id": "LD-TN-40",
+    "question_type": "Trắc nghiệm",
+    "text": "Nhân viên chấm dứt hợp đồng hợp pháp và muốn hưởng trợ cấp thất nghiệp. Thời hạn nộp đủ hồ sơ theo điều kiện luật định là bao lâu kể từ ngày chấm dứt?",
+    "choices": {
+      "A": "01 tháng",
+      "B": "03 tháng",
+      "C": "06 tháng",
+      "D": "12 tháng"
+    },
+    "relevant_articles": [
+      {
+        "law_id": "Luật Việc làm số 74/2025/QH15",
+        "article_id": "38"
+      }
+    ],
+    "answer": "B"
+  },
+  {
+    "question_id": "LD-TN-41",
+    "question_type": "Trắc nghiệm",
+    "text": "Tôi đã đủ điều kiện hưởng trợ cấp thất nghiệp, có36 tháng đóng chưa sử dụng; bình quân lương tháng đóng của6 tháng gần nhất là10 triệu, mức trần luật định không làm giảm kết quả tính. Mức trợ cấp mỗi tháng là bao nhiêu?",
+    "choices": {
+      "A": "4 triệu đồng",
+      "B": "5 triệu đồng",
+      "C": "6 triệu đồng",
+      "D": "10 triệu đồng"
+    },
+    "relevant_articles": [
+      {
+        "law_id": "Luật Việc làm số 74/2025/QH15",
+        "article_id": "39"
+      }
+    ],
+    "answer": "C"
+  },
+  {
+    "question_id": "LD-TN-42",
+    "question_type": "Trắc nghiệm",
+    "text": "Nhân viên đủ điều kiện hưởng trợ cấp thất nghiệp, có48 tháng đóng chưa được tính hưởng lần nào. Thời gian hưởng tương ứng là bao nhiêu tháng?",
+    "choices": {
+      "A": "04 tháng",
+      "B": "03 tháng",
+      "C": "06 tháng",
+      "D": "12 tháng"
+    },
+    "relevant_articles": [
+      {
+        "law_id": "Luật Việc làm số 74/2025/QH15",
+        "article_id": "39"
+      }
+    ],
+    "answer": "A"
+  },
+  {
+    "question_id": "LD-TN-43",
+    "question_type": "Trắc nghiệm",
+    "text": "Người đang hưởng trợ cấp thất nghiệp hỏi ai đóng BHYT trong thời gian hưởng. Theo Luật Việc làm 2025, câu trả lời nào đúng?",
+    "choices": {
+      "A": "Không được tham gia BHYT",
+      "B": "Doanh nghiệp cũ luôn đóng toàn bộ",
+      "C": "Người lao động tự mua và tự trả toàn bộ",
+      "D": "Cơ quan BHXH đóng từ Quỹ BHTN theo quy định"
+    },
+    "relevant_articles": [
+      {
+        "law_id": "Luật Việc làm số 74/2025/QH15",
+        "article_id": "39"
+      }
+    ],
+    "answer": "D"
+  },
+  {
+    "question_id": "LD-TL-09",
+    "question_type": "Tự luận",
+    "text": "Tôi là công dân Việt Nam làm hợp đồng lao động 24 tháng tại doanh nghiệp, không hưởng và chưa đủ điều kiện hưởng lương hưu, vừa thỏa thuận nghỉ việc hợp pháp trong tháng 12/2026. Tôi đã đóng BHTN 18 tháng trong 24 tháng trước nghỉ. Muốn nhận trợ cấp thất nghiệp, tôi còn phải lưu ý điều kiện hồ sơ và tình trạng sau nộp thế nào? Sau khi hưởng, nghĩa vụ tìm việc là gì?",
+    "relevant_articles": [
+      {
+        "law_id": "Luật Việc làm số 74/2025/QH15",
+        "article_id": "31"
+      },
+      {
+        "law_id": "Luật Việc làm số 74/2025/QH15",
+        "article_id": "38"
+      },
+      {
+        "law_id": "Luật Việc làm số 74/2025/QH15",
+        "article_id": "40"
+      }
+    ],
+    "answer": "Cần đang đóng BHTN theo diện luật định tại lúc chấm dứt và nộp đủ hồ sơ trong 3 tháng. Trong 10 ngày làm việc kể từ nộp đủ hồ sơ, không thuộc các diện loại trừ: có việc làm thuộc BHXH bắt buộc; nghĩa vụ quân sự, công an, dân quân thường trực; đi học trên 12 tháng; giáo dục bắt buộc, cai nghiện bắt buộc; tạm giam, chấp hành hình phạt tù; định cư ở nước ngoài hoặc chết. Khi hưởng, thông báo tìm kiếm việc làm hằng tháng theo quy định."
+  }
+]

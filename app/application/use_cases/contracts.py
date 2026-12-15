@@ -22,6 +22,19 @@ _UNREADABLE_MESSAGE = (
 )
 
 
+class DeleteContract:
+    def __init__(self, contracts: ContractRepository, storage: ObjectStorage):
+        self.contracts, self.storage = contracts, storage
+
+    def execute(self, contract_id: str, user_id: UUID):
+        key = self.contracts.delete_owned(contract_id, user_id)
+        try:
+            self.storage.delete(key)
+        except OSError:
+            logger.warning("Deleted contract upload cleanup failed contract=%s", contract_id)
+        return {"deleted": True}
+
+
 class UploadContract:
     def __init__(
         self,

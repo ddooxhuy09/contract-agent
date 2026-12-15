@@ -26,6 +26,7 @@ from app.agents.clause_text import (
 from app.agents.effectivity import citation_status_for_labor
 from app.agents.labor_code_resolver import fetch_provision, resolve_rules_code_document
 from app.agents.labor_completeness import is_labor_contract
+from app.core.dates import parse_as_of
 from app.agents.legal_citations import (
     build_source_deep_link,
     evidence_confidence,
@@ -95,6 +96,7 @@ _FLAGS: tuple[RedFlag, ...] = (
         pattern=_rx(
             r"(không\s*được\s*tính\s*thêm\s*tiền\s*lương\s*làm\s*thêm|"
             r"không\s*trả\s*(?:thêm\s*)?(?:tiền\s*)?lương\s*làm\s*thêm|"
+            r"không\s*(?:thanh\s*toán|chi\s*trả)[^.;\n]{0,90}(?:giờ\s*làm\s*thêm|làm\s*thêm\s*giờ)|"
             r"làm\s*thêm\s*giờ[^\n.]{0,120}không\s*được\s*tính|"
             r"trách\s*nhiệm\s*làm\s*thêm\s*giờ[^\n.]{0,80}bất\s*cứ\s*khi\s*nào)"
         ),
@@ -158,7 +160,8 @@ _FLAGS: tuple[RedFlag, ...] = (
         topics=("Giấy tờ tùy thân", "CCCD"),
         pattern=_rx(
             r"bàn\s*giao\s*bản\s*gốc\s*(?:Căn\s*cước|CCCD|CMND|bằng\s*cấp)|"
-            r"giữ\s*(?:bản\s*gốc|CCCD|CMND|giấy\s*tờ)|"
+            r"giữ\s*(?:bản\s*(?:gốc|chính)\s*(?:của\s*)?(?:Căn\s*cước|CCCD|CMND|hộ\s*chiếu|"
+            r"giấy\s*tờ|văn\s*bằng|chứng\s*chỉ|bằng\s*(?:cấp|tốt\s*nghiệp))|CCCD|CMND|giấy\s*tờ)|"
             r"lưu\s*giữ[^\n.]{0,40}(?:CCCD|Căn\s*cước|bằng\s*cấp)"
         ),
         reason="Hợp đồng yêu cầu NLĐ giao bản gốc CCCD/bằng cấp cho Công ty giữ.",
@@ -186,35 +189,53 @@ _FLAGS: tuple[RedFlag, ...] = (
             r"tước\s*(?:quyền\s*)?lương|không\s*trả\s*lương\s*tháng\s*cuối"
         ),
         reason="Điều khoản tước lương tháng cuối khi NLĐ chấm dứt trước hạn.",
-        impact="Không được giữ lương đã làm việc; mức bồi thường khi chấm dứt trái luật đã bị luật giới hạn.",
-        action="Xóa quy định tước lương; chỉ áp dụng nghĩa vụ khi chấm dứt trái luật theo Điều 40 BLLĐ.",
+        impact="Không được dùng việc chấm dứt hợp đồng để tước tiền lương của thời gian đã làm việc.",
+        action="Xóa quy định tước lương; thanh toán đầy đủ tiền lương cho thời gian đã làm việc. Nghĩa vụ bồi thường, hoàn trả chi phí đào tạo (nếu có) được xác định riêng theo pháp luật và thỏa thuận hợp pháp.",
         refs=(
             Ref(94, 1, r"đầy\s*đủ"),
-            Ref(40, 2, r"nửa\s*tháng\s*tiền\s*lương"),
         ),
         law_blurb=(
-            "Điều 94 khoản 1 & Điều 40 BLLĐ. Người lao động được trả đủ lương đúng hạn cho thời gian đã làm việc; "
-            "khi chấm dứt trái luật chỉ phải bồi thường nửa tháng lương và tiền lương những ngày không báo trước."
+            "Điều 94 khoản 1 BLLĐ. Người lao động được trả đầy đủ, đúng hạn tiền lương cho thời gian đã làm việc; "
+            "không dùng việc tước tiền lương để thay thế việc xác định nghĩa vụ khác theo pháp luật."
         ),
         replacement=(
             "Khi chấm dứt hợp đồng, Công ty thanh toán đầy đủ tiền lương và các khoản NLĐ được hưởng theo pháp luật."
         ),
     ),
     RedFlag(
+        key="withhold_pay_handover",
+        clause_hint="Điều ?",
+        title="Hoãn thanh toán khi chấm dứt đến khi hoàn tất bàn giao",
+        severity="critical",
+        topics=("Thanh toán khi chấm dứt", "Điều kiện bàn giao"),
+        pattern=_rx(
+            r"tạm\s*hoãn[^.\n]{0,160}(?:trả|thanh\s*toán)[^.\n]{0,120}"
+            r"(?:đến|tới)\s*khi[^.\n]{0,60}bàn\s*giao|"
+            r"trong\s*thời\s*gian\s*bàn\s*giao[^\n]{0,260}thực\s*hiện\s*đúng"
+            r"[^.\n]{0,120}mới\s*thanh\s*toán"
+        ),
+        reason="Gắn thanh toán tiền lương/quyền lợi khi chấm dứt với hoàn tất bàn giao, không bảo lưu thời hạn thanh toán luật định.",
+        impact="Có nguy cơ giữ tiền lương hoặc các khoản phải thanh toán quá hạn do thủ tục bàn giao chưa hoàn tất.",
+        action="Tách việc bàn giao khỏi nghĩa vụ thanh toán; thanh toán các khoản đến hạn theo đúng thời hạn pháp luật.",
+        refs=(Ref(94, 1, r"đầy\s*đủ.*đúng\s*hạn"), Ref(48, 1, r"14\s*ngày\s*làm\s*việc")),
+        law_blurb="Điều 94 khoản 1 yêu cầu trả lương đầy đủ, đúng hạn; Điều 48 khoản 1 quy định thời hạn thanh toán khi chấm dứt, với các ngoại lệ được nêu trong luật.",
+        replacement="Việc bàn giao không làm đình chỉ nghĩa vụ thanh toán các khoản đến hạn theo thời hạn pháp luật quy định.",
+    ),
+    RedFlag(
         key="training_cost_flat",
         clause_hint="Điều 3",
         title="Bồi thường chi phí đào tạo bằng số tháng lương cố định",
-        severity="critical",
+        severity="warning",
         topics=("Chi phí đào tạo", "Bồi thường"),
         pattern=_rx(
-            r"bồi\s*thường[^.]{0,80}chi\s*phí\s*đào\s*tạo|"
-            r"chi\s*phí\s*đào\s*tạo[^.]{0,60}tương\s*đương\s*\d+\s*tháng"
+            r"(?:bồi\s*thường|chi\s*phí\s*đào\s*tạo)[^.;\n]{0,100}"
+            r"(?:tương\s*đương|bằng|là)\s*\d+\s*tháng\s*(?:tiền\s*)?lương"
         ),
         reason=(
-            "Buộc NLĐ bồi thường «chi phí đào tạo» bằng số tháng lương cố định, không gắn với hợp đồng đào tạo "
-            "nghề và chi phí thực tế có chứng từ."
+            "Ấn định «chi phí đào tạo» bằng số tháng lương cố định; cần đối chiếu hợp đồng đào tạo, điều kiện "
+            "hoàn trả và các khoản chi có chứng từ. Số tháng lương tự nó chưa xác định chi phí đào tạo được hoàn trả."
         ),
-        impact="Mức bồi thường tự áp đặt trái quy định; điều khoản có nguy cơ vô hiệu và bị khiếu nại.",
+        impact="Có nguy cơ yêu cầu hoàn trả chưa đủ cơ sở và tranh chấp về số tiền, điều kiện hoàn trả.",
         action=(
             "Chỉ quy định hoàn trả chi phí đào tạo khi đã ký hợp đồng đào tạo nghề và theo chi phí thực tế "
             "có chứng từ hợp lệ."
@@ -222,11 +243,11 @@ _FLAGS: tuple[RedFlag, ...] = (
         refs=(
             Ref(62, 1, r"hợp\s*đồng\s*đào\s*tạo"),
             Ref(62, 3, r"chứng\s*từ\s*hợp\s*lệ"),
-            Ref(40, 3, r"chi\s*phí\s*đào\s*tạo"),
         ),
         law_blurb=(
-            "Điều 62 & Điều 40 khoản 3 BLLĐ. Chi phí đào tạo chỉ hoàn trả khi hai bên đã ký hợp đồng đào tạo nghề "
-            "và gồm các khoản chi có chứng từ hợp lệ."
+            "Điều 62 BLLĐ quy định hợp đồng đào tạo, trách nhiệm hoàn trả và chi phí có chứng từ. "
+            "Không xác lập trần theo số tháng lương; phải kiểm thỏa thuận đào tạo, điều kiện và chi phí thực tế. "
+            "HĐLĐ không chép lại không chứng minh không tồn tại hợp đồng đào tạo/chứng từ riêng."
         ),
         replacement=(
             "Việc hoàn trả chi phí đào tạo (nếu có) chỉ áp dụng khi hai bên đã ký hợp đồng đào tạo nghề "
@@ -264,7 +285,7 @@ _FLAGS: tuple[RedFlag, ...] = (
     RedFlag(
         key="terminate_pregnancy",
         clause_hint="Điều 4",
-        title="Đơn phương chấm dứt HĐLĐ vì kết hôn / mang thai",
+        title="Chấm dứt vì lý do được pháp luật bảo vệ",
         severity="critical",
         topics=("Bảo vệ lao động nữ", "Đơn phương chấm dứt"),
         pattern=_rx(
@@ -272,9 +293,9 @@ _FLAGS: tuple[RedFlag, ...] = (
             r"(?:kết\s*hôn|mang\s*thai)[^\n.]{0,80}chấm\s*dứt|"
             r"đơn\s*phương\s*chấm\s*dứt[^\n.]{0,100}(?:kết\s*hôn|mang\s*thai)"
         ),
-        reason="Cho phép NSDLĐ đơn phương chấm dứt khi NLĐ kết hôn hoặc mang thai.",
+        reason="Cho phép NSDLĐ đơn phương chấm dứt vì lý do được pháp luật bảo vệ trong câu hợp đồng đã trích.",
         impact="Phân biệt đối xử / vi phạm bảo vệ thai sản; điều khoản vô hiệu, rủi ro bồi thường.",
-        action="Xóa toàn bộ lý do chấm dứt liên quan kết hôn/mang thai.",
+        action="Xóa lý do chấm dứt bị cấm trong câu hợp đồng đã trích.",
         refs=(
             Ref(137, 3, r"kết\s*hôn|mang\s*thai"),
             Ref(8, 1, r"phân\s*biệt\s*đối\s*xử"),
@@ -293,6 +314,7 @@ _FLAGS: tuple[RedFlag, ...] = (
         topics=("Giải quyết tranh chấp", "Quyền khởi kiện"),
         pattern=_rx(
             r"không\s*được\s*(?:quyền\s*)?khởi\s*kiện|"
+            r"cam\s*kết\s*không\s*yêu\s*cầu\s*Tòa\s*án\s*giải\s*quyết|"
             r"không\s*được\s*kiện\s*ra\s*Tòa|"
             r"quyết\s*định\s*cuối\s*cùng[^\n.]{0,80}không\s*được|"
             r"Giám\s*đốc[^\n.]{0,60}quyết\s*định\s*cuối\s*cùng"
@@ -358,25 +380,56 @@ def _hits(flag: RedFlag, text: str) -> bool:
     """Wage fines always check sentence negation; other flags retain the configured scan mode."""
     # Edited clauses commonly prohibit wage fines explicitly. Never report that prohibition
     # as a new wage-fine violation, even with the legacy keyword-only scan configured.
-    if flag.key in ("fine_deduct_wage", "terminate_pregnancy", "employment_deposit"):
+    if flag.key == 'withhold_pay_handover':
+        headings = find_headings(text)
+        if len(headings) > 1:
+            return any(_hits(flag, text[h.start():headings[i+1].start() if i+1<len(headings) else len(text)])
+                       for i,h in enumerate(headings))
+        if not re.search(r"ch[ấa][mp]\s*dứt|nghỉ\s*việc", text, re.I):
+            return False
+        for match in flag.pattern.finditer(text):
+            before = re.split(r'[.\n;]', text[max(0, match.start()-45):match.start()])[-1]
+            after = text[match.end():match.end()+200]
+            if not re.search(r"lương|trợ\s*cấp|ch[ếê]\s*độ|quy[ềê]n\s*lợi", match[0]+after.split('\n')[0], re.I):
+                continue
+            if re.search(r"không|cấm", before, re.I):
+                continue
+            if re.search(r"(?:vẫn\s*thanh\s*toán[^.\n]{0,50}(?:đúng\s*hạn|luật\s*định)|"
+                         r"(?:không\s*quá|trong)\s*14\s*ngày\s*làm\s*việc)", after, re.I):
+                continue
+            return True
+        return False
+    if flag.key in ("fine_deduct_wage", "terminate_pregnancy", "employment_deposit", "retain_id_papers", "ot_unpaid"):
         return any(_violates(flag, segment) for segment, _ in split_segments(text))
     return _violates(flag, text) if _negation_check() else bool(flag.pattern.search(text))
 
 
 def _violates(flag: RedFlag, segment: str) -> bool:
     """Reject negated matches; a wage-fine prohibition can precede or follow the term."""
-    for m in flag.pattern.finditer(segment):
-        before = segment[max(0, m.start() - 30):m.start()]
-        if _negation_check():
-            before = re.split(r"[.\n]", before)[-1]
-        if flag.key == "fine_deduct_wage":
-            before = re.split(r";|\bnhưng\b|\btuy\s*nhiên\b", before, flags=re.I)[-1]
-            after = segment[m.end():]
-            prohibited_after = re.search(r"^[^.;\n]{0,80}(?:(?:bị|là|đều|thuộc)\s*(?:nghiêm\s*)?cấm|không\s*được\s*(?:coi|xem|áp\s*dụng))", after, re.I)
-            if prohibited_after and not re.search(r"\b(?:nhưng|vẫn)\b", after, re.I):
-                continue
-        if not re.search(r"\b(?:không|cấm|nghiêm\s*cấm)\b", before, re.I):
-            return True
+    boundary_pattern = (
+        r"[;\n]|(?<!\d)\.(?=\s|$)|\b(?:nhưng|tuy\s*nhiên|song|thì)\b|"
+        r"(?:\bvà\b|,)(?=\s*(?:(?:sau\s*đó|đồng\s*thời|tiếp\s*đó)\s*)?"
+        r"(?:không|yêu\s*cầu|buộc|phải|được|sẽ|vẫn|giữ|nộp|đóng|đặt|khấu\s*trừ|"
+        r"Bên\s*[AB]|Công\s*ty|NSDLĐ|NLĐ|người\s*(?:sử\s*dụng\s*)?lao\s*động)\b)"
+    )
+    # Deposit matches must not start at a negated "giữ" and consume another positive deposit obligation.
+    parts = re.split(boundary_pattern, segment, flags=re.I) if flag.key == "employment_deposit" else [segment]
+    for part in parts:
+        for m in flag.pattern.finditer(part):
+            if flag.key == "employment_deposit":
+                before = part[:m.start()]
+            else:
+                before = part[max(0, m.start() - 30):m.start()]
+                if _negation_check():
+                    before = re.split(r"[.\n]", before)[-1]
+            if flag.key == "fine_deduct_wage":
+                before = re.split(r";|\bnhưng\b|\btuy\s*nhiên\b", before, flags=re.I)[-1]
+                after = part[m.end():]
+                prohibited_after = re.search(r"^[^.;\n]{0,80}(?:(?:bị|là|đều|thuộc)\s*(?:nghiêm\s*)?cấm|không\s*được\s*(?:coi|xem|áp\s*dụng))", after, re.I)
+                if prohibited_after and not re.search(r"\b(?:nhưng|vẫn)\b", after, re.I):
+                    continue
+            if not re.search(r"\b(?:không|cấm|nghiêm\s*cấm)\b", before, re.I):
+                return True
     return False
 
 
@@ -418,7 +471,8 @@ def revised_clause_problems(original: str | None, revised: str | None, *, check_
                 problems.append(f"Còn nội dung vi phạm «{f.key}»: «{text[:90]}»")
         body = text[len(lead_marker(text)) :].lstrip("*_ ")
         # A lowercase start is a fragment unless the previous segment ended mid-sentence («;» «,» «:»).
-        if text not in orig_segs and body and body[0].islower() and (not prev or prev[-1] in ".!?"):
+        if (text not in orig_segs and body and body[0].islower()
+            and (not prev or (prev[-1] in ".!?" and not re.search(r"\.{3,}$", prev)))):
             problems.append(f"Câu bị cắt dở / sai ngữ pháp: «{text[:70]}»")
         prev = text
     # Lawful facts (amounts, dates) outside the violating sentences must survive the rewrite.
@@ -451,7 +505,7 @@ def _short_title(flag: RedFlag) -> str:
         "forfeit_wage_quit": "Tước lương tháng cuối",
         "training_cost_flat": "Bồi thường chi phí đào tạo cố định",
         "fine_deduct_wage": "Phạt tiền / khấu trừ lương",
-        "terminate_pregnancy": "Chấm dứt vì kết hôn / mang thai",
+        "terminate_pregnancy": "Chấm dứt vì lý do được pháp luật bảo vệ",
         "ban_lawsuit": "Cấm khởi kiện ra Tòa",
     }
     return shorts.get(flag.key) or (flag.topics[0] if flag.topics else flag.title)
@@ -591,6 +645,9 @@ def check_labor_red_flags(
     contract_id: str | None = None,
 ) -> list[RiskItem]:
     if not is_labor_contract(analysis, text):
+        return []
+    if parse_as_of(as_of_date).year < 2021:
+        # These fixed article numbers are for 2019; historical clauses go through dated retrieval/judging.
         return []
     body = _nfc(text)
     labor = resolve_rules_code_document(as_of_date)

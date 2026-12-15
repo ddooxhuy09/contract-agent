@@ -1,0 +1,727 @@
+{
+  "old_records_reviewed": 72,
+  "policy": "Prior72records inspected; no old answer copied as authoritative; current legal evidence attached per new question. All reused and new authored material has been seen by this author; not independent holdout.",
+  "new_question_counts": {
+    "new_authored": 65,
+    "adapted_prior_scenario": 35
+  },
+  "records": [
+    {
+      "dataset": "evaluation/contract_binary_48",
+      "id": "C001",
+      "topic": "Quyền nghỉ việc",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [
+        "LD-DS-31"
+      ],
+      "decision": "scenario_adapted_recheck_current_sources",
+      "input_sha256": "49de51bc1562f2cad6963b5c5e007ed908a54075aaf0ef02f70f925166eb729f"
+    },
+    {
+      "dataset": "evaluation/contract_binary_48",
+      "id": "C002",
+      "topic": "Kỳ trả lương",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [
+        "LD-DS-11"
+      ],
+      "decision": "scenario_adapted_recheck_current_sources",
+      "input_sha256": "faf460e798a398e6764a1155b443d9c309e44b4318ee5d1d36d9d3fda1dbb15b"
+    },
+    {
+      "dataset": "evaluation/contract_binary_48",
+      "id": "C003",
+      "topic": "BHXH bắt buộc",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [
+        "LD-DS-39"
+      ],
+      "decision": "scenario_adapted_recheck_current_sources",
+      "input_sha256": "01a2479f4a090412efdf3cb874fee158b05707b8fe90f43035d9e725f4148203"
+    },
+    {
+      "dataset": "evaluation/contract_binary_48",
+      "id": "C004",
+      "topic": "Bảo vệ thai sản",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [
+        "LD-DS-22"
+      ],
+      "decision": "scenario_adapted_recheck_current_sources",
+      "input_sha256": "f83a70020a0a39f6df19063186a1b03a28aa82e7d34702f9cbe2b0429e43405f"
+    },
+    {
+      "dataset": "evaluation/contract_binary_48",
+      "id": "C005",
+      "topic": "BHXH bắt buộc",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [],
+      "decision": "not_selected_avoid_duplicate_paired_or_narrow_boundary_variants",
+      "input_sha256": "530eae9275236818f733a87905557e4d216f2f6ad448d9ba9f09611422a4dd32"
+    },
+    {
+      "dataset": "evaluation/contract_binary_48",
+      "id": "C006",
+      "topic": "Lương làm thêm",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [],
+      "decision": "not_selected_avoid_duplicate_paired_or_narrow_boundary_variants",
+      "input_sha256": "ef9be158839818fa0c292d0d8cd35e749de4ac55d0deddaf9574532e38bf3b9b"
+    },
+    {
+      "dataset": "evaluation/contract_binary_48",
+      "id": "C007",
+      "topic": "Thời giờ làm việc",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [],
+      "decision": "not_selected_avoid_duplicate_paired_or_narrow_boundary_variants",
+      "input_sha256": "87c96eaf2fcc735ee4fe9e9e8ce590b493ec262e0eceb350488765e0f867ce05"
+    },
+    {
+      "dataset": "evaluation/contract_binary_48",
+      "id": "C008",
+      "topic": "Đào tạo nghề",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [
+        "LD-DS-37"
+      ],
+      "decision": "scenario_adapted_recheck_current_sources",
+      "input_sha256": "94bfb55bc7c41d21df80e6f7684c22e73af53ad62f1c548a664afdada6b17da7"
+    },
+    {
+      "dataset": "evaluation/contract_binary_48",
+      "id": "C009",
+      "topic": "Lương thử việc",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [],
+      "decision": "not_selected_avoid_duplicate_paired_or_narrow_boundary_variants",
+      "input_sha256": "509972d7bf263deb8026d602cd36be2452f1d55b0ec61d6f82e81a52b3216caa"
+    },
+    {
+      "dataset": "evaluation/contract_binary_48",
+      "id": "C010",
+      "topic": "Thời gian thử việc",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [],
+      "decision": "not_selected_avoid_duplicate_paired_or_narrow_boundary_variants",
+      "input_sha256": "56de31b1fca9eab7cae6288337604c3265796b9e2a34b3d473e7e14797ded69c"
+    },
+    {
+      "dataset": "evaluation/contract_binary_48",
+      "id": "C011",
+      "topic": "Nghỉ hằng năm",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [],
+      "decision": "not_selected_avoid_duplicate_paired_or_narrow_boundary_variants",
+      "input_sha256": "f8db7d581b0fe2a132a8facd0ab9edc867beacbe1e7a323c234b70caad83cfba"
+    },
+    {
+      "dataset": "evaluation/contract_binary_48",
+      "id": "C012",
+      "topic": "Giấy tờ và đặt cọc",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [],
+      "decision": "not_selected_avoid_duplicate_paired_or_narrow_boundary_variants",
+      "input_sha256": "3fd2bc9b82b8204814ff7461400db98861d92f6e5630f204a88d479de04bab9f"
+    },
+    {
+      "dataset": "evaluation/contract_binary_48",
+      "id": "C013",
+      "topic": "Lương làm thêm",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [],
+      "decision": "not_selected_avoid_duplicate_paired_or_narrow_boundary_variants",
+      "input_sha256": "699b70fef9159c28e89c0244647c45148b11cae5068ef6b586d5fa074478ef73"
+    },
+    {
+      "dataset": "evaluation/contract_binary_48",
+      "id": "C014",
+      "topic": "Thời giờ làm việc",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [
+        "LD-DS-19"
+      ],
+      "decision": "scenario_adapted_recheck_current_sources",
+      "input_sha256": "4e93acb88df78edb5f86effb97dea78d2e51316280c19328cf0e5868319975ca"
+    },
+    {
+      "dataset": "evaluation/contract_binary_48",
+      "id": "C015",
+      "topic": "Bảo vệ thai sản",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [
+        "LD-DS-34"
+      ],
+      "decision": "scenario_adapted_recheck_current_sources",
+      "input_sha256": "c7ff71efcb7f8cbd7bb9771e91de1b60e4b71f0ada7d267f54deac7742cb840a"
+    },
+    {
+      "dataset": "evaluation/contract_binary_48",
+      "id": "C016",
+      "topic": "BHXH bắt buộc",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [
+        "LD-DS-40"
+      ],
+      "decision": "scenario_adapted_recheck_current_sources",
+      "input_sha256": "e9d0048ddec8852b47387bc03487c2a5c1d35f57fa3bb0acba733314930d88a8"
+    },
+    {
+      "dataset": "evaluation/contract_binary_48",
+      "id": "C017",
+      "topic": "Thời giờ làm việc",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [],
+      "decision": "not_selected_avoid_duplicate_paired_or_narrow_boundary_variants",
+      "input_sha256": "3207ad8662d19930aec89e1f6dd44d3971ede5e12833ffb6b02b706c41cfe7b1"
+    },
+    {
+      "dataset": "evaluation/contract_binary_48",
+      "id": "C018",
+      "topic": "Thời gian thử việc",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [],
+      "decision": "not_selected_avoid_duplicate_paired_or_narrow_boundary_variants",
+      "input_sha256": "c444e4267b4dfdfe5ff87f59c4d9646561bcecfd8296809a629b4b73b64a50a5"
+    },
+    {
+      "dataset": "evaluation/contract_binary_48",
+      "id": "C019",
+      "topic": "Lương thử việc",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [],
+      "decision": "not_selected_avoid_duplicate_paired_or_narrow_boundary_variants",
+      "input_sha256": "7d2e5ec617ed820ca553d24f2ab974a3275e123986ae1d0f1009c529f05467fe"
+    },
+    {
+      "dataset": "evaluation/contract_binary_48",
+      "id": "C020",
+      "topic": "Kỳ trả lương",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [
+        "LD-DS-13"
+      ],
+      "decision": "scenario_adapted_recheck_current_sources",
+      "input_sha256": "7b4a087ac24eee148c2a6fc05d42db45eadeabb5b093353bbe49e85b210b191a"
+    },
+    {
+      "dataset": "evaluation/contract_binary_48",
+      "id": "C021",
+      "topic": "Lương thử việc",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [],
+      "decision": "not_selected_avoid_duplicate_paired_or_narrow_boundary_variants",
+      "input_sha256": "35997d5e4cb407b44715db07378c2e64746d2ddc3aa326d6654fa3907363bb68"
+    },
+    {
+      "dataset": "evaluation/contract_binary_48",
+      "id": "C022",
+      "topic": "Đào tạo nghề",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [
+        "LD-TN-31"
+      ],
+      "decision": "scenario_adapted_recheck_current_sources",
+      "input_sha256": "a14bce8ccfb9a18621cd22435543ca72cef7e8e935f742462b78640403799420"
+    },
+    {
+      "dataset": "evaluation/contract_binary_48",
+      "id": "C023",
+      "topic": "Kỳ trả lương",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [
+        "LD-TL-03"
+      ],
+      "decision": "scenario_adapted_recheck_current_sources",
+      "input_sha256": "f6e84e001ae80e7b2672cbcc08eafde3a852a3ee5fb154869fcded875fb611b9"
+    },
+    {
+      "dataset": "evaluation/contract_binary_48",
+      "id": "C024",
+      "topic": "Kỷ luật lao động",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [
+        "LD-DS-35"
+      ],
+      "decision": "scenario_adapted_recheck_current_sources",
+      "input_sha256": "5351f929b9b7f786f6af087b841f0ff12ea7becb39093e25c37266a8737f941e"
+    },
+    {
+      "dataset": "evaluation/contract_binary_48",
+      "id": "C025",
+      "topic": "Nghỉ hằng năm",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [],
+      "decision": "not_selected_avoid_duplicate_paired_or_narrow_boundary_variants",
+      "input_sha256": "5853df04b06c0678481973eee3203386f5649f14f04b3067a7cc6117f595e476"
+    },
+    {
+      "dataset": "evaluation/contract_binary_48",
+      "id": "C026",
+      "topic": "Giấy tờ và đặt cọc",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [
+        "LD-TN-05"
+      ],
+      "decision": "scenario_adapted_recheck_current_sources",
+      "input_sha256": "868d714365de2b43ad6a6a2d79a214cc6db93188424a9431d10f07f9c547554a"
+    },
+    {
+      "dataset": "evaluation/contract_binary_48",
+      "id": "C027",
+      "topic": "Nghỉ hằng năm",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [],
+      "decision": "not_selected_avoid_duplicate_paired_or_narrow_boundary_variants",
+      "input_sha256": "5a99f60c9d2352a5c8ed0565e6f52a53879546331e41801ff55870a0cfaef228"
+    },
+    {
+      "dataset": "evaluation/contract_binary_48",
+      "id": "C028",
+      "topic": "BHXH bắt buộc",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [],
+      "decision": "not_selected_avoid_duplicate_paired_or_narrow_boundary_variants",
+      "input_sha256": "639cdedf4b611052f692e0b9b905eb5df599d114e4f4739f4e8e100fc42ff1ec"
+    },
+    {
+      "dataset": "evaluation/contract_binary_48",
+      "id": "C029",
+      "topic": "Quyền nghỉ việc",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [
+        "LD-DS-29"
+      ],
+      "decision": "scenario_adapted_recheck_current_sources",
+      "input_sha256": "34638853dc008d29e0a609bb798c766121612d05e323c9e476055b2ac768de52"
+    },
+    {
+      "dataset": "evaluation/contract_binary_48",
+      "id": "C030",
+      "topic": "Lương làm thêm",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [
+        "LD-TN-09"
+      ],
+      "decision": "scenario_adapted_recheck_current_sources",
+      "input_sha256": "3958d4f8193dbfb89a78bb1d5b17836e20aa3bf6a8d5170e7d1863faaa18ca96"
+    },
+    {
+      "dataset": "evaluation/contract_binary_48",
+      "id": "C031",
+      "topic": "Kỷ luật lao động",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [],
+      "decision": "not_selected_avoid_duplicate_paired_or_narrow_boundary_variants",
+      "input_sha256": "85af21cf8a49ef25ce54a9f40e8f31b4186882834a3b5b59828ac4b5ed27bf24"
+    },
+    {
+      "dataset": "evaluation/contract_binary_48",
+      "id": "C032",
+      "topic": "Thời giờ làm việc",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [
+        "LD-DS-18"
+      ],
+      "decision": "scenario_adapted_recheck_current_sources",
+      "input_sha256": "307f54f9ae703996033c575dbe81ff8dbddbc2c94f471e959e4e195ae40b53f4"
+    },
+    {
+      "dataset": "evaluation/contract_binary_48",
+      "id": "C033",
+      "topic": "Đào tạo nghề",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [],
+      "decision": "not_selected_avoid_duplicate_paired_or_narrow_boundary_variants",
+      "input_sha256": "549b37ba7dd570fda900fb62e3c76654f6a079986f4cf7ec6d1c2ffe8685ecaa"
+    },
+    {
+      "dataset": "evaluation/contract_binary_48",
+      "id": "C034",
+      "topic": "Quyền nghỉ việc",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [],
+      "decision": "not_selected_avoid_duplicate_paired_or_narrow_boundary_variants",
+      "input_sha256": "93a1663f7b6b28a7374b3433260648ed184013ffc689c154fdce682d94aa97c3"
+    },
+    {
+      "dataset": "evaluation/contract_binary_48",
+      "id": "C035",
+      "topic": "Bảo vệ thai sản",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [],
+      "decision": "not_selected_avoid_duplicate_paired_or_narrow_boundary_variants",
+      "input_sha256": "4cf08752a8e9e17656cbcb9a17e02d605e7131dab9a34834af72a8ebe992a212"
+    },
+    {
+      "dataset": "evaluation/contract_binary_48",
+      "id": "C036",
+      "topic": "Thời gian thử việc",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [
+        "LD-DS-07"
+      ],
+      "decision": "scenario_adapted_recheck_current_sources",
+      "input_sha256": "5552e78ed58353e535155180aabbbd2049b2830d9e890f07d2dd39b757edf1e1"
+    },
+    {
+      "dataset": "evaluation/contract_binary_48",
+      "id": "C037",
+      "topic": "Giấy tờ và đặt cọc",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [
+        "LD-DS-04"
+      ],
+      "decision": "scenario_adapted_recheck_current_sources",
+      "input_sha256": "36fe75b2945713b263500a37d3d142b3d7d6f3301b2b3a59c8e2b944150ce6fd"
+    },
+    {
+      "dataset": "evaluation/contract_binary_48",
+      "id": "C038",
+      "topic": "Quyền nghỉ việc",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [],
+      "decision": "not_selected_avoid_duplicate_paired_or_narrow_boundary_variants",
+      "input_sha256": "e37474eb8fac21f06b6a6868ce42f2c750fb4f5ecd51ba08caba82e55d3c3ad7"
+    },
+    {
+      "dataset": "evaluation/contract_binary_48",
+      "id": "C039",
+      "topic": "Thời gian thử việc",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [],
+      "decision": "not_selected_avoid_duplicate_paired_or_narrow_boundary_variants",
+      "input_sha256": "22b489d195ce49a6403c44a0bf08a33ac2fc1f064a474d83cbba706170c35b42"
+    },
+    {
+      "dataset": "evaluation/contract_binary_48",
+      "id": "C040",
+      "topic": "Lương làm thêm",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [],
+      "decision": "not_selected_avoid_duplicate_paired_or_narrow_boundary_variants",
+      "input_sha256": "81ed090e8053856a0d02367c8624491fd871651ca13a7ff325576075907e52d9"
+    },
+    {
+      "dataset": "evaluation/contract_binary_48",
+      "id": "C041",
+      "topic": "Nghỉ hằng năm",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [
+        "LD-DS-24",
+        "LD-TL-05"
+      ],
+      "decision": "scenario_adapted_recheck_current_sources",
+      "input_sha256": "475b0810442aa48934ffd03c245803e28d515bcc96b1fd07691adf1797ebcb56"
+    },
+    {
+      "dataset": "evaluation/contract_binary_48",
+      "id": "C042",
+      "topic": "Kỷ luật lao động",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [],
+      "decision": "not_selected_avoid_duplicate_paired_or_narrow_boundary_variants",
+      "input_sha256": "25b8d9129152f43172bbb35e6440974a85f6195467770ac306c5e2446281f10e"
+    },
+    {
+      "dataset": "evaluation/contract_binary_48",
+      "id": "C043",
+      "topic": "Kỳ trả lương",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [],
+      "decision": "not_selected_avoid_duplicate_paired_or_narrow_boundary_variants",
+      "input_sha256": "bfa58b3b32fc7e675b0cf82056cc7c66b24cd43c33daf3a96b602ffc68ae7f06"
+    },
+    {
+      "dataset": "evaluation/contract_binary_48",
+      "id": "C044",
+      "topic": "Kỷ luật lao động",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [],
+      "decision": "not_selected_avoid_duplicate_paired_or_narrow_boundary_variants",
+      "input_sha256": "ae882fa9914bf02e7b6b3cc7b5f6d5629ac247be669730883626256c89c5e1e6"
+    },
+    {
+      "dataset": "evaluation/contract_binary_48",
+      "id": "C045",
+      "topic": "Đào tạo nghề",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [],
+      "decision": "not_selected_avoid_duplicate_paired_or_narrow_boundary_variants",
+      "input_sha256": "c780029f96fe6e5612cdc940f70e466ec1fd6aa2d5e3ebc40a0d35eecc903e41"
+    },
+    {
+      "dataset": "evaluation/contract_binary_48",
+      "id": "C046",
+      "topic": "Giấy tờ và đặt cọc",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [
+        "LD-DS-05"
+      ],
+      "decision": "scenario_adapted_recheck_current_sources",
+      "input_sha256": "17c2d9f22c1ffcb1ccee998dc709ab8b78c02c48f5971f40fc405b97ecf60563"
+    },
+    {
+      "dataset": "evaluation/contract_binary_48",
+      "id": "C047",
+      "topic": "Lương thử việc",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [
+        "LD-DS-08"
+      ],
+      "decision": "scenario_adapted_recheck_current_sources",
+      "input_sha256": "c923d15bab790d5acf9dae2cc3fa3ebc0f541d8ca2f59a3be7b5b0431faa408a"
+    },
+    {
+      "dataset": "evaluation/contract_binary_48",
+      "id": "C048",
+      "topic": "Bảo vệ thai sản",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [],
+      "decision": "not_selected_avoid_duplicate_paired_or_narrow_boundary_variants",
+      "input_sha256": "24aaacf33910d10aaf8b1fb06be371dba76d13381c20808365e4a9b3e2404e7b"
+    },
+    {
+      "dataset": "evaluation/defense_validation_20261207/contracts",
+      "id": "VC011",
+      "topic": "Quyền nghỉ việc",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [
+        "LD-DS-29"
+      ],
+      "decision": "scenario_adapted_recheck_current_sources",
+      "input_sha256": "388bf6cc07cbcbbd15d5048bb5355c6dacf70decf8e28a2bd5b64d9e1dc3d75d"
+    },
+    {
+      "dataset": "evaluation/defense_validation_20261207/contracts",
+      "id": "VC012",
+      "topic": "Quyền nghỉ việc",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [
+        "LD-DS-30"
+      ],
+      "decision": "scenario_adapted_recheck_current_sources",
+      "input_sha256": "df8ad15eb6142c5fd5912a45d68c3ddc474f5cf94a4a143b6f9caa3a7f01902a"
+    },
+    {
+      "dataset": "evaluation/defense_validation_20261207/contracts",
+      "id": "VC021",
+      "topic": "Thời gian thử việc",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [],
+      "decision": "not_selected_avoid_duplicate_paired_or_narrow_boundary_variants",
+      "input_sha256": "d8c751277dd9e0352a38c7440611f6f690844b37c47d1cf852a161f027182791"
+    },
+    {
+      "dataset": "evaluation/defense_validation_20261207/contracts",
+      "id": "VC022",
+      "topic": "Thời gian thử việc",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [
+        "LD-DS-07"
+      ],
+      "decision": "scenario_adapted_recheck_current_sources",
+      "input_sha256": "15342480878c21d4510dd920dda3a4a3381d4c42a1283e594c45025e14e4472b"
+    },
+    {
+      "dataset": "evaluation/defense_validation_20261207/contracts",
+      "id": "VC031",
+      "topic": "Thời giờ làm việc",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [
+        "LD-DS-19"
+      ],
+      "decision": "scenario_adapted_recheck_current_sources",
+      "input_sha256": "a110938d76ea55bd49b93ff94a4e341bfc8671e41386dd8f6a9901f6ecc197ae"
+    },
+    {
+      "dataset": "evaluation/defense_validation_20261207/contracts",
+      "id": "VC032",
+      "topic": "Thời giờ làm việc",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [],
+      "decision": "not_selected_avoid_duplicate_paired_or_narrow_boundary_variants",
+      "input_sha256": "b612b0f08a9c54988f5f6a3e31fa3437c325ce475d5cd78ca0ab35b3b66eb1db"
+    },
+    {
+      "dataset": "evaluation/defense_validation_20261207/contracts",
+      "id": "VC041",
+      "topic": "Bảo vệ thai sản",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [
+        "LD-DS-34"
+      ],
+      "decision": "scenario_adapted_recheck_current_sources",
+      "input_sha256": "73fcb6549021e7565780b9e3c83581fd284d04f37ed6897acd010048331d0f15"
+    },
+    {
+      "dataset": "evaluation/defense_validation_20261207/contracts",
+      "id": "VC042",
+      "topic": "Bảo vệ thai sản",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [],
+      "decision": "not_selected_avoid_duplicate_paired_or_narrow_boundary_variants",
+      "input_sha256": "cf879bc21752be19e8e6250e32f37c0b68cea58cd9d30deaf646037f4ebdcd74"
+    },
+    {
+      "dataset": "evaluation/defense_validation_20261207/contracts",
+      "id": "VC051",
+      "topic": "Lương thử việc",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [],
+      "decision": "not_selected_avoid_duplicate_paired_or_narrow_boundary_variants",
+      "input_sha256": "1b5071fdbf5f443f80cf02eed5c47e1c49a5706e6e87d45643e608d7da6fd8f5"
+    },
+    {
+      "dataset": "evaluation/defense_validation_20261207/contracts",
+      "id": "VC052",
+      "topic": "Lương thử việc",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [
+        "LD-TL-02"
+      ],
+      "decision": "scenario_adapted_recheck_current_sources",
+      "input_sha256": "71296015f1e4062c76e13d6426d46881736afa744ade8c8db74223bfbb729fea"
+    },
+    {
+      "dataset": "evaluation/defense_validation_20261207/contracts",
+      "id": "VC061",
+      "topic": "Giữ giấy tờ",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [
+        "LD-TN-05"
+      ],
+      "decision": "scenario_adapted_recheck_current_sources",
+      "input_sha256": "a4f49e91c66815609eddc2937e829c72ee0092678ce2a736cd5a1a933d5968da"
+    },
+    {
+      "dataset": "evaluation/defense_validation_20261207/contracts",
+      "id": "VC062",
+      "topic": "Giữ giấy tờ",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [
+        "LD-DS-05"
+      ],
+      "decision": "scenario_adapted_recheck_current_sources",
+      "input_sha256": "9486788ced01d33fd056479db15802e787ce4c9bc39e6620426f88fbfdbc3568"
+    },
+    {
+      "dataset": "evaluation/defense_validation_20261207/contracts",
+      "id": "VC071",
+      "topic": "BHXH bắt buộc",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [],
+      "decision": "not_selected_avoid_duplicate_paired_or_narrow_boundary_variants",
+      "input_sha256": "f389402b5b8e7a0c496e224d5beda5c9f3c38e1fe080c377bca9fecab2871a95"
+    },
+    {
+      "dataset": "evaluation/defense_validation_20261207/contracts",
+      "id": "VC072",
+      "topic": "BHXH bắt buộc",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [
+        "LD-DS-39"
+      ],
+      "decision": "scenario_adapted_recheck_current_sources",
+      "input_sha256": "13bdd7a67e145d2e0629eb82d37e514a7c9e9e95dfcd44d68b5e5e4e6cdfb214"
+    },
+    {
+      "dataset": "evaluation/defense_validation_20261207/contracts",
+      "id": "VC081",
+      "topic": "Kỷ luật tiền lương",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [],
+      "decision": "not_selected_avoid_duplicate_paired_or_narrow_boundary_variants",
+      "input_sha256": "f3e7f340540ea5e31e33ee564a05d38d2c0b4626b4d3f4c3c889c1e41f10f361"
+    },
+    {
+      "dataset": "evaluation/defense_validation_20261207/contracts",
+      "id": "VC082",
+      "topic": "Kỷ luật tiền lương",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [
+        "LD-DS-35"
+      ],
+      "decision": "scenario_adapted_recheck_current_sources",
+      "input_sha256": "2f4fc6b1e5f09c4f7a4093bc37b56e020b2587d2110ded2a1a78b8ea5bd9248d"
+    },
+    {
+      "dataset": "evaluation/defense_validation_20261207/contracts",
+      "id": "VC091",
+      "topic": "Quyền khởi kiện",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [],
+      "decision": "not_selected_avoid_duplicate_paired_or_narrow_boundary_variants",
+      "input_sha256": "11146b069a0ea4b3d6c9d3010de33e19652d9a6dce8d8d57d1f679e4aa1795ea"
+    },
+    {
+      "dataset": "evaluation/defense_validation_20261207/contracts",
+      "id": "VC092",
+      "topic": "Quyền khởi kiện",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [],
+      "decision": "not_selected_avoid_duplicate_paired_or_narrow_boundary_variants",
+      "input_sha256": "2ac452447270937c2451fd79f8cb6c11ead751894799b24006dc456cc79c1125"
+    },
+    {
+      "dataset": "evaluation/defense_validation_20261207/contracts",
+      "id": "VC101",
+      "topic": "Đặt cọc",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [],
+      "decision": "not_selected_avoid_duplicate_paired_or_narrow_boundary_variants",
+      "input_sha256": "0d8b54c8c7abbfbc3362790f723c13f528d686c0fa6d6e177117db67fe38816a"
+    },
+    {
+      "dataset": "evaluation/defense_validation_20261207/contracts",
+      "id": "VC102",
+      "topic": "Đặt cọc",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [
+        "LD-DS-04"
+      ],
+      "decision": "scenario_adapted_recheck_current_sources",
+      "input_sha256": "a61fe966d8fd678ce823ac409891039d9426476f4a8daf3545b72597888d537f"
+    },
+    {
+      "dataset": "evaluation/defense_validation_20261207/contracts",
+      "id": "VC111",
+      "topic": "Nghỉ hằng năm",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [
+        "LD-DS-24"
+      ],
+      "decision": "scenario_adapted_recheck_current_sources",
+      "input_sha256": "c6950e0203fc67bb727d2e4d1c9d0dd98ebf15164472cfd07698ea1ef24cda92"
+    },
+    {
+      "dataset": "evaluation/defense_validation_20261207/contracts",
+      "id": "VC112",
+      "topic": "Nghỉ hằng năm",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [],
+      "decision": "not_selected_avoid_duplicate_paired_or_narrow_boundary_variants",
+      "input_sha256": "43108c93707b8c3894146cf153178f9b43c8a7a50ff5cf523b671c3fef54c59c"
+    },
+    {
+      "dataset": "evaluation/defense_validation_20261207/contracts",
+      "id": "VC121",
+      "topic": "Làm thêm khi mang thai",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [],
+      "decision": "not_selected_avoid_duplicate_paired_or_narrow_boundary_variants",
+      "input_sha256": "1ce1a3a73e3d00bacf81aa6a107c378143ec479c23b7c689f89e76c912288e0e"
+    },
+    {
+      "dataset": "evaluation/defense_validation_20261207/contracts",
+      "id": "VC122",
+      "topic": "Làm thêm khi mang thai",
+      "old_as_of_date": "2026-01-15",
+      "reused_by": [
+        "LD-DS-22"
+      ],
+      "decision": "scenario_adapted_recheck_current_sources",
+      "input_sha256": "9edb956f0b81eb679604836844f17cb0d33732f4f8e1cea21533085121627cef"
+    }
+  ]
+}

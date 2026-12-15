@@ -105,8 +105,12 @@ def test_report_discussion_scope_and_final_persistence(monkeypatch, streaming, c
     async def run():
         if streaming:
             events = [e async for e in qa.stream_answer_events(raw, 'c', 'groq', context=context)]
-            final = next(json.loads(e.split('data: ', 1)[1]) for e in events if e.startswith('event: done'))
-            text = final['answer']
+            terminal = 'error' if checker_fails else 'done'
+            final = next(json.loads(e.split('data: ', 1)[1]) for e in events if e.startswith('event: ' + terminal))
+            text = final['message'] if checker_fails else final['answer']
+            if checker_fails:
+                assert final['recoverable'] is True
+                assert not any(e.startswith('event: done') for e in events)
         else:
             text = (await qa.answer_question(raw, 'c', 'groq', context=context)).answer
         history = await qa.get_conversation_history('c', context['thread_id'])

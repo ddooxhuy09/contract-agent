@@ -22,6 +22,7 @@ from app.application.use_cases.contracts import (
     ResumeAnalysisReview,
     RewindChat,
     UploadContract,
+    DeleteContract,
 )
 from app.application.use_cases.report import BuildContractReport, BuildRevisedContract, BuildWorkingContract, render_markdown
 from app.document.export import contract_blocks, markdown_blocks, to_docx, to_html
@@ -29,6 +30,7 @@ from app.application.use_cases.legal_graph import BrowseLegalGraph
 from app.core.logging import logger
 from app.core.settings import get_settings
 from app.domain.errors import AnalysisFailedError, AuthError, ConflictError, NotFoundError, ValidationError
+from app.domain.chat_images import MAX_IMAGES, MAX_IMAGE_BYTES, image_limits
 from app.infrastructure.container import AppContainer
 from app.schemas.contract import (
     AnalyzeResponse,
@@ -93,7 +95,13 @@ class AnalyzeRequest(BaseModel):
     review_mode: bool = False
 
 
+class ChatImageRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    data_url: str = Field(max_length=4 * ((MAX_IMAGE_BYTES + 2) // 3) + 30)
+
+
 class ChatRequest(BaseModel):
+    images: list[ChatImageRequest] = Field(default_factory=list, max_length=MAX_IMAGES)
     conversation_id: str | None = None
     version_id: str | None = None
     report_context: dict | None = None
@@ -297,8 +305,10 @@ async def chat(
     try:
         assert container.qa_pipeline is not None
         if container.collaboration is not None:
-            result = await _collaboration(container).answer(req.contract_id,user_id,req.question,resolve_provider(req.provider),req.checkpoint_id,req.conversation_id,req.version_id,req.report_context)
+            result = await _collaboration(container).answer(req.contract_id,user_id,req.question,resolve_provider(req.provider),req.checkpoint_id,req.conversation_id,req.version_id,req.report_context, [image.model_dump() for image in req.images], container.chat_images)
         else:
+            if req.images:
+                raise ValidationError("Máy chủ chưa cấu hình ảnh trong thảo luận.")
             result = await ChatWithContract(container.contracts, container.qa_pipeline).execute(
                 req.contract_id, req.question, user_id, resolve_provider(req.provider), req.checkpoint_id
             )
@@ -327,10 +337,12 @@ async def chat_stream(
             context = await collaboration.prepare_stream(req.contract_id,user_id,req.checkpoint_id,req.conversation_id,req.version_id,req.report_context)
         else:
             collaboration, context = None, None
+            if req.images:
+                raise ValidationError("Máy chủ chưa cấu hình ảnh trong thảo luận.")
 
         async def event_gen():
             if collaboration is not None:
-                async for frame in collaboration.stream(req.contract_id,context,req.question,resolve_provider(req.provider),req.checkpoint_id):
+                async for frame in collaboration.stream(req.contract_id,context,req.question,resolve_provider(req.provider),req.checkpoint_id, [image.model_dump() for image in req.images], container.chat_images):
                     yield frame
             else:
                 async for frame in container.qa_pipeline.stream(req.contract_id,req.question,resolve_provider(req.provider),req.checkpoint_id):
@@ -483,6 +495,28 @@ def _collaboration(container):
     if container.collaboration is None:
         raise RuntimeError('Collaboration repository not configured')
     return ContractCollaboration(container.contracts,container.collaboration,container.qa_pipeline,container.analyze_pipeline,container.embedder)
+
+
+@router.get('/chat/image-limits', dependencies=[Depends(get_current_user_id)])
+def chat_image_limits():
+    return image_limits()
+
+
+@router.delete('/contracts/{contract_id}')
+def delete_contract(contract_id: str, user_id: UUID = Depends(get_current_user_id), container: AppContainer = Depends(get_container_dep)):
+    try:
+        return DeleteContract(container.contracts, container.storage).execute(contract_id, user_id)
+    except Exception as e:
+        raise _http_error(e) from e
+
+
+@router.delete('/contracts/{contract_id}/conversations/{conversation_id}')
+def delete_contract_conversation(contract_id: str, conversation_id: str, user_id: UUID = Depends(get_current_user_id), container: AppContainer = Depends(get_container_dep)):
+    try:
+        _collaboration(container).delete_conversation(contract_id, user_id, conversation_id)
+        return {'deleted': True}
+    except Exception as e:
+        raise _http_error(e) from e
 
 
 @router.get('/contracts/{contract_id}/versions')

@@ -359,17 +359,9 @@ button:has(> .button-icon) { display: inline-flex; align-items: center; justify-
 .source-graph { margin-top: 1rem; padding: 0.25rem 0.5rem; border: 1px solid theme('colors.rule'); border-radius: 0.75rem; background: #fff; }
 .proposal-final-text { padding: 0.875rem; border: 1px solid theme('colors.rule'); border-radius: 0.5rem; background: theme('colors.paper'); color: theme('colors.ink'); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 24rem; overflow-y: auto; }
 .review-panel-body .chat-answer { font-size: 0.875rem; }
-@media (min-width: 768px) and (max-width: 1279px) {
-  .chat-work-area.has-panel { flex-direction: row; overflow: hidden; }
-  .has-panel .chat-main { flex: 1; width: 0; min-height: 0; }
-  .chat-review-panel { position: absolute; inset: 0 0 0 auto; z-index: 35; width: min(38rem, 100%); min-height: 0; border-left: 1px solid theme('colors.rule-strong'); border-top: 0; box-shadow: -16px 0 40px -16px #172d5033; }
-  .review-panel-body { max-height: none; }
-}
-@media (max-width: 767px) {
-  .chat-work-area.has-panel { flex-direction: column; overflow-y: auto; }
-  .has-panel .chat-main { flex: 0 0 55%; width: 100%; min-height: 22rem; }
-  .chat-review-panel { width: 100%; flex: 1 0 45%; min-height: 22rem; border-left: 0; border-top: 1px solid theme('colors.rule'); }
-  .review-panel-body { max-height: 60dvh; }
+@media (max-width: 1279px) {
+  .has-panel .chat-main { display: none; }
+  .chat-review-panel { width: 100%; flex: 1; border-left: 0; box-shadow: none; }
 }
 @media (max-height: 600px) {
   .report-shell:has(.discussion-workspace) { height: auto; min-height: 100dvh !important; overflow: visible; }

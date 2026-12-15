@@ -138,7 +138,7 @@ def test_graph_only_receives_verified_sources_not_every_retrieved_chunk():
         ),
     ]
     verified = []
-    _linked_legal_citations("Điều 2 [L1]", sources, [], verified)
+    _linked_legal_citations("Điều 2 [L2]", sources, [], verified)
     assert [s["path"] for s in verified] == ["law.a2"]
 
 
@@ -224,6 +224,107 @@ def service(store=None, pipeline=None):
         pipeline or SimpleNamespace(run=run),
         SimpleNamespace(embed_documents=lambda texts: [[0.0] * 1024 for _ in texts]),
     )
+
+
+@pytest.mark.parametrize('terminal', ['done', 'error'])
+def test_stream_finishes_graph_and_releases_lock_before_publishing_terminal(terminal):
+    store = Store()
+    store.touch = lambda *args: None
+    svc = service(store)
+    finished = []
+
+    async def stream(*args, **kwargs):
+        yield 'event: step\ndata: {"node":"generate"}\n\n'
+        if terminal == 'done':
+            yield 'event: done\ndata: {"answer":"Đã kiểm chứng","proposals":[]}\n\n'
+        else:
+            yield 'event: error\ndata: {"message":"Chưa kiểm chứng được","recoverable":true}\n\n'
+        finished.append(True)
+
+    svc.qa = SimpleNamespace(stream=stream)
+
+    async def run():
+        context = await svc.prepare_stream('c', 'owner', conversation_id='chat', version_id='v1')
+        events = []
+        async for frame in svc.stream('c', context, 'Q', 'standard'):
+            event = frame.splitlines()[0]
+            events.append(event)
+            if event == 'event: step':
+                assert store.busy
+            else:
+                assert finished == [True]
+                assert not store.busy
+        assert events == ['event: step', 'event: ' + terminal]
+
+    asyncio.run(run())
+
+
+def test_error_after_pipeline_done_cannot_publish_success_then_error():
+    store = Store()
+    store.touch = lambda *args: None
+    svc = service(store)
+
+    async def stream(*args, **kwargs):
+        yield 'event: done\ndata: {"answer":"Đã kiểm chứng","proposals":[]}\n\n'
+        raise RuntimeError('PRIVATE_DRIVER_ERROR')
+
+    svc.qa = SimpleNamespace(stream=stream)
+
+    async def run():
+        context = await svc.prepare_stream('c', 'owner', conversation_id='chat', version_id='v1')
+        frames = [frame async for frame in svc.stream('c', context, 'Q', 'standard')]
+        assert len(frames) == 1 and frames[0].startswith('event: error\n')
+        assert 'PRIVATE_DRIVER_ERROR' not in frames[0]
+        assert not store.busy
+
+    asyncio.run(run())
+
+
+def test_stream_disconnect_releases_conversation_without_a_terminal_answer():
+    store = Store()
+    svc = service(store)
+
+    async def stream(*args, **kwargs):
+        yield 'event: step\ndata: {"node":"retrieve"}\n\n'
+        pytest.fail('Disconnected stream must not continue generation')
+
+    svc.qa = SimpleNamespace(stream=stream)
+
+    async def run():
+        context = await svc.prepare_stream('c', 'owner', conversation_id='chat', version_id='v1')
+        frames = svc.stream('c', context, 'Q', 'standard')
+        assert (await anext(frames)).startswith('event: step\n') and store.busy
+        await frames.aclose()
+        assert not store.busy
+
+    asyncio.run(run())
+
+
+def test_unlock_failure_never_publishes_done_or_driver_details():
+    store = Store()
+    store.touch = lambda *args: None
+    claim = store.claim_conversation
+
+    def lock(conversation_id, busy, token=None):
+        if not busy:
+            raise RuntimeError('PRIVATE_UNLOCK_ERROR')
+        return claim(conversation_id, busy, token)
+
+    store.claim_conversation = lock
+    svc = service(store)
+
+    async def stream(*args, **kwargs):
+        yield 'event: done\ndata: {"answer":"Đã kiểm chứng","proposals":[]}\n\n'
+
+    svc.qa = SimpleNamespace(stream=stream)
+
+    async def run():
+        context = await svc.prepare_stream('c', 'owner', conversation_id='chat', version_id='v1')
+        frames = [frame async for frame in svc.stream('c', context, 'Q', 'standard')]
+        assert len(frames) == 1 and frames[0].startswith('event: error\n')
+        assert 'PRIVATE_UNLOCK_ERROR' not in frames[0]
+
+    asyncio.run(run())
 
 
 def test_apply_is_atomic_and_retry_returns_same_result(monkeypatch):

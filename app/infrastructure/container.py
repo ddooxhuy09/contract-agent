@@ -29,6 +29,8 @@ from app.infrastructure.db.legal_repository import PgLegalChunkRepository, PgLeg
 from app.infrastructure.db import legal_graph_repository
 from app.infrastructure.db.user_repository import PgUserRepository
 from app.infrastructure.storage.local_storage import LocalObjectStorage
+from app.infrastructure.storage.chat_images import LocalChatImages
+from app.domain.ports.services import ChatImages
 from app.infrastructure.vector.pg_search import PgContractVectorSearch, PgLegalVectorSearch
 
 
@@ -50,6 +52,7 @@ class AppContainer:
     qa_pipeline: QaPipeline | None = None
     legal_graph: LegalGraphRepository = legal_graph_repository
     collaboration: CollaborationRepository | None = None
+    chat_images: ChatImages | None = None
 
 
 def build_container() -> AppContainer:
@@ -59,6 +62,7 @@ def build_container() -> AppContainer:
 
     embedder = HuggingFaceEmbedder()
     return AppContainer(
+        chat_images=LocalChatImages(),
         collaboration=PgCollaborationRepository(),
         users=PgUserRepository(),
         contracts=PgContractRepository(),

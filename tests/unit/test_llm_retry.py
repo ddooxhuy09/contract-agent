@@ -5,9 +5,38 @@ from app.agents.llm_client import _retry_delay_seconds, resolve_provider
 from app.core.settings import Settings
 from types import SimpleNamespace
 import json
+import asyncio
 import httpx
 
 import pytest
+from langchain_core.messages import HumanMessage, SystemMessage
+
+
+@pytest.mark.parametrize('streaming', [False, True])
+def test_vilao_async_json_preserves_instructions_without_gateway_format_echo(monkeypatch, streaming):
+    model = llm.VilaoChatModel(model='synthetic', api_key='synthetic-key', json_mode=True)
+    messages = [SystemMessage(content='Task schema: answer and sources.'), HumanMessage(content='Question data.')]
+
+    def handler(request):
+        payload = json.loads(request.content)
+        assert 'response_format' not in payload
+        assert payload['messages'][1:] == [
+            {'role': 'system', 'content': 'Task schema: answer and sources.'},
+            {'role': 'user', 'content': 'Question data.'}]
+        assert 'do not echo' in payload['messages'][0]['content']
+        if streaming:
+            return httpx.Response(200, text='data: ' + json.dumps({'choices': [{'delta': {'content': '{"answer":"ok"}'}}]}) + '\n\ndata: [DONE]\n\n')
+        return httpx.Response(200, json={'choices': [{'message': {'content': '{"answer":"ok"}'}, 'finish_reason': 'stop'}]})
+
+    factory = httpx.AsyncClient
+    monkeypatch.setattr(httpx, 'AsyncClient', lambda **kwargs: factory(transport=httpx.MockTransport(handler)))
+
+    async def run():
+        if streaming:
+            return ''.join([chunk.message.content async for chunk in model._astream(messages)])
+        return (await model._agenerate(messages)).generations[0].message.content
+
+    assert asyncio.run(run()) == '{"answer":"ok"}'
 
 
 def test_vilao_settings_from_environment(monkeypatch):
@@ -41,8 +70,14 @@ def test_vilao_sync_completion_uses_configured_endpoint(monkeypatch, json_mode):
         assert request.headers['Authorization'] == 'Bearer synthetic-vilao-key'
         payload = json.loads(request.content)
         assert payload['model'] == settings.vilao_model
-        assert payload['messages'] == [{'role': 'user', 'content': 'Return JSON.'}]
-        assert payload.get('response_format') == ({'type': 'json_object'} if json_mode else None)
+        assert payload['messages'][-1] == {'role': 'user', 'content': 'Return JSON.'}
+        if json_mode:
+            assert len(payload['messages']) == 2
+            assert payload['messages'][0]['role'] == 'system'
+            assert 'transport configuration, not the answer schema' in payload['messages'][0]['content']
+        else:
+            assert len(payload['messages']) == 1
+        assert payload.get('response_format') is None
         return httpx.Response(200, json={'id': 'chatcmpl-test', 'object': 'chat.completion',
             'created': 0, 'model': settings.vilao_model, 'choices': [{'index': 0,
                 'message': {'role': 'assistant', 'content': '{"ok":true}'}, 'finish_reason': 'stop'}]})

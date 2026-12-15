@@ -47,12 +47,57 @@ def test_each_citation_uses_its_own_span_in_a_multi_article_line():
     sources = evidence(35, 36)
     verified, issues = [], []
     answer = qa._linked_legal_citations(
-        "NLĐ: Điều 35 [L2]; NSDLĐ: Điều 36 [L1].", sources, [], verified, issues
+        "NLĐ: Điều 35 [L1]; NSDLĐ: Điều 36 [L2].", sources, [], verified, issues
     )
     assert not issues
     assert "Điều 35 [Đối chiếu nguồn 1]" in answer
     assert "Điều 36 [Đối chiếu nguồn 2]" in answer
     assert [s["article"] for s in verified] == [35, 36]
+
+
+@pytest.mark.parametrize('answer,sources', [
+    ('NLĐ: Điều 35 [L2]; NSDLĐ: Điều 36 [L1].', evidence(35, 36)),
+    ('Nội dung thử việc gồm các điểm a, b, c khoản 1 Điều 21 [L2].', evidence(21, 24)),
+])
+def test_source_mismatch_requires_repair_instead_of_silently_changing_source(answer, sources):
+    verified, issues = [], []
+    linked = qa._linked_legal_citations(answer, sources, [], verified, issues)
+    assert issues and 'nêu rõ cả Điều chứa quy định' in issues[0]
+    assert not verified
+    assert 'Đối chiếu nguồn' not in linked
+
+
+def test_explicit_cross_reference_preserves_the_actual_governing_source():
+    verified, issues = [], []
+    linked = qa._linked_legal_citations(
+        'Khoản 2 Điều 24 quy định nội dung thử việc gồm các điểm của khoản 1 Điều 21 [L2].',
+        evidence(21, 24), ['L2'], verified, issues,
+    )
+    assert not issues
+    assert [source['article'] for source in verified] == [24]
+    assert '[Đối chiếu nguồn 2]' in linked
+    assert '[Đối chiếu nguồn 1]' not in linked
+
+
+@pytest.mark.parametrize('reference,valid', [
+    ('các điểm a, b, c, đ, g và h khoản 1 Điều 21', True),
+    ('các điểm a, b, c, đ, g và h khoản 1 Điều 31', False),
+    ('các điểm a, b, c, đ, g và h khoản 2 Điều 21', False),
+    ('các điểm a, b và k khoản 1 Điều 21', False),
+    ('Điều 21', False),
+])
+def test_structured_reference_requires_the_exact_points_clause_and_article_in_its_source(reference, valid):
+    sources = evidence(21, 24)
+    context = ('[L1] Điều 21. Các nội dung chủ yếu.\n'
+               '[L2] Điều 24. Thử việc\n2. Nội dung chủ yếu gồm thời gian thử việc và nội dung quy định '
+               'tại các điểm a, b, c, đ, g và h khoản 1 Điều 21 của Bộ luật này.')
+    verified, issues = [], []
+    linked = qa._linked_legal_citations('Nội dung thử việc gồm ' + reference + ' [L2].',
+                                       sources, ['L2'], verified, issues, legal_context=context)
+    assert bool(issues) is not valid
+    assert [source['article'] for source in verified] == ([24] if valid else [])
+    if valid:
+        assert '[Đối chiếu nguồn 2]' in linked and '[Đối chiếu nguồn 1]' not in linked
 
 
 @pytest.mark.parametrize('separator', ['. ', '; ', ' và '])
@@ -74,6 +119,34 @@ def test_source_marker_before_article_still_checks_the_immediate_article():
     assert not issues
     qa._linked_legal_citations('[L1]: Điều 62. Nội dung khác.', evidence(17), issues=issues)
     assert issues
+
+
+def test_noncompliance_cross_references_keep_the_source_that_defines_them():
+    sources = evidence(39, 35, 37)
+    sources[0]["quote"] = (
+        "Điều 39. Đơn phương chấm dứt hợp đồng lao động trái pháp luật là trường hợp "
+        "chấm dứt hợp đồng lao động không đúng quy định tại các điều 35, 36 và 37 của Bộ luật này."
+    )
+    verified, issues = [], []
+    answer = qa._linked_legal_citations(
+        "Bên B có quyền đơn phương chấm dứt [L2], và việc chấm dứt không đúng các điều "
+        "35, 36, 37 bị coi là trái pháp luật [L1]. Bên A không được chấm dứt khi mang thai [L3].",
+        sources, ["L1", "L2", "L3"], verified, issues, contract_articles={"1", "2", "3", "4"},
+    )
+    assert not issues and {source["article"] for source in verified} == {35, 37, 39}
+    assert "trái pháp luật [Đối chiếu nguồn 1]" in answer
+
+
+@pytest.mark.parametrize("claim", [
+    "Không đúng các điều 35, 36, 38 là trái pháp luật [L1].",
+    "Áp dụng Điều 35, 36 và 37 [L1].",
+])
+def test_cross_references_do_not_allow_other_numbers_or_direct_article_citations(claim):
+    sources = evidence(39)
+    sources[0]["quote"] = "Điều 39. Chấm dứt không đúng quy định tại các điều 35, 36 và 37."
+    issues, verified = [], []
+    qa._linked_legal_citations(claim, sources, ["L1"], verified, issues)
+    assert issues and not verified
 
 
 def test_citation_group_after_several_article_clauses_keeps_all_matching_sources():
@@ -175,6 +248,31 @@ def test_unresolved_citation_retries_before_saving_history(monkeypatch):
     assert 'Bản nháp bị từ chối cần sửa' in calls[-1] and 'Điều 187 [L1].' in calls[-1]
     assert second["messages"][0].additional_kwargs["legal_sources"][0]["article"] == 138
     assert qa._qa_input('Câu mới', 'c', 'standard')['_rejected_draft'] is None
+
+
+def test_cross_reference_repair_keeps_checker_and_published_source_identical(monkeypatch):
+    outputs = [
+        {'answer': 'Nội dung thử việc gồm các điểm tại khoản 1 Điều 21 [L2].', 'cited_legal_sources': ['L2']},
+        {'answer': 'Khoản 2 Điều 24 quy định nội dung thử việc gồm các điểm tại khoản 1 Điều 21 [L2].', 'cited_legal_sources': ['L2']},
+    ]
+    calls = model(monkeypatch, outputs)
+    checked = []
+
+    async def checker(result, state, *args):
+        checked.append(result)
+        return ''
+
+    monkeypatch.setattr(qa, '_grounding_feedback', checker)
+    state = {**qa._qa_input('Nội dung thử việc gồm gì?', 'c', 'standard'),
+             '_legal_evidence': evidence(21, 24)}
+    first = asyncio.run(qa._generate_node(state))
+    assert not first['_parse_ok'] and not checked and 'messages' not in first
+    second = asyncio.run(qa._generate_node({**state, **first}))
+    assert second['_parse_ok'] and second['generate_attempts'] == 2
+    message = second['messages'][0]
+    assert len(calls) == 2 and checked == [outputs[1] | {'proposals': []}]
+    assert [source['article'] for source in message.additional_kwargs['legal_sources']] == [24]
+    assert '[Đối chiếu nguồn 2]' in message.content and '[Đối chiếu nguồn 1]' not in message.content
 
 
 QUESTION = "Hãy soạn toàn văn Điều 3, giữ cấm phạt tiền; các thủ tục còn lại chỉ dẫn chiếu luật."
@@ -356,8 +454,9 @@ def test_an_article_merely_mentioned_by_another_source_is_still_rejected():
 @pytest.mark.parametrize('placeholder', ['', '...', '…', '**...**'])
 def test_placeholder_answer_retries_before_calling_the_grounding_checker(monkeypatch, caplog, placeholder):
     caplog.set_level('INFO', logger='contractlens')
-    model(monkeypatch, [{'answer': placeholder, 'proposals': []},
-                        {'answer': 'Chưa đủ nguồn để xác định mức đóng.', 'proposals': []}])
+    rejected = {'answer': placeholder, 'proposals': []}
+    calls = model(monkeypatch, [rejected,
+                               {'answer': 'Chưa đủ nguồn để xác định mức đóng.', 'proposals': []}])
     checked = []
 
     async def checker(*args):
@@ -369,11 +468,13 @@ def test_placeholder_answer_retries_before_calling_the_grounding_checker(monkeyp
                          context={'version_id': 'v'})
     first = asyncio.run(qa._generate_node(state))
     assert not first['_parse_ok'] and 'messages' not in first
+    assert first['_rejected_draft'] == rejected
     assert first['_answer_feedback'] and not checked
     assert any('reason=empty_answer' in record.message and 'attempt=1' in record.message
                for record in caplog.records)
     second = asyncio.run(qa._generate_node({**state, **first}))
     assert second['_parse_ok'] and len(checked) == 1
+    assert json.dumps(rejected, ensure_ascii=False) in calls[-1]
     assert any('QA draft accepted' in record.message and 'attempt=2' in record.message
                for record in caplog.records)
 
