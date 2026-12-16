@@ -1,4 +1,5 @@
 import { contractName } from "./lib/presentation";
+import { paginateReport } from "./lib/reportPagination";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
 const STORAGE_KEY = "contractlens_auth";
@@ -76,16 +77,32 @@ export async function listContracts() {
   return handleResponse(res);
 }
 
+export async function fetchReportPreview(contractId, kind, reportId, signal) {
+  const params = new URLSearchParams({ format: "html", kind });
+  if (reportId) params.set("report_id", reportId);
+  const res = await apiFetch(`${API_BASE}/api/v1/contracts/${encodeURIComponent(contractId)}/report?${params}`, {
+    headers: await authHeaders(), signal,
+  });
+  if (!res.ok) await handleResponse(res);
+  return res.text();
+}
+
 /** Print server-rendered HTML through a hidden frame; the browser's print dialog saves it as PDF. */
 function printHtml(html) {
-  const frame = document.createElement("iframe");
-  frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
-  frame.srcdoc = html;
-  frame.onload = () => {
-    frame.contentWindow.addEventListener("afterprint", () => frame.remove());
-    frame.contentWindow.print();
-  };
-  document.body.appendChild(frame);
+  return new Promise((resolve, reject) => {
+    const frame = document.createElement("iframe");
+    frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
+    frame.srcdoc = html;
+    frame.onload = async () => {
+      try {
+        await paginateReport(frame.contentDocument);
+        frame.contentWindow.addEventListener("afterprint", () => frame.remove());
+        frame.contentWindow.print();
+        resolve();
+      } catch (error) { frame.remove(); reject(error); }
+    };
+    document.body.appendChild(frame);
+  });
 }
 
 /**

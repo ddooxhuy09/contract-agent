@@ -100,14 +100,15 @@ def test_markdown_shows_findings_without_internal_identifiers_or_ai_usage():
     assert md.startswith("# hd\n")
     for internal in ("Tổng token", "Số lượt request", "Mức sử dụng AI", "Mã hợp đồng", "abcd1234-0000", "hd.docx"):
         assert internal not in md
-    assert "Điều 3 — Thử việc vượt mức" in md
+    assert "V01 — Điều 3" in md
+    assert "Thử việc vượt mức" in md
     assert "Giảm xuống 60 ngày" in md
 
 
 def test_markdown_for_analysis_without_usage_says_so():
     md = render_markdown(BuildContractReport(_Repo(_contract({"clauses": []}, []))).execute("abcd1234-0000", _USER))
     assert "Không có số liệu" not in md
-    assert "1. Kết quả cần biết" in md
+    assert "1. Tóm tắt điều hành" in md
 
 
 _TEXT = "HỢP ĐỒNG LAO ĐỘNG\nĐiều 3. Thử việc\nThời gian thử việc là   90 ngày.\nĐiều 4. Lương\nLương 10 triệu."
@@ -141,9 +142,9 @@ def test_exports_render_report_markdown_and_contract_text():
     md = render_markdown(BuildContractReport(_Repo(_contract({"clauses": [], "usage": _USAGE}, [_RISK])))
                          .execute("abcd1234-0000", _USER))
     blocks = markdown_blocks(md)
-    assert ("h3", "Điều 3 — Thử việc vượt mức (Nghiêm trọng)") in blocks
+    assert ("h3", "V01 — Điều 3") in blocks
     assert ("h4", "Cách xử lý") in blocks
-    assert all(kind != "table" for kind, _ in blocks)
+    assert next(value for kind, value in blocks if kind == "table")[0] == ["Mục / Mức độ", "Vị trí", "Phát hiện chi tiết"]
     page = to_html(blocks + [("p", "<script>x</script> **đậm**")], "T")
     assert "&lt;script&gt;" in page and "<script>" not in page and "<strong>đậm</strong>" in page
 
@@ -171,7 +172,7 @@ def test_report_deduplicates_recommendations_and_splits_replacement_subclauses()
     assert md.count("Điều 3: Quyền lợi") == 1
     assert "> 3.1. Lương\n> (i) Trả đủ.\n> (ii) Đúng hạn." in md
     assert "Ngày lập báo cáo: 05/12/2026, 01:09" in md
-    assert md.index("Kết quả cần biết") < md.index("Chi tiết vấn đề") < md.index("Kiểm tra nội dung bắt buộc")
+    assert md.index("Tóm tắt điều hành") < md.index("Kế hoạch xử lý") < md.index("Hồ sơ đối chiếu") < md.index("Kiểm tra nội dung bắt buộc")
 
 
 def test_report_groups_repeated_law_status_and_keeps_finding_labels_with_quotes():
@@ -181,7 +182,8 @@ def test_report_groups_repeated_law_status_and_keeps_finding_labels_with_quotes(
     ]}
     md = render_markdown(BuildContractReport(_Repo(_contract({"clauses": []}, [risk]))).execute("abcd1234-0000", _USER))
     assert md.count("Đã đối chiếu tại ngày ký 15/07/2026") == 1
-    assert "Điều 98 khoản 1; Điều 107 khoản 2" in md
+    assert "| N01 | Điều 98 khoản 1 |" in md
+    assert "| N02 | Điều 107 khoản 2 |" in md
     blocks = markdown_blocks("**Làm thêm giờ**\n> Nội dung cần đối chiếu")
     assert blocks[0][0] == "label"
     from docx import Document
@@ -214,10 +216,10 @@ def test_export_keeps_each_verified_source_link_in_word_and_print_html():
     report = BuildContractReport(_Repo(_contract({"clauses": []}, [risk]))).execute("abcd1234-0000", _USER)
     blocks = markdown_blocks(render_markdown(report))
     doc = Document(io.BytesIO(to_docx(blocks, "Báo cáo")))
-    links = doc.element.body.xpath(".//w:hyperlink")
+    links = [link for link in doc.element.body.xpath(".//w:hyperlink") if link.get(qn("r:id"))]
     assert len(links) == 1
     assert doc.part.rels[links[0].get(qn("r:id"))].target_ref == href
-    assert "Mở nguồn: Điều 17 khoản 2" in "".join(links[0].itertext())
+    assert "Tra cứu N01" in "".join(links[0].itertext())
     printed = to_html(blocks, "Báo cáo")
     assert printed.count(f'href="{href}"') == 1
     assert 'href="javascript:' not in printed
@@ -244,6 +246,173 @@ def test_word_report_starts_each_main_section_on_its_own_page():
     headings = [p for p in doc.paragraphs if p.style.name == "Heading 2"]
     assert not headings[0].paragraph_format.page_break_before
     assert all(p.paragraph_format.page_break_before for p in headings[1:])
+
+
+def test_report_connects_evidence_to_findings_and_separates_drafts_and_sources():
+    risk = {**_RISK, "original_clause": "Thử việc 90 ngày.", "revised_clause": "Thử việc tối đa 60 ngày.",
+            "findings": [{"title": "Thử việc", "violated_text": "Thử việc 90 ngày."}]}
+    report = BuildContractReport(_Repo(_contract({"clauses": []}, [risk]))).execute("abcd1234-0000", _USER)
+    md = render_markdown(report)
+    main, appendix = md.split("## 6. Câu chữ đề xuất", 1)
+    assert "Giảm xuống 60 ngày" in main
+    assert "Thử việc 90 ngày." in main
+    assert "Thử việc tối đa 60 ngày." not in main
+    assert "Thử việc 90 ngày." not in appendix
+    assert "Thử việc tối đa 60 ngày." in appendix
+    assert "Điều 25 BLLĐ" in main
+    page = to_html(markdown_blocks(md), "Báo cáo")
+    assert '<body class="report">' in page
+    assert '<header class="report-header">' in page
+    assert 'counter(pages)' in page
+    assert page.count('class="report-section"') == 6
+    assert 'class="priority-table"' in page
+    assert '<body class="report">' not in to_html(contract_blocks(_TEXT), "Hợp đồng")
+
+
+def test_report_priority_table_escapes_separators_and_cleans_filename():
+    contract = _contract({"clauses": []}, [{**_RISK, "title": "Lương | Thử việc\nCần kiểm tra"}])
+    contract.filename = "hop_dong_lao_dong.pdf"
+    md = render_markdown(BuildContractReport(_Repo(contract)).execute(contract.contract_id, _USER))
+    assert md.startswith("# hop dong lao dong\n")
+    rows = next(value for kind, value in markdown_blocks(md) if kind == "table")
+    assert rows[1] == ["V01 / Nghiêm trọng", "Điều 3", "Lương  /  Thử việc Cần kiểm tra"]
+
+
+def test_report_sources_are_global_and_include_finding_only_evidence():
+    href = "https://example.org/labor#D25"
+    cite = {"title": "Bộ luật Lao động", "doc_number": "45/2019/QH14", "article": "Điều 25",
+            "clause": "Khoản 2", "status": "Đã đối chiếu", "deep_link": href}
+    finding = {"title": "Thử việc", "reason": "Vượt thời hạn.", "severity": "critical",
+               "violated_text": "Thử việc 90 ngày.", "legal_citations": [cite]}
+    risk = {**_RISK, "reasons": [finding["reason"]], "findings": [finding],
+            "legal_citations": [{**cite, "title": "Điều 25 khoản 2 — Bộ luật Lao động"}]}
+    report = BuildContractReport(_Repo(_contract({"clauses": []}, [risk, {**risk, "clause_ref": "Điều 4", "legal_citations": []}]))).execute("abcd1234-0000", _USER)
+    md = render_markdown(report)
+    main, catalogue = md.split("## 5. Danh mục căn cứ pháp luật", 1)
+    plan = md.split("## 2. Kế hoạch xử lý", 1)[1].split("## 3. Hồ sơ đối chiếu", 1)[0]
+    assert "V01 — Điều 3" in plan and "V02 — Điều 4" in plan
+    assert "Thử việc 90 ngày." not in plan
+    assert "**Căn cứ:** Điều 25 khoản 2 [N01]" in main
+    assert "V01.01" in catalogue and "V02.01" in catalogue
+    assert md.count("Vượt thời hạn.") == 2  # Once per finding, not repeated as merged reasons.
+    assert catalogue.count("### Bộ luật Lao động") == 1
+    assert md.count(f"({href})") == 1
+    assert href not in main
+    assert "Điều Điều" not in md
+    page = to_html(markdown_blocks(md), "Báo cáo")
+    assert 'class="source-table"' in page
+    assert 'scope="col"' in page
+
+
+def test_report_does_not_assign_group_evidence_to_a_finding_without_sources():
+    cite = {"title": "Điều 25 — Bộ luật Lao động", "deep_link": "https://example.org/labor#D25"}
+    risk = {**_RISK, "legal_citations": [cite], "findings": [{"title": "Chưa xác minh", "reason": "Cần kiểm tra."}]}
+    md = render_markdown(BuildContractReport(_Repo(_contract({"clauses": []}, [risk]))).execute("abcd1234-0000", _USER))
+    assert "**Căn cứ:** Chưa có nguồn riêng được lưu cho phát hiện này." in md
+    assert "**Căn cứ của nhóm điều khoản:** N01" in md
+
+
+def test_report_does_not_pad_empty_sections_into_separate_pages_or_invent_actions():
+    from docx import Document
+    report = BuildContractReport(_Repo(_contract({"clauses": []}, []))).execute("abcd1234-0000", _USER)
+    blocks = markdown_blocks(render_markdown(report))
+    assert 'class="report-section"' not in to_html(blocks, "Báo cáo")
+    doc = Document(io.BytesIO(to_docx(blocks, "Báo cáo")))
+    assert not any(p.paragraph_format.page_break_before for p in doc.paragraphs)
+    report["risks"] = [{**_RISK, "actions": []}]
+    assert "Chưa có hướng xử lý được lưu" in render_markdown(report)
+
+
+def test_report_uses_times_13_administrative_margins_and_no_decorative_dashes():
+    from docx import Document
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+
+    blocks = markdown_blocks('# Hợp đồng\nBÁO CÁO RÀ SOÁT HỢP ĐỒNG\n### V01 — Điều 2\n- Sửa nội dung.\n> - Căn cứ 74/2024/NĐ-CP.\n| Mã nguồn | Điều, khoản, điểm | Dùng tại | Tra cứu |\n|---|---|---|---|\n| N01 | Điều 3 | V01 | [Tra cứu N01](https://example.org) |')
+    doc = Document(io.BytesIO(to_docx(blocks, 'Báo cáo')))
+    assert doc.styles['Normal'].font.name == 'Times New Roman'
+    assert doc.styles['Normal'].font.size.pt == 13
+    assert doc.styles['Normal'].paragraph_format.line_spacing == 1.3
+    assert doc.sections[0].left_margin.cm == pytest.approx(3, abs=.01)
+    assert doc.sections[0].right_margin.cm == pytest.approx(2, abs=.01)
+    assert doc.paragraphs[3].style.name == 'Normal'
+    assert doc.paragraphs[3].alignment == WD_ALIGN_PARAGRAPH.JUSTIFY
+    assert doc.paragraphs[2].text == 'V01: Điều 2'
+    assert doc.paragraphs[4].text == 'Căn cứ 74/2024/NĐ-CP.'
+    assert all(run.font.size.pt == 13 for row in doc.tables[0].rows for cell in row.cells for run in cell.paragraphs[0].runs)
+    printed = to_html(blocks, 'Báo cáo')
+    assert 'font: 13pt/1.3 "Times New Roman", serif' in printed
+    assert 'margin: 20mm 20mm 20mm 30mm' in printed
+    assert '.report .li::before { content: none; }' in printed
+    assert '<h3>V01: Điều 2</h3>' in printed
+    assert '> - Căn cứ' not in printed
+
+
+def test_report_groups_identical_confidence_notes_without_losing_group_references():
+    risk = {**_RISK, 'confidence_notes': ['Đã kiểm tra nguồn.']}
+    report = BuildContractReport(_Repo(_contract({'clauses': []}, [risk, risk]))).execute('abcd1234-0000', _USER)
+    md = render_markdown(report)
+    assert md.count('Đã kiểm tra nguồn.') == 1
+    assert 'V01, V02: Đã kiểm tra nguồn.' in md
+
+
+def test_report_counts_findings_and_excerpts_separately_from_groups_and_checklist():
+    findings = [
+        {'title': 'A', 'severity': 'critical', 'violated_text': 'Một đoạn. '},
+        {'title': 'B', 'severity': 'critical', 'violated_text': 'Một   đoạn.'},
+        {'title': 'C', 'severity': 'warning'},
+        {'title': 'D', 'severity': 'info', 'violated_text': 'Góp ý.'},
+        {'title': 'E', 'severity': 'ok', 'violated_text': 'Đã ổn.'},
+    ]
+    checklist = [{'noi_dung': 'Lương', 'can_cu': 'Điều 21', 'trang_thai': 'thieu'},
+                 {'noi_dung': 'Đào tạo', 'can_cu': 'Điều 21', 'trang_thai': 'can_xac_minh'}]
+    report = BuildContractReport(_Repo(_contract({'clauses': [], 'required_content': checklist},
+        [{**_RISK, 'findings': findings}, {**_RISK, 'severity': 'warning'}]))).execute('abcd1234-0000', _USER)
+    md = render_markdown(report)
+    assert 'Có 3 phát hiện chi tiết cần xử lý, đối chiếu với 1 trích đoạn' in md
+    assert '2 nghiêm trọng; 1 cần chú ý; 1 góp ý' in md
+    assert '1 nhóm nhận xét chưa tách thành phát hiện chi tiết' in md
+    assert '1 phát hiện cần xử lý chưa lưu trích đoạn gốc riêng' in md
+    assert '1 nội dung thiếu; 0 chưa đầy đủ; 1 cần xác minh' in md
+    assert 'không phải số lỗi độc lập' in md
+
+
+def test_report_contents_links_target_sections_in_html_and_word():
+    from docx import Document
+    from docx.oxml.ns import qn
+
+    report = BuildContractReport(_Repo(_contract({'clauses': []}, [_RISK]))).execute('abcd1234-0000', _USER)
+    blocks = markdown_blocks(render_markdown(report))
+    page = to_html(blocks, 'Báo cáo')
+    assert '<nav class="report-toc" aria-label="Mục lục">' in page
+    assert page.index('MỤC LỤC') < page.index('id="report-section-1"')
+    for number in range(1, 8):
+        assert f'href="#report-section-{number}"' in page
+        assert f'id="report-section-{number}"' in page
+    doc = Document(io.BytesIO(to_docx(blocks, 'Báo cáo')))
+    assert any(p.text == 'MỤC LỤC' for p in doc.paragraphs)
+    targets = {node.get(qn('w:name')) for node in doc.element.body.xpath('.//w:bookmarkStart')}
+    links = {node.get(qn('w:anchor')) for node in doc.element.body.xpath('.//w:hyperlink') if node.get(qn('w:anchor'))}
+    assert links == targets == {f'report_section_{number}' for number in range(1, 8)}
+    assert len(doc.element.body.xpath('.//w:fldSimple')) == 7
+    assert doc.settings.element.xpath('./w:updateFields')
+    assert 'MỤC LỤC' not in to_html(contract_blocks(_TEXT), 'Hợp đồng')
+
+
+def test_report_keeps_distinct_documents_statuses_and_deep_links():
+    cite = {"title": "Điều 25 — Luật A", "doc_number": "01/2024", "article": "Điều Điều 25",
+            "status": "Đã đối chiếu tại ngày ký 2024-12-02", "deep_link": "https://example.org/a#D25"}
+    citations = [cite, {**cite, "title": "Điều 25 — Luật B"},
+                 {**cite, "status": "Chưa xác minh"}, {**cite, "deep_link": "https://example.org/a#other"}]
+    risk = {**_RISK, "legal_citations": citations}
+    md = render_markdown(BuildContractReport(_Repo(_contract({"clauses": []}, [risk]))).execute("abcd1234-0000", _USER))
+    assert "Điều Điều" not in md
+    assert md.count("| N0") == 4
+    for number in range(1, 5):
+        assert f"Tra cứu N{number:02}" in md
+    rows = [row[0] for kind, table in markdown_blocks(md) if kind == "table" and table[0][0] == "Mã nguồn" for row in table[1:]]
+    assert rows == ["N01", "N02", "N03", "N04"]
+    assert "### Luật A" in md and "### Luật B" in md
+    assert "Chưa xác minh" in md and "02/12/2024" in md
 
 
 def test_usage_reaches_the_use_case_through_langgraph_fan_out():

@@ -154,22 +154,26 @@ export default function AnalysisResult({
     <div className={`preview-workspace ${mainClassName}`}>
     <main className={`report-shell preview-primary ${activeTab === "chat" ? "h-dvh !min-h-0 !pb-0 flex flex-col overflow-hidden" : ""}`}>
       <header className="sticky top-11 md:top-0 z-30 shrink-0 bg-paper-raised/95 backdrop-blur-sm border-b border-rule">
-        <div className="report-toolbar w-full page-pad !py-2 flex flex-wrap items-center gap-2.5">
+        <div className="report-toolbar w-full page-pad !py-2">
+          <div className="report-toolbar-identity">
           <button
             type="button"
             onClick={onGoList}
             aria-label="Quay lại danh sách hợp đồng"
-            className="inline-flex items-center gap-1 text-[0.875rem] font-medium text-ink-muted hover:text-quiet transition-colors shrink-0"
+            title="Danh sách hợp đồng"
+            className="workspace-action is-ghost is-icon report-back"
           >
-            <span className="material-symbols-outlined">arrow_back</span>
-            <span className="hidden sm:inline">Hợp đồng</span>
+            <span className="material-symbols-outlined" aria-hidden="true">arrow_back</span>
           </button>
-          <span className="text-rule-strong hidden sm:inline shrink-0">/</span>
-          <span className="text-[1rem] font-semibold text-ink truncate min-w-0" title={filename}>
-            {contractName(filename)}
-          </span>
-          <button type="button" className="workspace-action is-ghost" aria-expanded={preview?.kind === 'contract'} aria-controls="document-preview" onClick={event => preview?.kind === 'contract' ? closePreview() : openPreview(event, { kind: 'contract' })}><span className="material-symbols-outlined" aria-hidden="true">description</span>Xem hợp đồng</button>
+          <div className="report-toolbar-document">
+            <p className="report-toolbar-caption">Hợp đồng</p>
+            <p className="report-toolbar-name" title={filename}>{contractName(filename)}</p>
+          </div>
+          </div>
+          <div className="report-toolbar-controls">
+          <button type="button" className="workspace-action is-ghost report-view-action" aria-label="Xem hợp đồng" title="Xem hợp đồng" aria-expanded={preview?.kind === 'contract'} aria-controls="document-preview" onClick={event => preview?.kind === 'contract' ? closePreview() : openPreview(event, { kind: 'contract' })}><span className="material-symbols-outlined" aria-hidden="true">description</span><span className="report-view-label">Xem hợp đồng</span></button>
           <ReportActions reportId={analysis.report_id} contractId={contractId} filename={filename} hasRevisions={(risks || []).some(risk => Boolean(risk.revised_clause))} onReanalyze={onReanalyze} disabled={Boolean(busyText) || versionBusy} />
+          </div>
         </div>
         {busyText && (
           <p role="status" className="px-4 md:px-6 lg:px-8 py-2 text-[0.8125rem] font-medium text-quiet bg-quiet-soft border-t border-rule flex items-center gap-2">

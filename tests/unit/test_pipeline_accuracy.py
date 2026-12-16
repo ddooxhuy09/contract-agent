@@ -326,4 +326,4 @@ def test_markdown_report_explains_basis_coverage_and_checklist():
     assert "Thời điểm đối chiếu pháp luật" in md and "ngày ký (15/07/2026)" in md
     assert "không đo độ đầy đủ" in md and "Kiểm tra nội dung bắt buộc" in md
     assert "| Chưa đầy đủ |" in md and "| Cần xác minh |" in md
-    assert "Mức tin cậy của phân tích: 60%." in md
+    assert "Mức tin cậy của phân tích do hệ thống ghi nhận: 60%." in md

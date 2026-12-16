@@ -13,23 +13,23 @@ export function Section({ icon, tone = "ink", title, hint, children, collapsible
   const [open, setOpen] = useState(defaultOpen);
   const label = (
     <>
-      <span className={`material-symbols-outlined !text-[1.125rem] ${TONE_TEXT[tone]}`} aria-hidden="true">
+      <span className={`report-section-icon material-symbols-outlined ${TONE_TEXT[tone]}`} aria-hidden="true">
         {icon}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-semibold text-ink">{title}</span>
+        <span className="report-section-title">{title}</span>
         {hint && <span className="block text-sm text-ink-faint leading-snug">{hint}</span>}
       </span>
     </>
   );
   return (
-    <section className="report-item-section px-4 sm:px-5 py-3">
+    <section className="report-item-section px-4 sm:px-5 py-3" data-tone={tone}>
       {collapsible ? (
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
-          className="-mx-2 -my-1.5 px-2 py-1.5 min-h-11 w-[calc(100%+1rem)] flex items-center gap-2.5 text-left rounded-lg hover:bg-quiet-soft/40 transition-colors"
+          className="report-section-heading"
         >
           {label}
           <span className="material-symbols-outlined text-ink-faint" aria-hidden="true">
@@ -37,7 +37,7 @@ export function Section({ icon, tone = "ink", title, hint, children, collapsible
           </span>
         </button>
       ) : title ? (
-        <h4 className="flex items-center gap-2.5">{label}</h4>
+        <h4 className="report-section-heading">{label}</h4>
       ) : null}
       {(!collapsible || open) && <div className={title ? "mt-3" : undefined}>{children}</div>}
     </section>
@@ -88,10 +88,10 @@ export default function IssueCard({ risk, open, onToggle, cardId, clauseFallback
   const isInfo = risk.severity === "info";
   const tone = isCritical ? "stamp" : isInfo ? "ink" : "caution";
   const badge = isCritical
-    ? "bg-stamp-soft text-stamp"
+    ? "bg-stamp text-white"
     : isInfo
-      ? "bg-surface-container text-ink-muted"
-      : "bg-caution-soft text-caution";
+      ? "bg-[#EDF2F7] text-ink-muted"
+      : "bg-caution text-white";
 
   // A multi-finding Điều gets a title that just joins the topics: show the count and list them as chips
   // instead; a single topic equal to the title is not repeated.
@@ -121,7 +121,8 @@ export default function IssueCard({ risk, open, onToggle, cardId, clauseFallback
   return (
     <article
       id={cardId}
-      className="review-item scroll-mt-32 md:scroll-mt-24 overflow-hidden"
+      className="review-item issue-card scroll-mt-32 md:scroll-mt-24 overflow-hidden"
+      data-severity={risk.severity}
     >
       <button
         type="button"
@@ -137,7 +138,7 @@ export default function IssueCard({ risk, open, onToggle, cardId, clauseFallback
               </span>
               {severityLabel(risk.severity)}{risk.number ? ` · ${risk.number}` : ""}
             </span>
-            <h3 className="text-sm font-semibold text-ink-muted">{risk.clause_ref || "Điều khoản"}</h3>
+            <h3 className="report-clause-label">{risk.clause_ref || "Điều khoản"}</h3>
 
           </div>
           <p className="text-[1rem] font-semibold text-ink leading-snug break-words first-letter:uppercase">{reportText(heading)}</p>
