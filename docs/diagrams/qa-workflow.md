@@ -1,5 +1,11 @@
 # QA workflow (LangGraph)
 
+Vilao generation bind `reasoning_effort=low`, `stream=True` riêng để đo token đầu. Luồng nội bộ: token provider → ainvoke ghép đủ JSON → code validators → checker → remember → END → done; token/reasoning không phát ra SSE user. Checker vẫn chạy cấu hình/schema/validation cũ. Không cắt nguồn, giảm cap, bỏ checker hoặc đổi node/cạnh/retry. Provider khác và mặc định cache không đổi. Chi tiết checker ở `../QA_CHECKER_REVIEW_20261216.md`, đối chứng ở `outputs/draft-performance-20261216/`.
+
+Trong nhánh toàn hợp đồng, `retrieve` lấy chủ đề từ toàn thân mỗi Điều (`topic_articles(..., all_topics=True)`), ghép đủ Điều luật không có cap rồi truyền vào `generate`. Không đổi node/cạnh hoặc checker. Mỗi vế kết luận phải có nguồn trực tiếp, không dùng nguồn của vế trước để kết luận thêm nội dung khác. Hồi quy: `test_qa_whole_contract.py`; đối chứng nháp/checker và bảo toàn nguồn ở `outputs/qa-retry-root-cause-20261216/`.
+
+Checker giữ nguyên vị trí trong `generate`, model, `reasoning_effort=low`, output budget, nguồn và điều kiện bác. Payload bổ sung bảng tra mã dòng → mã nguồn và mã nguồn → mã khoản/điểm, không chứng nhận nội dung hoặc loại dòng trống chỉ mục. Metadata token và thời điểm token đầu giúp tách độ trễ provider khỏi validation Python; không phát nháp/reasoning đến client. Đối chứng cùng nháp ở `outputs/checker-performance-20261216/`.
+
 Đồ thị hỏi đáp trong `app/agents/qa_agent.py`.
 
 Ghi chú rà toàn hợp đồng yêu cầu `cited_clauses` chứa cả Điều được nhận xét không cần ưu tiên sửa/chưa đủ căn cứ, giữ riêng số Điều luật. Không tự bổ sung mã nguồn bằng regex và không thay điều kiện checker. Đối chứng đúng phiên ở `outputs/current-session-flow-20261215/`.
@@ -70,6 +76,8 @@ flowchart TD
 ```
 
 ## Evidence
+
+Lượt duyệt có `review_only` và đã nhận diện nguyên văn bản sửa bỏ lời gọi planner trong node `retrieve`; truy vấn revision không dùng kết quả planner để chọn luật. Vẫn giữ nguyên truy hồi Điều hợp đồng, căn cứ theo bản sửa và chủ đề bản gốc, checker, hai lượt sinh và mọi cạnh hiện có. Nhận xét duyệt yêu cầu bốn mục kết luận/cần chỉnh/cần xác minh/lưu ý; giao diện mở thêm từng nhận xét, soạn yêu cầu sửa tiếp kèm nguyên văn và giữ thao tác áp dụng riêng. Hồi quy `test_qa_revision.py` kiểm nguồn trước/sau giống nhau và checker vẫn được gọi.
 
 Với bản sửa, `revision_review_context` giữ nội dung đề xuất từ lượt người dùng hiện tại hoặc lượt người dùng gần nhất khi hỏi tiếp; Khi người dùng nhắc “bản mới”/“bản đó”, lấy riêng một blockquote trong mục “Gợi ý câu chữ” của câu trả lời ngay trước; không lấy kết luận AI làm căn cứ. Nội dung mới người dùng cung cấp được ưu tiên; chỉ chọn giữa nhiều bản khi có đúng một bản ghi rõ Điều đang hỏi, không lấy bản của Điều khác. Truy vấn luật bám bản mới, không thêm nội dung bản gốc vào truy vấn. Topic anchor bổ sung riêng các chủ đề của Điều gốc đang thay thế để kiểm tra trước khi khuyên giữ nguyên; các lệnh cấm được đánh dấu trong ngữ cảnh. Prompt tách đánh giá bản mới khỏi nội dung cũ và không khuyên giữ nội dung bị luật cấm vì bố cục/cân bằng hợp đồng. `generate` nhận riêng bản đề xuất được bọc bằng `fence` và hướng dẫn đánh giá/căn cứ/link/gợi ý câu chữ. Thiếu nội dung đề xuất dùng nhánh clarification hiện có. Không đổi node/cạnh, retry, checkpointer hoặc schema API/SSE; không tự ghi đè hợp đồng hay báo cáo; áp dụng chỉ qua use case duyệt riêng bên dưới.
 

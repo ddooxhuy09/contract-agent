@@ -72,8 +72,12 @@ def topic_articles(text: str, *, all_topics: bool = False) -> tuple[int, ...]:
         intent.extend((35,36))
         if re.search(r"thỏa\s*thuận", text, re.I):
             intent.append(34)
+    if re.search(r"bàn\s*giao", text, re.I) and re.search(r"báo\s*trước", text, re.I):
+        intent.extend((35, 48, 5))
     if re.search(r"chấm\s*dứt|thôi\s*việc|nghỉ\s*việc(?!\s*riêng)", text, re.I):
         intent.extend((35, 48))
+        if re.search(r"bàn\s*giao", text, re.I):
+            intent.append(5)
     return tuple(dict.fromkeys([*intent, *(a for articles in hits for a in articles)]))
 
 
@@ -163,6 +167,21 @@ def augment_contract_interpretation_evidence(docs: list[Document], as_of_date: s
 def augment_insurance_evidence(docs: list[Document], focus: str, as_of_date: str | None) -> list[Document]:
     """Retrieve contribution rates and salary bases from verified instruments, not statutory caps alone."""
     focus = unicodedata.normalize('NFC', focus)
+    # Multiple-employer health coverage is a participation rule, not a rate question.
+    if (re.search(r'BHYT|bảo\s*hiểm\s*y\s*tế', focus, re.I)
+            and re.search(r'(?:hai|nhiều|\b[2-9]\b)[^.\n]{0,35}hợp\s*đồng|hợp\s*đồng[^.\n]{0,30}song\s*song', focus, re.I)):
+        documents, chunks = get_legal_docs(), get_legal_chunks()
+        if documents is not None and chunks is not None:
+            row = documents.find_row_by_doc_num(['40/VBHN-VPQH'], name_hint='Bảo hiểm y tế',
+                                                  doc_type='Văn bản hợp nhất', issue_date=date(2026, 3, 16))
+            if row and str(row[8])[:10] == '2026-03-16':
+                law = dict(zip(('doc_id', 'doc_num', 'title', 'doc_type', 'status_flag', 'eff_flag',
+                                'eff_from', 'eff_to', 'issue_date', 'source_url'), row))
+                if evaluate_document_effectivity(law, as_of_date).ok_to_cite:
+                    exact = _exact_documents(chunks, law, (13,), as_of_date)
+                    if exact:
+                        keys = {(d.metadata['doc_number'], d.metadata['article']) for d in exact}
+                        return exact + [d for d in docs if (d.metadata.get('doc_number'), d.metadata.get('article')) not in keys]
     employment_draft = re.search(r'sửa|soạn|viết\s*lại|cụ\s*thể|chi\s*tiết', focus, re.I) and any(
         doc.metadata.get('doc_number') == '45/2019/QH14' and doc.metadata.get('article') == 168
         for doc in docs

@@ -1,6 +1,16 @@
 # Đọc lỗi QA và phân tích theo từng bước
 
+Vilao generation dùng stream nội bộ và ainvoke ghép đủ JSON để có `first_reasoning_ms`/`first_content_ms` trên mỗi lượt thật. Hai số đo tách chờ token đầu và thời gian trước JSON; không phải thời gian checker hoặc thời điểm UI được phép hiện đáp án. Checker vẫn non-streaming; API SSE chỉ phát tiến trình rồi terminal cuối sau kiểm chứng. Số đo provider còn biến động, không suy streaming luôn nhanh hơn non-streaming.
+
+`checker_unsupported` có thể đến từ thiếu chủ đề truy hồi: khi rà toàn hợp đồng, `_whole_contract_articles` phải gọi `topic_articles(..., all_topics=True)` cho từng Điều, vì một Điều có nhiều chủ đề trong thân dù tiêu đề chỉ nêu một nội dung. Không bật chế độ này cho mọi câu hỏi hẹp. Ca đối chứng `outputs/qa-retry-root-cause-20261216/`: nháp gộp đồng ý/trả lương làm thêm vào nguồn chỉ quy định giờ làm việc bình thường, nên checker bác đúng; sửa truy hồi và hướng dẫn từng vế có căn cứ, giữ nguyên checker.
+
+`llm_response` ghi thêm các số đo provider cung cấp: `input_tokens`, `output_tokens`, `reasoning_tokens`, `cache_hit_tokens` và `reasoning_chars`. Transport Vilao streaming còn ghi `first_reasoning_ms`/`first_content_ms` để phân biệt chờ token đầu với suy luận trước JSON; checker production vẫn gọi non-streaming và chỉ trả verdict hoàn chỉnh. Không giữ hoặc log `reasoning_content`; metadata thiếu/sai dạng không được làm hỏng response. Không suy thời gian suy luận chính xác của lượt cũ chưa có số đo từ số token của một lượt khác.
+
+Checker nhận thêm `statement_source_ids`/`source_provision_ids` là bảng tra mã có sẵn, không phải kết luận nguồn đúng. Toàn văn nguồn, khoản/điểm, nháp, proposals, schema và validator giữ nguyên; dòng không ghi mã vẫn phải kiểm và mã sai vẫn bị bác. Đối chứng cùng hash, kiểm soát model thật và lượt chat đúng phiên tại `outputs/checker-performance-20261216/`.
+
 Mỗi dòng `DIAG` là một JSON. Lọc theo `contract_id` hoặc `thread_id`, rồi gom cùng `trace_id` để đọc đúng một request. `parent_stage` phân biệt lời gọi model thuộc planner, sinh câu trả lời hay checker. `stage_start` chưa có `stage_end` cho biết bước đang chờ; `elapsed_ms` cho biết thời gian thực tế, không cần suy từ log HTTP 200.
+
+Kiểm tra bản sửa 16/12/2026: khi `review_only` có nguyên văn đã nhận diện, không còn `qa.plan`; truy hồi nguồn và checker giữ nguyên. Lượt giả lập cuối có `qa.retrieve` 3,43 giây, checker lần đầu 53,79 giây bị `checker_unsupported`, lần sửa/checker tiếp theo 34,41 giây; HTTP review tổng 107,43 giây. Đây là ca mẫu khác request người dùng, không phải phép đo trước/sau cùng payload. Không quy mọi độ trễ cho planner hoặc hứa thời gian cố định. Bằng chứng local: `outputs/review-ux-20261216/`.
 
 ```powershell
 docker logs -f --since 5m contractlens-api-1 2>&1 | Select-String -SimpleMatch 'DIAG '

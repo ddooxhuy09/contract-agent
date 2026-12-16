@@ -1,5 +1,11 @@
 # ContractLens — AI rà soát hợp đồng lao động tiếng Việt
 
+Sinh nháp QA Vilao bind `reasoning_effort=low` riêng cho generation và nhận token nội bộ để đo thời điểm reasoning/JSON đầu tiên. `ainvoke` vẫn ghép đủ JSON và checker kiểm trước đáp án cuối; giữ prompt/nguồn, mặc định planner/analysis/provider khác. Streaming nội bộ không được coi là bảo đảm tăng tốc. Cấu phần checker, giới hạn và lý do chưa bỏ bước ngữ nghĩa: [QA_CHECKER_REVIEW_20261216.md](docs/QA_CHECKER_REVIEW_20261216.md). Phép đo cùng prompt và lượt đúng phiên: `outputs/draft-performance-20261216/`.
+
+Rà toàn hợp đồng lấy chủ đề từ cả tiêu đề và thân từng Điều, để không bỏ căn cứ của nội dung nằm chung một Điều dài. Từng vế kết luận cần nguồn trực tiếp; một nguồn đúng cho vế trước không chứng minh các vế đi kèm. Hồi quy `tests/unit/test_qa_whole_contract.py`; đối chứng nháp/checker đúng phiên tại `outputs/qa-retry-root-cause-20261216/REPORT.md`.
+
+Hiệu năng checker: payload bổ sung chỉ mục dòng–nguồn và nguồn–mã phần để giảm việc tìm mã, giữ nguyên toàn văn và kiểm chứng. Log chỉ thêm số token/kích thước reasoning; không giữ chuỗi suy luận. Đối chứng hai cặp cùng nháp giảm trung bình khoảng 10% nhưng provider biến động lớn, chưa bảo đảm thời gian chờ. Xem `docs/QA_DIAGNOSTICS.md` và `outputs/checker-performance-20261216/REPORT.md`.
+
 Bộ hỏi đáp lao động–bảo hiểm theo định dạng ALQAC: [100 câu và hướng dẫn chạy/chấm](evaluation/labor_qa_alqac_20261215/README.md), gồm 48 Đúng/Sai, 43 trắc nghiệm A–D, 9 tự luận; mốc luật 15/12/2026, đề và đáp án tách riêng. Bộ tự xây, AI kiểm nguồn chính thức, chưa có chuyên gia duyệt hoặc điểm inference; giữ nguyên bộ ALQAC chính thức và các bộ hợp đồng cũ.
 
 Ngữ cảnh dùng chung lấy nguyên văn các mục công việc/loại và thời hạn hợp đồng theo tiêu đề ở mọi vị trí, không ưu tiên cố định Điều 1 rồi bỏ Điều sau. Judge không suy vượt trần tuần chỉ từ lịch theo tháng hoặc mặc định tháng có bốn tuần. Đối chứng đổi số/thứ tự Điều, thiếu dữ kiện và lịch tuần rõ được lưu trong snapshot `outputs/whole_contract_eval_20261214_r19/`.
@@ -52,6 +58,8 @@ Ca thảo luận sửa Điều được nêu rõ dùng prompt riêng, giữ nguy
 Planner cũng chọn các Điều hợp đồng trực tiếp quy định vấn đề đang hỏi trước khi tạo câu trả lời; trùng sự kiện hoặc từ khóa không đủ để chọn. Khi planner lỗi, hệ thống vẫn tra luật bằng câu hỏi gốc và không tự dùng mọi Điều ứng viên. Kiểm chứng theo mã dòng của bản nháp; các phần trích dẫn có dấu rút gọn phải xuất hiện đúng thứ tự trong cùng nguồn, tránh bác câu đúng chỉ vì mô hình diễn đạt lại nhận định. Việc chọn nguồn và đánh giá phạm vi vẫn phụ thuộc mô hình.
 
 Chat hiển thị kết luận nổi bật, đề mục, danh sách, trích dẫn hợp đồng và nhấn đậm nội dung quan trọng; hỗ trợ cả câu trả lời cũ và câu trả lời qua SSE. Markdown chỉ hỗ trợ các định dạng này cùng code và liên kết HTTP(S), không render HTML. Prompt phân biệt dẫn chứng hợp đồng, căn cứ pháp luật và khuyến nghị; mã nguồn [L1]… được backend đổi thành link đối chiếu bằng cùng hàm deep link của báo cáo phân tích (kết hợp DOM anchor và text fragment để tô phạm vi trích dẫn trên trình duyệt hỗ trợ). Nguồn thiếu URL không tạo link. Kiểm tra trình bày: `cd frontend` rồi `npm test`.
+
+Kiểm tra bản sửa hiển thị kết luận trước, tách điểm cần chỉnh, dữ kiện cần xác minh và lưu ý thực hiện; mở từng nhận xét để đọc đủ điều kiện và nguồn. Có thể soạn yêu cầu sửa tiếp kèm bản nháp/nhận xét hoặc tự chỉnh, vẫn giữ nhận xét cũ để đối chiếu. Áp dụng là lựa chọn riêng, không tự thực hiện sau kiểm tra. Lượt kiểm tra có sẵn Điều và câu chữ bỏ lời gọi planner dư, giữ truy hồi nguồn, checker và số lượt thử. Thời gian chờ được hiển thị; model/checker vẫn có thể mất hơn một phút.
 
 Audit giao diện 15/12/2026: cải thiện danh sách hợp đồng trên điện thoại, hiện lỗi làm mới cùng dữ liệu cũ, thêm trạng thái trống Lucian và chọn chế độ bằng bàn phím. Xem [phạm vi và kết quả kiểm tra](docs/UI_AUDIT_20261215.md).
 
@@ -576,3 +584,15 @@ Vilao dùng hướng dẫn JSON thống nhất cho gọi đồng bộ, bất đ�
 
 
 Kiểm chứng QA Vilao dùng ngân sách riêng 32.768 token và read timeout 300 giây do suy luận và JSON cùng chia ngân sách đầu ra; các lượt sinh khác giữ mặc định. Điều kiện nguồn/coverage và hai lượt sinh/sửa giữ nguyên. Bổ sung căn cứ lao động có thể dựa vào định danh nguồn đã truy hồi còn hiệu lực khi câu hỏi dùng ngôn ngữ tự nhiên; nghỉ việc riêng không kích hoạt căn cứ chấm dứt.
+
+
+Hồi quy QA lao động 16/12/2026: câu BHYT nhiều hợp đồng lấy đủ Điều13 từ bản hợp nhất40/VBHN-VPQH đúng ngày16/03/2026 khi khả dụng theo ngày hỏi; không nhầm với truy hồi tỷ lệ đóng. Câu chấm dứt hỏi bàn giao bổ sung Điều5 về trách nhiệm thực hiện thỏa thuận hợp pháp. Prompt giữ dữ kiện/ngoại lệ đã xác định và kiểm điều kiện ở lời dẫn trước danh sách điểm; không đổi validator hoặc rubric. Test: `test_qa_insurance_rates.py`, `test_qa_source_completeness.py`.
+
+
+QA coverage 16/12: `_retrieve_node` giữ toàn bộ phần nguồn và tách thêm lời dẫn kết thúc dấu hai chấm trước danh sách a/b thành mã `.lead`, được schema/validator kiểm độc lập. Không bỏ lời dẫn khỏi các phần cũ hoặc nới điều kiện kiểm. Test `test_source_list_lead_is_an_independent_required_coverage_item` dùng nguồn giả lập. Hồi quy có chọn lọc8+2+1+1 nằm trong `outputs/labor_qa_alqac_20261216_targeted_summary.md`; không đo lại toàn100.
+
+
+QA lời dẫn nguồn: `_generate_node` nhận lại nguyên văn các phần `.lead` đã có trong `_legal_provisions` ở cuối prompt cho câu hỏi luật trực tiếp, yêu cầu phân biệt điều kiện đã rõ/chưa rõ/không áp dụng. Không thêm điều kiện hoặc đáp án từ benchmark, không đổi checker. Hồi quy synthetic lead/no-lead trong `test_qa_source_completeness.py`; lượt riêng DeepSeek/Vilao không gọi Groq: `outputs/labor_qa_alqac_20261216_targeted05_vilao_only/REPORT.md` (3/4 ý, chưa đạt toàn rubric).
+
+
+QA điều kiện còn thiếu: hướng dẫn generator nêu mục Cần xác minh và thời điểm theo nguồn khi dữ kiện chưa rõ; checker không cộng việc chép quy tắc chung rồi bỏ điều kiện áp dụng. Giữ validation/coverage/citation và2 lượt. Kiểm riêng DeepSeek/Vilao không Groq tại `outputs/labor_qa_alqac_20261216_targeted06_vilao_only/REPORT.md`: chưa đạt do lần1 bỏ điều kiện, lần2 lỗi citation; không chấm bản nháp thay đầu ra cuối.

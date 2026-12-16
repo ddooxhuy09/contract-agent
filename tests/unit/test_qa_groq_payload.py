@@ -107,6 +107,9 @@ def test_checker_http_payload_is_valid_json_mode_with_explicit_output_budget(mon
         assert task['check_source_coverage'] is False
         assert task['legal_sources'] == state.get('_legal_context', '')
         assert task['provisions'] == state.get('_legal_provisions', {})
+        assert task['statement_source_ids'] == ({'A1': ['L1'], 'P1': []} if draft else {'A1': []})
+        assert task['source_provision_ids'] == ({'L1': ['L1.1']} if draft else {})
+        assert 'không phải kết luận nguồn hỗ trợ' in '\n'.join(m['content'] for m in checker['messages'] if m['role'] == 'system')
         assert llm.get_chat_model(provider, json_mode=True) is base
         if provider == 'vilao':
             assert base.read_timeout_seconds == 120

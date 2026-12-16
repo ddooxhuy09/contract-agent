@@ -15,6 +15,36 @@ from app.vectorstore import retriever
 _real_grounding_feedback = qa._grounding_feedback
 
 
+def test_lookup_indices_preserve_evidence_and_do_not_repair_a_wrong_source(monkeypatch):
+    state = qa._qa_input('Đối chiếu bản sửa.', 'c', 'standard')
+    state['_contract_context'] = '[Điều 2] Văn bản hợp đồng đầy đủ.'
+    state['_legal_context'] = '[L1] Quy tắc thứ nhất.\n\n[L2] Quy tắc thứ hai và ngoại lệ.'
+    state['_legal_provisions'] = {
+        'L1.1': {'source_id': 'L1', 'text': 'Quy tắc thứ nhất.'},
+        'L2.1': {'source_id': 'L2', 'text': 'Quy tắc thứ hai và ngoại lệ.'},
+    }
+    result = {'answer': 'Một nhận định [L2] [L1] [L2].\nNhận định chưa ghi mã.',
+              'cited_legal_sources': ['L1', 'L2'], 'proposals': [{'revised_text': 'Câu chữ cần kiểm.'}]}
+
+    async def verifier(model, messages):
+        payload = json.loads(messages[-1].content.split('>', 1)[1].rsplit('<', 1)[0])
+        assert payload['contract'] == state['_contract_context']
+        assert payload['legal_sources'] == state['_legal_context']
+        assert payload['provisions'] == state['_legal_provisions']
+        assert payload['answer'] == result['answer'] and payload['proposals'] == result['proposals']
+        assert payload['statement_source_ids'] == {'A1': ['L2', 'L1'], 'A2': [], 'P1': []}
+        assert payload['source_provision_ids'] == {'L1': ['L1.1'], 'L2': ['L2.1']}
+        return json.dumps({'supported': True, 'in_scope': True, 'issues': [], 'contract_facts_supported': True,
+                           'legal_claims': [{'claim_id': 'A1', 'source_id': 'L1', 'provision_ids': ['L2.1'],
+                                             'comparison': 'Không được tự sửa source_id.'}],
+                           'proposal_claims': {'P1': {'conditions_preserved': True, 'claims': [
+                               {'source_id': 'L1', 'provision_ids': ['L1.1'], 'comparison': 'Đã đối chiếu.'}]}}})
+
+    monkeypatch.setattr(qa, 'get_chat_model', lambda *a, **kw: object())
+    monkeypatch.setattr(qa, 'ainvoke_masked', verifier)
+    assert asyncio.run(_real_grounding_feedback(result, state, False))
+
+
 @pytest.mark.parametrize('failure', ['missing', 'duplicate', 'invented', 'uncovered', 'format_echo', None])
 def test_structured_coverage_still_rejects_incomplete_or_unverified_checks(monkeypatch, failure):
     state = qa._qa_input('Quy tắc cho tình huống này là gì?', 'c', 'standard', '2026-12-15')
@@ -206,3 +236,64 @@ def test_termination_evidence_uses_retrieved_labor_identity(monkeypatch, questio
 
 def test_personal_leave_does_not_add_termination_settlement():
     assert 48 not in qa_evidence.topic_articles("Xin nghỉ việc riêng để kết hôn có hưởng lương không?")
+
+
+@pytest.mark.parametrize('question,expected', [
+    ('Chấm dứt hợp đồng rồi nhưng vẫn cần bàn giao công cụ thì trách nhiệm thế nào?', True),
+    ('Tôi thôi việc thì thời hạn thanh toán ra sao?', False),
+    ('Xin nghỉ việc riêng để đi đám cưới.', False),
+])
+def test_handover_retrieves_general_duties_only_when_asked(question, expected):
+    assert (5 in qa_evidence.topic_articles(question)) is expected
+
+
+def test_notice_and_handover_intent_does_not_require_literal_quit_phrase():
+    question = 'Hợp đồng không xác định thời hạn, đã báo trước và công ty muốn bàn giao thêm.'
+    articles = qa_evidence.topic_articles(question)
+    assert {35, 48, 5} <= set(articles)
+
+
+def test_source_list_lead_is_an_independent_required_coverage_item(monkeypatch):
+    lead = 'Điều 7. Điều kiện hỗ trợ\n1. Người còn đăng ký được hỗ trợ khi đủ các điều kiện sau đây:'
+    text = lead + '\na) Có đủ thời gian tích lũy.\nb) Nộp hồ sơ đúng hạn.'
+    doc = Document(page_content=text, metadata={'doc_number': 'SYNTHETIC', 'article': 7,
+        'path': 'synthetic.D7.K1', 'evidence_chunks': [(text, 'synthetic.D7.K1')]})
+    monkeypatch.setattr(qa, '_retrieve_contract_docs', lambda *a: [])
+    monkeypatch.setattr(qa, '_general_legal_query', lambda *a: {})
+    monkeypatch.setattr(qa, 'retrieve_legal', lambda *a, **k: [doc])
+    monkeypatch.setattr(qa, 'complete_legal_articles', lambda docs, *a: docs)
+    monkeypatch.setattr(qa, 'augment_legal_evidence', lambda docs, *a, **k: docs)
+    monkeypatch.setattr(qa, 'augment_insurance_evidence', lambda docs, *a: docs)
+    monkeypatch.setattr(qa, 'matching_law_blurbs', lambda *a: [])
+    state=qa._qa_input('Muốn nhận khoản hỗ trợ này cần điều kiện nào?', 'lead-regression', 'standard')
+    result=asyncio.run(qa._retrieve_node(state))
+    parts=result['_legal_provisions']
+    assert len(parts)==2
+    assert parts['L1.1.lead']['text']==lead
+    assert 'Có đủ thời gian tích lũy' in parts['L1.1']['text']
+    schema=qa._draft_check_schema({'A1': 'Cần đủ điều kiện [L1].'}, parts, require_coverage=True)
+    assert schema['properties']['provision_checks']['minItems']==2
+    assert 'L1.1.lead' in schema['properties']['provision_checks']['items']['properties']['provision_id']['enum']
+
+
+@pytest.mark.parametrize('has_lead', [True, False])
+def test_generator_receives_shared_conditions_without_reference_answers(monkeypatch, has_lead):
+    seen=[]
+    async def invoke(model,messages):
+        seen.append(messages[-1].content)
+        return json.dumps(dict(needs_clarification=False,clarification_question=None,
+                               answer='Chưa đủ căn cứ để kết luận.',cited_legal_sources=[],cited_clauses=[],proposals=[]))
+    monkeypatch.setattr(qa,'get_chat_model',lambda *a,**k: object())
+    monkeypatch.setattr(qa,'ainvoke_masked',invoke)
+    state=qa._qa_input('Tình huống nhận hỗ trợ cần kiểm tra gì?', 'shared-conditions', 'standard')
+    state.update(_legal_context='[L1] Điều7. Người còn đăng ký được hỗ trợ khi đủ điều kiện.',
+                 _contract_context='',_legal_provisions={})
+    if has_lead:
+        state['_legal_provisions']['L1.1.lead']={'source_id':'L1','path':'synthetic.D7.K1',
+            'text':'1. Người còn đăng ký được hỗ trợ khi đủ điều kiện sau đây:'}
+    asyncio.run(qa._generate_node(state))
+    assert seen
+    assert ('Lời dẫn chung của các khoản có danh sách điều kiện' in seen[0]) is has_lead
+    if has_lead:
+        assert state['_legal_provisions']['L1.1.lead']['text'] in seen[0]
+        assert 'chưa rõ hoặc không áp dụng' in seen[0]

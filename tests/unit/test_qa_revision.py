@@ -245,6 +245,78 @@ def test_revision_context_resets_between_turns():
     assert qa._qa_input("Điều 2 là gì?", "c", "groq")["_revision_context"] == ""
 
 
+def test_request_to_redraft_from_review_keeps_old_wording_in_attachment():
+    text = ('Đề xuất lại toàn bộ Điều 4 để xử lý các nhận xét trong tài liệu đính kèm. '
+            'Chỉ sửa các điểm có căn cứ, giữ nguyên phần còn lại và tạo thẻ đề xuất mới.'
+            '\n\nTrích đoạn đính kèm:\nBản nháp cần chỉnh:\nĐiều 4. Câu chữ bản sửa.'
+            '\n\nNhận xét kiểm tra:\nKhoản 3 chưa đúng, cần sửa dẫn chiếu.')
+    question, attachment = qa.split_qa_turn(text)
+    assert revision_review_context(question) == ''
+    assert 'Câu chữ bản sửa' in attachment and 'cần sửa dẫn chiếu' in attachment
+    assert 'Câu chữ bản sửa' not in question
+
+
+def test_bound_review_skips_unused_planner_but_keeps_revision_sources(monkeypatch):
+    question = 'Tôi muốn sửa Điều 4 thành:\nĐiều 4. Người lao động được nghỉ hằng năm theo luật.\nKiểm tra bản sửa này.'
+    old = Document(page_content='Điều 4. Công ty phạt tiền người lao động.', metadata={'clause_number': '4', 'score': 0.9})
+    laws = [Document(page_content=f'Điều {number}. Nguồn kiểm tra {number}.', metadata={
+        'article': number, 'doc_number': '45/2019/QH14', 'role': 'topic_anchor',
+    }) for number in (113, 127)]
+    planned, augmented = [], []
+    monkeypatch.setattr(qa, '_retrieve_contract_docs', lambda *args: [old])
+    monkeypatch.setattr(qa, '_general_legal_query', lambda *args: planned.append(args) or {'query': question})
+    monkeypatch.setattr(qa, 'retrieve_legal', lambda *args, **kwargs: laws)
+    monkeypatch.setattr(qa, 'complete_legal_articles', lambda docs, date: docs)
+    monkeypatch.setattr(qa, 'augment_insurance_evidence', lambda docs, *args: docs)
+
+    def augment(docs, focus, date, **kwargs):
+        augmented.append(kwargs)
+        return docs
+
+    monkeypatch.setattr(qa, 'augment_legal_evidence', augment)
+    outputs = []
+    for review_only in (False, True):
+        state = qa._qa_input(question, 'c', 'groq', context={'thread_id': 'review:test', 'review_only': review_only})
+        outputs.append(asyncio.run(qa._retrieve_node(state)))
+    assert len(planned) == 1
+    assert all(call['preserve_retrieved'] for call in augmented)
+    assert augmented[0]['articles'] == augmented[1]['articles']
+    assert {113, 127}.issubset(augmented[1]['articles'])
+    for key in ('_contract_context', '_legal_context', '_legal_evidence', '_revision_context', '_valid_clause_numbers'):
+        assert outputs[0][key] == outputs[1][key]
+
+
+def test_bound_review_requests_actionable_sections_and_still_runs_checker(monkeypatch):
+    seen = {}
+
+    class Model:
+        async def ainvoke(self, messages):
+            seen['prompt'] = '\n'.join(message.content for message in messages)
+            return type('Response', (), {'content': json.dumps({
+                'answer': '## Kết luận kiểm tra\nCần đối chiếu thêm dữ kiện áp dụng.',
+                'needs_clarification': False, 'cited_clauses': [], 'cited_legal_sources': [], 'proposals': [],
+            })})()
+
+    async def checker(result, state, require_coverage):
+        seen['checked'] = result['answer']
+        return ''
+
+    monkeypatch.setattr(qa, 'get_chat_model', lambda *args, **kwargs: Model())
+    monkeypatch.setattr(qa, '_grounding_feedback', checker)
+    state = {**qa._qa_input('Tôi muốn sửa Điều 4 thành: Câu chữ bản sửa.', 'c', 'groq', context={'review_only': True, 'thread_id': 'review:test'}),
+             '_revision_context': 'Tôi muốn sửa Điều 4 thành: Câu chữ bản sửa.',
+             '_contract_context': 'Điều 4. Câu chữ hiện tại.', '_legal_context': 'Nguồn kiểm tra.'}
+    result = asyncio.run(qa._generate_node(state))
+    assert result['_parse_ok']
+    for title in ('## Kết luận kiểm tra', '## Cần chỉnh sửa', '## Cần xác minh', '## Lưu ý khi thực hiện'):
+        assert title in seen['prompt']
+    assert 'Không tạo danh sách thiếu sót do chưa chép luật' in seen['prompt']
+    assert "Trong 'Cần chỉnh sửa' chỉ liệt kê việc cần thay đổi" in seen['prompt']
+    assert 'không liệt kê lại từng khoản đã đạt' in seen['prompt']
+    assert 'không rút gọn bằng cách bỏ điều kiện' in seen['prompt'] or 'không rút gọn bằng cách bỏ ' in seen['prompt']
+    assert seen['checked'].startswith('## Kết luận kiểm tra')
+
+
 def test_known_suggested_wording_is_not_asked_for_again(monkeypatch):
     calls = []
 

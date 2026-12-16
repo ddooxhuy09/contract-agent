@@ -171,6 +171,34 @@ def test_truncated_model_output_has_metadata_only(caplog):
     assert 'PRIVATE_RAW_JSON' not in caplog.text and 'PRIVATE_PROMPT' not in caplog.text
 
 
+def test_model_token_diagnostics_do_not_log_reasoning_or_extra_usage_fields(caplog):
+    caplog.set_level('INFO', logger='contractlens')
+
+    class Model:
+        async def ainvoke(self, messages):
+            return AIMessage(content='PRIVATE_ANSWER', response_metadata={
+                'reasoning_chars': 900, 'reasoning_content': 'PRIVATE_REASONING',
+                'token_usage': {'prompt_tokens': 500, 'completion_tokens': 300,
+                                'prompt_cache_hit_tokens': 400, 'secret': 'PRIVATE_USAGE',
+                                'completion_tokens_details': {'reasoning_tokens': 250}},
+            }, usage_metadata={'input_tokens': 500, 'output_tokens': 300, 'total_tokens': 800})
+
+    asyncio.run(llm_client.ainvoke_masked(Model(), [AIMessage(content='PRIVATE_PROMPT')]))
+    event = next(event for event in _events(caplog) if event['event'] == 'llm_response')
+    assert {key: event[key] for key in ('input_tokens', 'output_tokens', 'reasoning_tokens', 'cache_hit_tokens', 'reasoning_chars')} == {
+        'input_tokens': 500, 'output_tokens': 300, 'reasoning_tokens': 250, 'cache_hit_tokens': 400, 'reasoning_chars': 900}
+    assert not any(value in caplog.text for value in ('PRIVATE_ANSWER', 'PRIVATE_PROMPT', 'PRIVATE_REASONING', 'PRIVATE_USAGE'))
+
+
+@pytest.mark.parametrize('usage', [None, [], {'completion_tokens_details': 'unknown'}])
+def test_optional_usage_metadata_cannot_break_a_completed_response(usage):
+    class Model:
+        async def ainvoke(self, messages):
+            return AIMessage(content='ok', response_metadata={'token_usage': usage})
+
+    assert asyncio.run(llm_client.ainvoke_masked(Model(), [AIMessage(content='test')])) == 'ok'
+
+
 def test_concurrent_traces_and_thread_context_do_not_leak(caplog):
     caplog.set_level('INFO', logger='contractlens')
 

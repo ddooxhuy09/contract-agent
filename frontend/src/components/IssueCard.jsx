@@ -191,7 +191,7 @@ export default function IssueCard({ risk, open, onToggle, cardId, clauseFallback
           ) : view.description && view.description !== view.title && <Section><p className="text-base leading-[1.6] text-ink">{reportText(view.description)}</p></Section>}
 
           {(risk.optionalAddition || view.originalClause || citations.length > 0 || graphPaths.length > 0) && (
-            <Section icon="balance" tone="quiet" title="Hợp đồng & căn cứ pháp luật" collapsible defaultOpen={false}>
+            <Section icon="balance" tone="quiet" title="Hợp đồng & căn cứ pháp luật" collapsible>
               <div className={`grid grid-cols-1 items-start gap-4 ${view.originalClause ? "xl:grid-cols-2" : ""}`}>
                 {view.originalClause && <div className="contract-excerpt min-w-0">
                   <h5 className="mb-3 text-sm font-semibold text-ink-muted">Trong hợp đồng</h5>
@@ -203,7 +203,7 @@ export default function IssueCard({ risk, open, onToggle, cardId, clauseFallback
                     : <p className="text-sm text-ink-muted">Chưa có nguồn đối chiếu đã gắn.</p>}
                 </div>
               </div>
-              {graphPaths.length > 0 && <details className="content-detail mt-3">
+              {graphPaths.length > 0 && <details open className="content-detail mt-3">
                 <summary>Quan hệ giữa các căn cứ pháp luật</summary>
                 <ProvisionGraph paths={graphPaths} />
               </details>}
@@ -211,7 +211,7 @@ export default function IssueCard({ risk, open, onToggle, cardId, clauseFallback
           )}
 
           {view.impact.length > 0 && (
-            <Section icon="warning_amber" tone={tone} title="Hậu quả nếu không sửa" collapsible defaultOpen={false} hint={view.findings.length > 1 ? "Tổng hợp ảnh hưởng của các vấn đề trong điều khoản này." : undefined}>
+            <Section icon="warning_amber" tone={tone} title="Hậu quả nếu không sửa" collapsible hint={view.findings.length > 1 ? "Tổng hợp ảnh hưởng của các vấn đề trong điều khoản này." : undefined}>
               <ul className="list-disc pl-5 space-y-2 text-sm leading-[1.6] text-ink">
                 {view.impact.map((item, i) => (
                   <li key={i}>{reportText(item)}</li>

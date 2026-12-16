@@ -137,3 +137,29 @@ def test_retrieve_keeps_rate_sources_for_original_and_short_followup(monkeypatch
         source['doc_number'] for source in result['_legal_evidence']}
     assert 'Căn cứ' not in result['_contract_context']
     assert result['_legal_provisions']
+
+
+@pytest.mark.parametrize('unusable', [None, 'future', 'collision', 'missing'])
+def test_parallel_health_contracts_load_dated_participation_rule(corpus, unusable):
+    records, lookups = corpus
+    row = ['health-consolidation', '40/VBHN-VPQH', 'Văn bản hợp nhất Luật Bảo hiểm y tế',
+           'Văn bản hợp nhất', 1, 'Còn hiệu lực', date(2026, 7, 1), None,
+           date(2026, 3, 16), 'https://example.org/health-consolidation']
+    if unusable == 'future':
+        row[6] = date(2027, 1, 1)
+    elif unusable == 'collision':
+        row[8] = date(2025, 3, 16)
+    if unusable != 'missing':
+        records['40/VBHN-VPQH'] = tuple(row)
+    other = Document(page_content='Nguồn khác', metadata={'doc_number': 'OTHER', 'article': 19})
+    result = evidence.augment_insurance_evidence([other],
+        'Tôi ký nhiều hợp đồng với các bên khác nhau, tham gia BHYT theo hợp đồng nào?', '2026-12-08')
+    assert other in result
+    assert any(d.metadata.get('doc_number') == '40/VBHN-VPQH' and d.metadata['article'] == 13
+               for d in result) is (unusable is None)
+    assert all(d.metadata.get('doc_number') != '188/2025/NĐ-CP' for d in result)
+
+
+def test_other_insurance_contract_question_does_not_select_health_rule(corpus):
+    evidence.augment_insurance_evidence([], 'Có hai hợp đồng bảo hiểm nhân thọ thì xử lý thế nào?', '2026-12-08')
+    assert not corpus[1]

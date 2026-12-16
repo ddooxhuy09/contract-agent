@@ -1,12 +1,10 @@
 import DiscussionPicker from "./DiscussionPicker";
 import { conversationTitle, formatDate, reportText } from "../lib/presentation";
 import { createPortal } from "react-dom";
-import { discussionQuestion, historyMessages, sourcePaths, sourceCitations } from "../lib/collaboration";
-import CiteBlock from "./CiteBlock";
+import { discussionQuestion, historyMessages } from "../lib/collaboration";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { fetchChatHistory, streamChat, fetchConversations } from "../api";
 import ChatAnswer from "./ChatAnswer";
-import ProvisionGraph from "./ProvisionGraph";
 import ProposalReview from "./ProposalReview";
 import DeleteConfirmation from "./DeleteConfirmation";
 import CopyButton from "./CopyButton";
@@ -30,17 +28,16 @@ export default function ChatTab({ contractId, provider, versionId, discussion, o
   const [conversationId, setConversationId] = useState(initialConversationId || "");
   const [creating, setCreating] = useState(false);
   const [panel, setPanel] = useState(null);
-  const [sourceMessage, setSourceMessage] = useState(null);
+  const [proposalId, setProposalId] = useState("");
   const panelHeading = useRef(null);
   const panelTrigger = useRef(null);
-  const openPanel = (name, event, message = null) => {
+  const openPanel = (event) => {
     panelTrigger.current = event.currentTarget;
-    if (message) setSourceMessage(message);
-    setPanel(name);
+    setPanel("proposals");
   };
   const closePanel = () => {
     setPanel(null);
-    requestAnimationFrame(() => panelTrigger.current?.focus());
+    requestAnimationFrame(() => (panelTrigger.current?.isConnected ? panelTrigger.current : inputRef.current)?.focus());
   };
   useEffect(() => { if (panel) panelHeading.current?.focus({ preventScroll: true }); }, [panel]);
   const [expandedInput, setExpandedInput] = useState(false);
@@ -65,7 +62,12 @@ export default function ChatTab({ contractId, provider, versionId, discussion, o
   const scrollRef = useRef(null), lastMessageRef = useRef(null), requestRef = useRef(null), inputRef = useRef(null);
   const active = conversations.find((c) => c.conversation_id === conversationId);
   const proposals = messages.flatMap((m) => m.proposals || []);
-  const currentSourceMessage = sourceMessage || [...messages].reverse().find(message => message.legal_sources?.length);
+  const pendingProposals = proposals.filter(p => !p.applied_version_id);
+  const requestRevision = () => {
+    setInput(messages.length ? "Hãy đề xuất câu chữ thay thế để xử lý vấn đề vừa trao đổi trong câu trả lời trước." : discussion ? "Hãy đề xuất câu chữ thay thế cho điều khoản đang được thảo luận." : "Hãy đề xuất câu chữ thay thế cho điều khoản cần ưu tiên sửa nhất.");
+    inputRef.current?.focus();
+    if (!conversationId) setCreating(true);
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -147,7 +149,7 @@ export default function ChatTab({ contractId, provider, versionId, discussion, o
   const switchConversation = (id) => {
     if (id === conversationId || requests.pending || busy || selectingImages.current) return;
     historyEpoch.current++;
-    setPanel(null); setSourceMessage(null);
+    setPanel(null); setProposalId("");
     setConversationId(id); setMessages([]);
     // Keep the draft when the first conversation is created.
     if (conversationId) { setImages([]); setInput(""); }
@@ -193,7 +195,17 @@ export default function ChatTab({ contractId, provider, versionId, discussion, o
   const applied = async (result) => {
     onClearDiscussion?.(); onApplied?.(result);
     setMessages((items) => [...items.map((m) => ({ ...m, proposals: (m.proposals || []).map((p) => result.applied_proposal_ids?.includes(p.proposal_id) ? { ...p, applied_version_id: result.version_id } : p) })), { role: "system", text: "Đã tạo bản mới từ các thay đổi bạn duyệt. Báo cáo mới tiếp tục thể hiện các rủi ro còn lại.", report_id: result.report_id }]);
+    setPanel(null);
+    requestAnimationFrame(() => lastMessageRef.current?.querySelector("button")?.focus({ preventScroll: true }));
     try { const res = await fetchConversations(contractId); setConversations(res.conversations); } catch (err) { setError(err.message); }
+  };
+  const reviseFromReview = (proposal) => {
+    setInput(discussionQuestion(
+      `Đề xuất lại toàn bộ Điều ${proposal.clause_number} để xử lý các nhận xét trong tài liệu đính kèm. Chỉ sửa các điểm có căn cứ, giữ nguyên phần còn lại và tạo thẻ đề xuất mới.`,
+      `Bản nháp cần chỉnh:\n${proposal.revised_text}\n\nNhận xét kiểm tra:\n${proposal.review_answer}`,
+    ));
+    setProposalId(""); setPanel(null);
+    requestAnimationFrame(() => inputRef.current?.focus());
   };
 
   const history = <>
@@ -242,7 +254,7 @@ export default function ChatTab({ contractId, provider, versionId, discussion, o
       <header className="chat-toolbar flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-rule px-4 py-2.5 sm:px-5">
         <h2 className="min-w-0 flex-1 truncate text-sm font-semibold text-ink" title={active?.title}>{messages.length ? conversationTitle(active?.title) : "Đối chiếu & chỉnh sửa"}</h2>
         {active && <span className="shrink-0 text-xs text-ink-faint">{sides[active.perspective] || "Trung lập"}</span>}
-        <button type="button" className="workspace-action" aria-expanded={panel === "proposals"} aria-controls="chat-review-panel" onClick={(event) => panel === "proposals" ? closePanel() : openPanel("proposals", event)}><span className="material-symbols-outlined" aria-hidden="true">edit_note</span>Soạn sửa<span className="workspace-count">{proposals.filter(p => !p.applied_version_id).length}</span></button>
+        {proposals.length > 0 ? <button type="button" className="workspace-action" aria-expanded={Boolean(panel)} aria-controls="chat-review-panel" onClick={openPanel}><span className="material-symbols-outlined" aria-hidden="true">edit_note</span>Xem bản sửa{pendingProposals.length > 0 && <span className="workspace-count" aria-label={`${pendingProposals.length} bản sửa chưa áp dụng`}>{pendingProposals.length}</span>}</button> : <button type="button" className="workspace-action" disabled={busy || loading || readingImages || Boolean(deleting)} onClick={requestRevision}><span className="material-symbols-outlined" aria-hidden="true">edit_note</span>Yêu cầu bản sửa</button>}
       </header>
       <div ref={scrollRef} className="chat-feed flex flex-1 min-h-0 overflow-y-auto px-4 py-5 sm:px-5">
         <div className="mx-auto w-full max-w-[56rem] space-y-4 text-sm leading-[1.6]">
@@ -251,6 +263,7 @@ export default function ChatTab({ contractId, provider, versionId, discussion, o
           <p className="mb-2 text-xs font-medium tracking-wide text-quiet">THẢO LUẬN HỢP ĐỒNG</p>
           <h3 className="text-lg sm:text-xl font-semibold leading-snug tracking-tight text-ink">{discussion ? "Cùng làm rõ phương án sửa" : "Bắt đầu từ điều bạn muốn làm rõ"}</h3>
           <p className="mt-2 max-w-3xl text-sm leading-[1.6] text-ink-muted">{discussion ? "Trích đoạn từ báo cáo được đính kèm bên dưới. Bạn có thể chỉnh câu hỏi trước khi gửi." : "Hỏi về một điều khoản hoặc đưa câu chữ cần sửa. Câu trả lời sẽ được đối chiếu với hợp đồng và căn cứ pháp luật."}</p>
+          <ol className="discussion-guide" aria-label="Cách sửa hợp đồng"><li><span>1</span><div><strong>Yêu cầu sửa một Điều</strong><p>Ví dụ: “Đề xuất cách sửa Điều 4”.</p></div></li><li><span>2</span><div><strong>Chỉnh sửa & kiểm tra</strong><p>Mở bản sửa ngay trong câu trả lời.</p></div></li><li><span>3</span><div><strong>Đọc kết quả rồi áp dụng</strong><p>Tạo hợp đồng và báo cáo mới khi bạn xác nhận.</p></div></li></ol>
           {!conversationId && <button type="button" disabled={busy || readingImages} className="workspace-action is-primary mt-4" onClick={() => setCreating(true)}><span className="material-symbols-outlined" aria-hidden="true">add</span>Bắt đầu cuộc trò chuyện</button>}
           {!discussion && conversationId && <div className="mt-4 border-t border-rule pt-3">
             <p className="mb-2 text-xs text-ink-faint">Gợi ý bắt đầu</p>
@@ -265,16 +278,22 @@ export default function ChatTab({ contractId, provider, versionId, discussion, o
         <p role="status" className="min-w-0 text-xs leading-[1.6] text-ink-muted">{m.text}</p>
         {m.report_id && <button type="button" className="workspace-action" onClick={() => onOpenReport({ report_id: m.report_id })}>Xem báo cáo mới</button>}
       </div> : <article key={m.message_id || index} ref={index === messages.length - 1 ? lastMessageRef : null} className="chat-assistant min-w-0 space-y-2 py-2">
-        <p className="chat-author"><span className="material-symbols-outlined" aria-hidden="true">balance</span>ContractLens<span>Đối chiếu hợp đồng</span></p>
-        {m.version_id && <p className="text-xs text-ink-muted">Phiên bản đối chiếu: {m.version_id === versionId ? "bản hiện hành" : m.version_id.slice(0, 8)}</p>}
+        <p className="chat-author"><span className="material-symbols-outlined" aria-hidden="true">balance</span>ContractLens</p>
+        {m.version_id && m.version_id !== versionId && <p className="text-xs text-ink-muted">Câu trả lời dựa trên phiên bản hợp đồng trước.</p>}
         {m.report_context?.report_id && <button className="workspace-action is-ghost" onClick={() => onOpenReport(m.report_context)}><span className="material-symbols-outlined button-icon" aria-hidden="true" title="Về mục báo cáo nguồn">description</span><span className="action-label">Về mục báo cáo nguồn</span></button>}
-        <ChatAnswer text={m.text} />
+        <ChatAnswer text={m.text} legalSources={m.legal_sources} />
         {m.source_clauses?.length > 0 && <p className="text-xs text-ink-muted">Điều hợp đồng đã đối chiếu: {m.source_clauses.join(", ")}</p>}
         <div className="chat-answer-tools">
-          {m.proposals?.length > 0 && <button type="button" className="workspace-action" aria-controls="chat-review-panel" onClick={(event) => openPanel("proposals", event)}><span className="material-symbols-outlined" aria-hidden="true">edit_note</span>Xem {m.proposals.length} đề xuất sửa<span aria-hidden="true">↗</span></button>}
-          {m.legal_sources?.length > 0 && <button type="button" className="workspace-action is-ghost" aria-controls="chat-review-panel" onClick={(event) => openPanel("sources", event, m)}><span className="material-symbols-outlined" aria-hidden="true">account_tree</span>Tra cứu căn cứ</button>}
           <CopyButton text={m.text} label="Sao chép câu trả lời" className="ml-auto" />
         </div>
+        {m.proposals?.length > 0 && <section className="chat-proposal-list" aria-label="Bản sửa được đề xuất">
+          <p className="text-xs text-ink-muted">{m.proposals.every(p => p.applied_version_id) ? "Các bản sửa đã áp dụng" : "Bước tiếp theo: mở bản sửa để chỉnh câu chữ và kiểm tra."}</p>
+          {m.proposals.map(p => <button key={p.proposal_id} type="button" disabled={busy || loading} className="chat-proposal-link" aria-controls="chat-review-panel" onClick={event => { setProposalId(p.proposal_id); openPanel(event); }}>
+            <span className="material-symbols-outlined" aria-hidden="true">{p.applied_version_id ? "task_alt" : "edit_document"}</span>
+            <span className="min-w-0 flex-1"><strong>{p.kind === "insert" ? "Bổ sung" : "Sửa"} Điều {p.clause_number}</strong><span className="block text-xs text-ink-muted">{p.applied_version_id ? "Đã áp dụng · Xem câu chữ" : "Chỉnh sửa & kiểm tra"}</span></span>
+            <span className="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+          </button>)}
+        </section>}
       </article>)}
       </div>
     </div>
@@ -301,7 +320,7 @@ export default function ChatTab({ contractId, provider, versionId, discussion, o
         </section>}
         <div className="chat-input">
           <label htmlFor="discussion-input" className="sr-only">Câu hỏi hoặc câu chữ muốn sửa</label>
-          <textarea id="discussion-input" ref={inputRef} aria-label="Nội dung thảo luận" placeholder="Nhập câu hỏi…"
+          <textarea id="discussion-input" ref={inputRef} aria-label="Nội dung thảo luận" placeholder="Hỏi về hợp đồng hoặc yêu cầu sửa một Điều…"
             className="block w-full min-w-0 resize-none min-h-11 max-h-[20dvh] border-0 bg-transparent px-3 py-2 text-base text-ink leading-[1.6] focus-visible:outline-none disabled:opacity-50"
             rows={1} spellCheck={false} value={input} disabled={loading} onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }} />
@@ -312,33 +331,18 @@ export default function ChatTab({ contractId, provider, versionId, discussion, o
               disabled={busy || loading || readingImages || Boolean(deleting) || (!input.trim() && !images.length) || !conversationId} onClick={send}><span className="material-symbols-outlined button-icon" aria-hidden="true" title={busy ? "Đang phản hồi" : "Gửi"}>{busy ? "hourglass_top" : "arrow_upward"}</span></button>
           </div>
         </div>
-        <div className="composer-hints"><span className="hidden sm:inline">Enter để gửi · Shift + Enter để xuống dòng</span><span><span className="material-symbols-outlined" aria-hidden="true">verified_user</span>Chỉ áp dụng khi bạn xác nhận</span></div>
-        {imageLimits && <p className="text-xs text-ink-faint">PNG/JPEG · tối đa {imageLimits.max_count} ảnh · {imageLimits.max_bytes / 1024 / 1024} MB/ảnh</p>}
+        <div className="composer-hints"><span className="hidden sm:inline">Enter để gửi · Shift + Enter để xuống dòng</span>{pendingProposals.length > 0 && <span><span className="material-symbols-outlined" aria-hidden="true">verified_user</span>Bản sửa chỉ áp dụng khi bạn xác nhận</span>}</div>
+        {imageLimits && images.length > 0 && <p className="text-xs text-ink-faint">PNG/JPEG · tối đa {imageLimits.max_count} ảnh · {imageLimits.max_bytes / 1024 / 1024} MB/ảnh</p>}
       </div>
     </footer>
     </div>
     <aside id="chat-review-panel" className="chat-review-panel" hidden={!panel} aria-labelledby="review-panel-heading" onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); closePanel(); } }}>
       <header className="review-panel-header">
-        <div><p className="workspace-eyebrow">BÀN LÀM VIỆC</p><h3 id="review-panel-heading" ref={panelHeading} tabIndex={-1}>{panel === "sources" ? "Căn cứ đối chiếu" : "Soạn sửa điều khoản"}</h3></div>
-        <button type="button" className="workspace-action is-ghost is-icon" aria-label="Đóng bảng thông tin" onClick={closePanel}><span className="material-symbols-outlined" aria-hidden="true">close</span></button>
+        <div><h3 id="review-panel-heading" ref={panelHeading} tabIndex={-1}>Chỉnh sửa & kiểm tra</h3><p className="workspace-hint mt-1">Sửa câu chữ → Kiểm tra → Đọc kết quả và áp dụng</p></div>
+        <button type="button" className="workspace-action is-ghost" onClick={closePanel}><span className="material-symbols-outlined" aria-hidden="true">arrow_back</span>Về thảo luận</button>
       </header>
-      <nav className="review-panel-nav" aria-label="Công cụ rà soát">
-        <button type="button" aria-pressed={panel === "proposals"} onClick={() => setPanel("proposals")}>Soạn sửa <span className="workspace-count">{proposals.length}</span></button>
-        <button type="button" aria-pressed={panel === "sources"} onClick={() => setPanel("sources")}>Căn cứ pháp luật</button>
-      </nav>
       <div className="review-panel-body">
-        <div hidden={panel !== "proposals"}>
-          {!proposals.length && <div className="review-empty"><span className="material-symbols-outlined" aria-hidden="true">edit_document</span><h4>Chưa có đề xuất sửa</h4><p>Hỏi cách sửa một điều khoản trong hội thoại. Các đề xuất sẽ được tập hợp tại đây để bạn chỉnh, kiểm tra và áp dụng.</p></div>}
-          {!loading && <ProposalReview key={conversationId} proposals={proposals} contractId={contractId} conversationId={conversationId} provider={provider} busy={busy} setBusy={setBusy} onApplied={applied} />}
-        </div>
-        {panel === "sources" && <section className="review-sources">
-          <h4>Nguồn pháp luật đối chiếu</h4>
-          <p>{sourceMessage ? "Nguồn của lượt trả lời bạn đã chọn." : "Nguồn từ lượt trả lời gần nhất có trích dẫn."}</p>
-          {currentSourceMessage ? <>
-            <div className="source-evidence-list">{sourceCitations(currentSourceMessage.legal_sources).map((cite, index) => <div key={index} className="source-evidence-card"><CiteBlock cite={cite} defaultExpanded /></div>)}</div>
-            {sourcePaths(currentSourceMessage.legal_sources).length > 0 && <details className="content-detail source-graph"><summary>Quan hệ giữa các căn cứ</summary><p className="workspace-hint mb-3">Hiển thị tối đa 12 nguồn. Quan hệ mở rộng phục vụ tra cứu.</p><ProvisionGraph paths={sourcePaths(currentSourceMessage.legal_sources)} /></details>}
-          </> : <p className="review-empty">Cuộc trò chuyện này chưa có nguồn pháp luật để đối chiếu.</p>}
-        </section>}
+          {!loading && <ProposalReview key={conversationId} proposals={proposals} proposalId={proposalId} onSelectProposal={setProposalId} onRequestRevision={reviseFromReview} contractId={contractId} conversationId={conversationId} provider={provider} busy={busy} setBusy={setBusy} onApplied={applied} />}
       </div>
     </aside>
     </div>

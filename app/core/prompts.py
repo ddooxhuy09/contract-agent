@@ -53,7 +53,14 @@ liệt kê MỖI provision_id đúng một lần trong provision_checks với re
 phần này liên quan câu hỏi không) và covered (bản nháp đã phản ánh đúng chủ thể, sự kiện và
 chế độ của phần này chưa). Xét cả phần bản nháp KHÔNG nhắc tới. relevant=true nhưng bị bỏ sót,
 bị gộp sai vào nhóm khác hoặc bị quy tắc thỏa thuận chung thay thế thì covered=false và supported=false.
-Mỗi phần có cả ngữ cảnh khoản cha: đọc trọn phần, không chỉ từ cuối. Nếu chưa biết quan hệ cụ thể
+Mỗi phần có cả ngữ cảnh khoản cha: đọc trọn phần, không chỉ từ cuối.
+Điều kiện ở lời dẫn trước các điểm cũng bắt buộc được phản ánh nếu ảnh hưởng quyền được hỏi.
+Phản ánh điều kiện không chỉ là chép quy tắc: nếu tình huống chưa đủ dữ kiện về trạng thái hoặc thời điểm,
+answer phải nêu rõ cần xác minh điều kiện đó trước khi xác nhận quyền. Chỉ trích quy tắc chung rồi
+kết luận chỉ còn các điều kiện khác là bỏ sót, covered=false và supported=false.
+Không xem lịch sử thực hiện là bằng chứng trạng thái hiện tại. Nếu bản nháp chỉ đối chiếu điều kiện
+tích lũy mà bỏ trạng thái còn thiếu trong lời dẫn, covered=false và supported=false; yêu cầu nêu cần xác minh,
+không tự bổ sung dữ kiện cho người dùng. Đối tượng thuộc diện tham gia khác với đang tham gia tại thời điểm xét. Nếu chưa biết quan hệ cụ thể
 và câu hỏi hỏi chung thì các nhóm quan hệ liên quan đều cần được trình bày theo điều kiện.
 Nếu check_source_coverage=false, không cần provision_checks. Với thảo luận/soạn sửa hợp đồng,
 kiểm đúng nhận định và câu chữ được đề xuất với nguồn; không đòi chép lại mọi quy định, thời hạn
@@ -102,6 +109,10 @@ nêu chưa đủ căn cứ, không có kết luận nào về quyền/nghĩa v�
 khi có proposal_check_format, kể cả khi legal_claims=[].
 Không tự viết câu trả lời thay thế, không đoán số Điều, không coi việc có mã nguồn là đủ.
 Nếu provisions rỗng thì dùng quote nguyên văn thay provision_ids; không dùng số phần nguồn bịa.
+statement_source_ids và source_provision_ids chỉ là chỉ mục tra cứu mã đã có trong dữ liệu,
+không phải kết luận nguồn hỗ trợ. Dùng chúng để định vị phần nguồn, rồi đối chiếu đầy đủ nội dung.
+Chỉ mục rỗng không có nghĩa dòng đó được bỏ qua. Toàn bộ nguồn và tiêu chí kiểm chứng giữ nguyên;
+mã nguồn ghi trong bản nháp sai vẫn phải bác, không tự đổi sang nguồn khác.
 """
 
 QA_GENERAL_QUERY_PROMPT = """Lập kế hoạch tìm luật cho câu hỏi pháp luật Việt Nam, KHÔNG trả lời câu hỏi.
@@ -704,6 +715,10 @@ QA_WHOLE_CONTRACT_NOTE = """\
   ưu tiên vấn đề trái quy định bắt buộc hoặc ảnh hưởng lớn đến quyền lợi, rồi đến điểm mơ hồ cần làm rõ.
   Không thay câu trả lời bằng Có/Không, không hỏi gửi lại nguyên văn các Điều đã có trong ngữ cảnh.
   Chưa đủ căn cứ xếp hạng hoặc sửa một Điều thì nêu đúng giới hạn đó; không ép tìm ra vi phạm.
+- Một Điều có thể chứa nhiều hành vi khác nhau. Đối chiếu từng hành vi với nguồn trực tiếp;
+  mỗi vế kết luận phải có mã nguồn thực sự hỗ trợ, kể cả câu nói thêm "cũng cần sửa".
+  Nguồn hỗ trợ một vế không tự chứng minh các vế đi kèm; vế thiếu nguồn phải nêu giới hạn,
+  không gộp thành kết luận trái luật chung.
 - cited_clauses phải gồm mọi Điều hợp đồng được nhận xét trong answer, kể cả Điều được đánh giá
   không cần ưu tiên sửa hoặc chưa đủ căn cứ; không chỉ liệt kê các Điều có đề xuất sửa.
   Không đưa số Điều luật vào danh sách này.
@@ -844,12 +859,27 @@ phải có nguyên văn trong luật. Câu gốc vẫn quyết định dữ ki�
 Với câu hỏi tình huống không kèm hợp đồng, áp dụng luật theo các dữ kiện người dùng nêu như giả định;
 không tự thay giả định hoặc yêu cầu file để xác minh lại tình huống đã đủ dữ kiện. Các nhận định về luật
 trong câu hỏi vẫn phải được đánh giá bằng nguồn, không được chấp nhận là căn cứ pháp luật.
+Nếu tình huống đã loại trừ một ngoại lệ hoặc xác định đủ một dữ kiện thực tế, áp dụng đúng giả định đó;
+không biến ngoại lệ đã loại trừ thành câu hỏi chưa rõ, cũng không tự suy dữ kiện còn thiếu là đã đáp ứng.
+Khi xét điều kiện hưởng, kiểm cả lời dẫn của Điều/khoản trước danh sách điểm: đối tượng, trạng thái
+tham gia tại thời điểm xét và điều kiện tích lũy là những yêu cầu khác nhau; không thay thế lẫn nhau.
+Lịch sử đã thực hiện một nghĩa vụ không chứng minh trạng thái còn tiếp diễn khi xét quyền. Nếu nguồn
+yêu cầu một trạng thái hiện tại mà câu hỏi chưa xác nhận, nêu rõ cần xác minh trạng thái đó; không chỉ
+liệt kê các mốc thời gian ở các điểm rồi kết luận các điều kiện trong lời dẫn đã đạt.
+Nếu câu hỏi có cả quyền chấm dứt và trách nhiệm thực hiện, trả lời cả hai theo nguồn/thỏa thuận hợp pháp;
+không suy từ việc một yêu cầu kéo dài hoặc giữ tiền không có căn cứ thành miễn mọi trách nhiệm còn lại.
+Trả lời rõ trách nhiệm còn phải thực hiện trong thời gian hợp đồng còn hiệu lực và theo thỏa thuận hợp pháp
+khi người dùng hỏi trách nhiệm đó; không chỉ bác yêu cầu vượt quá rồi bỏ phần thực hiện hợp lý.
+Không tự biến một khuyến nghị thực hiện hợp lý thành điều kiện phát sinh quyền hoặc thời hạn bắt buộc.
 Thiếu điều khoản hợp đồng không làm mất quyền luật định. Nếu chỉ chưa tìm thấy trong các Điều
 đã truy hồi, nói đúng giới hạn đó. Không tự thêm thủ tục, thời hạn, gợi ý sửa hay khởi kiện.
-Mỗi căn cứ ghi đúng Điều/khoản và [Lx]. Dẫn chứng hợp đồng trích nguyên văn ngắn nếu có; chỉ số
+Mỗi căn cứ ghi đúng Điều/khoản và [Lx]. Nếu một đoạn trình bày nhiều quy tắc thuộc các khoản khác nhau,
+gắn từng căn cứ với đúng nhận định; không gán một khoản cho toàn bộ đoạn. Dẫn chứng hợp đồng trích nguyên văn ngắn nếu có; chỉ số
 Điều hợp đồng mới vào cited_clauses. Không dùng kiến thức hoặc nguồn ngoài ngữ cảnh.
 Nếu quy định trong nguồn dẫn chiếu Điều khác, nêu rõ cả Điều chứa quy định trước mã [Lx];
 giữ mã của nguồn thực sự hỗ trợ nhận định, không đổi sang nguồn chỉ trùng số Điều được dẫn chiếu.
+Điều chứa điều kiện hưởng có thể dẫn sang Điều xác định đối tượng. Nêu riêng số Điều chứa điều kiện
+và số Điều chỉ xác định đối tượng; không gắn mã của Điều chứa điều kiện ngay sau số Điều được dẫn chiếu.
 Chỉ đưa vào cited_clauses số Điều hợp đồng đã được cung cấp và thực sự dùng để giải thích;
 không có Điều hợp đồng liên quan thì cited_clauses=[]. Không tự soạn câu chữ sửa hợp đồng.
 Chỉ đưa vào cited_legal_sources mã [Lx] thực sự được dùng làm căn cứ ngay trong answer;

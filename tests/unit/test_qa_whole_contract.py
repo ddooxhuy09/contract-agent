@@ -1,5 +1,6 @@
 import asyncio
 import json
+from types import SimpleNamespace
 
 import pytest
 
@@ -83,7 +84,8 @@ def test_priority_question_cannot_lose_contract_text_when_planner_selects_no_cla
 
 
 @pytest.mark.parametrize('streaming', [False, True])
-def test_priority_question_passes_current_clauses_to_generate_and_publishes_verified_answer(monkeypatch, streaming):
+@pytest.mark.parametrize('llm_provider', ['vilao', 'groq', 'gemini'])
+def test_priority_question_passes_current_clauses_to_generate_and_publishes_verified_answer(monkeypatch, streaming, llm_provider):
     class Repo:
         def list_clauses(self, contract_id):
             return [('1', 'Điều 1. Công việc tại văn phòng.'),
@@ -95,6 +97,7 @@ def test_priority_question_passes_current_clauses_to_generate_and_publishes_veri
             assert '[Điều 1]' in prompt and '[Điều 12]' in prompt
             assert qa.QA_WHOLE_CONTRACT_NOTE in prompt
             assert 'Không thay câu trả lời bằng Có/Không' in prompt
+            assert 'Nguồn hỗ trợ một vế không tự chứng minh các vế đi kèm' in prompt
             assert 'không cần ưu tiên sửa hoặc chưa đủ căn cứ' in prompt
             return type('Response', (), {'content': json.dumps({
                 'answer': 'Ưu tiên rà soát Điều 12 để làm rõ phạm vi thỏa thuận. Điều 1 chưa cần ưu tiên sửa.',
@@ -119,7 +122,12 @@ def test_priority_question_passes_current_clauses_to_generate_and_publishes_veri
     monkeypatch.setattr(qa, 'retrieve_legal', lambda *a, **kw: [])
     monkeypatch.setattr(qa, 'augment_legal_evidence', lambda docs, *a, **kw: docs)
     monkeypatch.setattr(qa, '_general_legal_query', lambda *a: {'relevant_contract_clauses': []})
-    monkeypatch.setattr(qa, 'get_chat_model', lambda *a, **kw: Model())
+    def get_model(*a, **kwargs):
+        assert kwargs == {'json_mode': True, **({'reasoning_effort': 'low', 'stream': True} if llm_provider == 'vilao' else {})}
+        return Model()
+
+    monkeypatch.setattr(qa, 'get_settings', lambda: SimpleNamespace(llm_provider=llm_provider))
+    monkeypatch.setattr(qa, 'get_chat_model', get_model)
     monkeypatch.setattr(qa, '_grounding_feedback', checker)
     monkeypatch.setattr(qa, 'save_qa_memory', no_memory)
 
@@ -286,6 +294,40 @@ def test_whole_contract_without_clauses_does_not_fall_back_to_partial_context(mo
 
 
 def test_whole_contract_keeps_topics_beyond_fourteen_articles(monkeypatch):
-    monkeypatch.setattr(qa, "topic_articles", lambda text: (int(text), int(text) + 100))
+    monkeypatch.setattr(qa, "topic_articles", lambda text, *, all_topics=False: (int(text), int(text) + 100))
     articles = qa._whole_contract_articles([Document(page_content=str(i)) for i in range(1, 21)])
     assert set(articles) == {*range(1, 21), *range(101, 121)}
+
+
+@pytest.mark.parametrize('heading', ['Quyền lợi và nghĩa vụ', 'Thời giờ làm việc'])
+def test_whole_contract_includes_all_topics_inside_one_mixed_clause(heading):
+    body = (f'Điều 42. {heading}\n'
+            'Thử việc theo thỏa thuận. Thời giờ làm việc bình thường 9 giờ/ngày.\n'
+            'Làm thêm giờ phải có sự đồng ý và được trả tiền lương làm thêm.\n'
+            'Mức lương theo thỏa thuận, trả lương hàng tháng. Tham gia bảo hiểm.\n'
+            'Nghỉ hằng năm có hưởng lương.')
+    articles = set(qa._whole_contract_articles([Document(page_content=body)]))
+    assert {24, 25, 26, 105, 98, 107, 90, 91, 97, 95, 94, 168, 113} <= articles
+    assert set(qa.topic_articles(body)) <= articles
+
+
+def test_priority_retrieval_keeps_overtime_sources_when_heading_names_normal_hours(monkeypatch):
+    clauses = [('8', 'Điều 8. Thời giờ làm việc\n8 giờ/ngày. Làm thêm giờ cần sự đồng ý và được trả lương.')]
+
+    class Repo:
+        def list_clauses(self, contract_id):
+            return clauses
+
+    def augment(docs, focus, as_of_date, *, contract_context, articles, limit):
+        assert {105, 98, 107} <= set(articles) and limit is None
+        return [Document(page_content=f'Điều {article}. Nguồn đầy đủ {article}.',
+                         metadata={'role': 'topic_anchor', 'article': article, 'path': f'law.D{article}'})
+                for article in articles]
+
+    monkeypatch.setattr(qa, 'get_contract_chunks', lambda: Repo())
+    monkeypatch.setattr(qa, 'retrieve_legal', lambda *a, **kw: [])
+    monkeypatch.setattr(qa, '_general_legal_query', lambda *a: {'relevant_contract_clauses': []})
+    monkeypatch.setattr(qa, 'augment_legal_evidence', augment)
+    result = asyncio.run(qa._retrieve_node(qa._qa_input('Điều khoản nào cần ưu tiên sửa?', 'mixed-contract', 'standard')))
+    assert result['_whole_contract']
+    assert {105, 98, 107} <= {source['article'] for source in result['_legal_evidence']}

@@ -12,6 +12,50 @@ import pytest
 from langchain_core.messages import HumanMessage, SystemMessage
 
 
+def test_vilao_reports_reasoning_size_without_retaining_reasoning():
+    model = llm.VilaoChatModel(model='synthetic', api_key='synthetic-key')
+    response = httpx.Response(200, request=httpx.Request('POST', 'https://example.test'), json={
+        'choices': [{'message': {'content': '{"ok":true}', 'reasoning_content': 'PRIVATE_REASONING'},
+                     'finish_reason': 'stop'}],
+        'usage': {'prompt_tokens': 10, 'completion_tokens': 20, 'total_tokens': 30,
+                  'completion_tokens_details': {'reasoning_tokens': 15}},
+    })
+    message = model._result(response).generations[0].message
+    assert message.response_metadata['reasoning_chars'] == len('PRIVATE_REASONING')
+    assert message.response_metadata['token_usage']['completion_tokens_details']['reasoning_tokens'] == 15
+    assert 'PRIVATE_REASONING' not in message.model_dump_json()
+
+
+def test_vilao_stream_reports_timing_and_usage_without_reasoning_content(monkeypatch):
+    model = llm.VilaoChatModel(model='synthetic', api_key='synthetic-key')
+    chunks = [
+        {'choices': [{'delta': {'reasoning_content': 'PRIVATE_REASONING'}}]},
+        {'choices': [{'delta': {'content': '{"ok":true}'}}]},
+        {'choices': [{'delta': {}, 'finish_reason': 'stop'}]},
+        {'choices': [], 'usage': {'prompt_tokens': 10, 'completion_tokens': 20, 'total_tokens': 30,
+                                 'completion_tokens_details': {'reasoning_tokens': 15}}},
+    ]
+    def handler(request):
+        assert json.loads(request.content)['stream'] is True
+        return httpx.Response(200, text=''.join('data: ' + json.dumps(chunk) + '\n\n' for chunk in chunks) + 'data: [DONE]\n\n')
+    factory = httpx.AsyncClient
+    monkeypatch.setattr(httpx, 'AsyncClient', lambda **kwargs: factory(transport=httpx.MockTransport(handler)))
+    monkeypatch.setattr(llm, 'get_settings', lambda: SimpleNamespace(llm_provider='vilao'))
+    monkeypatch.setattr(llm, '_vilao_chats', {True: model})
+    async def run():
+        # LangChain assembles the full verdict before ainvoke returns.
+        bound = llm.get_chat_model('standard', json_mode=True, stream=True)
+        assert llm.get_chat_model('standard', json_mode=True) is model
+        return await bound.ainvoke([HumanMessage(content='Synthetic request')])
+    message = asyncio.run(run())
+    assert message.content == '{"ok":true}'
+    assert message.response_metadata['reasoning_chars'] == len('PRIVATE_REASONING')
+    assert 0 <= message.response_metadata['first_reasoning_ms'] <= message.response_metadata['first_content_ms']
+    assert message.response_metadata['token_usage']['completion_tokens_details']['reasoning_tokens'] == 15
+    assert message.usage_metadata['total_tokens'] == 30
+    assert 'PRIVATE_REASONING' not in message.model_dump_json()
+
+
 @pytest.mark.parametrize('streaming', [False, True])
 def test_vilao_async_json_preserves_instructions_without_gateway_format_echo(monkeypatch, streaming):
     model = llm.VilaoChatModel(model='synthetic', api_key='synthetic-key', json_mode=True)

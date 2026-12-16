@@ -2,7 +2,7 @@ import { createPortal } from "react-dom";
 import CiteBlock from "./CiteBlock";
 import ReportVersions from "./ReportVersions";
 import { fetchReportSnapshot } from "../api";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import ExecutiveSummary from "./ExecutiveSummary";
 import IssueList from "./IssueList";
 import ContractProfile from "./ContractProfile";
@@ -174,7 +174,7 @@ export default function AnalysisResult({
 
       <div className={`page-pad w-full ${activeTab === "chat" ? "flex flex-1 min-h-0 flex-col !p-0" : "report-content mx-auto max-w-[74rem]"}`}>
         {activeTab === "report" && (
-          <>
+          <Fragment key={analysis.report_id}>
             {outlineTargets.map((target, index) => createPortal(<ClauseIndex
               onNavigate={onOutlineNavigate}
               risks={actionable}
@@ -220,7 +220,7 @@ export default function AnalysisResult({
               {completenessRisks.length > 0 && <CompletenessEvidence risks={completenessRisks} items={analysis.required_content || []} onDiscuss={discuss} />}
               {[["co", "Nội dung bắt buộc đã có"], ["khong_ap_dung", "Không áp dụng"]].map(([status, label]) => {
                 const items = (analysis.required_content || []).filter(item => (item.status || item.trang_thai) === status);
-                return items.length > 0 && <details key={status} className="content-group mt-3">
+                return items.length > 0 && <details open key={status} className="content-group mt-3">
                   <summary>{label}<span className="text-xs font-normal tabular-nums text-ink-faint">({items.length})</span></summary>
                   <div className="space-y-3 pb-3">{items.map((item, index) => <RequiredItem key={item.item_id || item.key} item={item} number={index + 1} open={!closed.keys.has(item.item_id || item.key)} onToggle={() => toggleItem(item.item_id || item.key)} citations={requiredCitations(item, completenessCitations)} onDiscuss={discuss} />)}</div>
                 </details>;
@@ -232,18 +232,18 @@ export default function AnalysisResult({
                 <IssueList risks={optionalAdditions} closedKeys={closed.keys} onToggle={toggleItem} clausesByNumber={clausesByNumber} filter="all" onDiscuss={discuss} supplemental />
               </section>}
 
-            <ContractProfile analysis={analysis} defaultOpen={false} />
-            <details className="mb-section-gap rounded-xl border border-rule bg-paper-raised" id="contract-clauses">
+            <ContractProfile analysis={analysis} />
+            <details open className="mb-section-gap rounded-xl border border-rule bg-paper-raised" id="contract-clauses">
               <summary className="min-h-11 cursor-pointer px-4 py-3 text-sm font-semibold text-ink">Nội dung hợp đồng ({clauseCount} điều khoản)</summary>
               <div className="divide-y divide-rule border-t border-rule">
-                {(analysis.clauses || []).map((clause, index) => <details key={index} id={`contract-clause-${index}`} className="scroll-mt-32 px-4 py-2">
+                {(analysis.clauses || []).map((clause, index) => <details open key={index} id={`contract-clause-${index}`} className="scroll-mt-32 px-4 py-2">
                   <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-ink">Điều {clause.clause_number} · {clause.title || "Nội dung điều khoản"}</summary>
                   <p className="pb-4 text-sm leading-[1.6] whitespace-pre-line break-words text-ink-muted">{reportText(clause.summary) || "Chưa có nội dung điều khoản trong kết quả trích xuất."}</p>
                 </details>)}
               </div>
             </details>
 
-          </>
+          </Fragment>
         )}
 
         {activeTab === "chat" && <ChatTab historyTargets={historyTargets} onHistoryNavigate={onOutlineNavigate} key={contractId} contractId={contractId} provider={provider} versionId={initialAnalysis.version_id} discussion={discussion} onClearDiscussion={clearDiscussion} initialConversationId={conversationId} onConversationChange={selectConversation} onOpenReport={({ report_id, item_id }) => selectReport(report_id, item_id)} onApplied={(result) => { setSnapshot(null); onResultChange?.(result); }} />}
@@ -290,7 +290,7 @@ function RequiredItem({ item, number, open, onToggle, citations = [], onDiscuss 
       {needsAttention && !missing.length && !unverified.length && note && <p className="text-ink-muted leading-[1.6]">{reportText(note)}</p>}
       {needsAttention && !missing.length && !unverified.length && !note && <p className="text-ink-muted">Kết quả này chưa chỉ rõ phần thông tin cần bổ sung. Cần đối chiếu mục trên với hợp đồng gốc.</p>}
     </div>}
-    <details className="content-detail border-t border-rule px-4 py-3 sm:px-5">
+    <details open className="content-detail border-t border-rule px-4 py-3 sm:px-5">
     <summary>Căn cứ & thông tin đã ghi nhận</summary>
     <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
       <div className="contract-excerpt min-w-0">
@@ -322,11 +322,11 @@ function RequiredItem({ item, number, open, onToggle, citations = [], onDiscuss 
 function CompletenessEvidence({ risks, items, onDiscuss }) {
   const { impact, actions } = completenessNotes(risks, items);
   if (!impact.length && !actions.length) return null;
-  return <details className="content-group mt-3" aria-label="Hướng xử lý chung cho thông tin bắt buộc">
+  return <details open className="content-group mt-3" aria-label="Hướng xử lý chung cho thông tin bắt buộc">
     <summary>Hướng xử lý chung</summary>
     <div className="content-group-body space-y-3">
       {actions.length > 0 && <ul className="max-w-prose list-disc pl-5 space-y-2 text-sm leading-[1.6] text-ink">{actions.map(item => <li key={item}>{reportText(item)}</li>)}</ul>}
-      {impact.length > 0 && <details className="content-detail"><summary>Hậu quả nếu chưa bổ sung đầy đủ</summary><ul className="max-w-prose list-disc pl-5 space-y-2 text-sm leading-[1.6] text-ink-muted">{impact.map(item => <li key={item}>{reportText(item)}</li>)}</ul></details>}
+      {impact.length > 0 && <details open className="content-detail"><summary>Hậu quả nếu chưa bổ sung đầy đủ</summary><ul className="max-w-prose list-disc pl-5 space-y-2 text-sm leading-[1.6] text-ink-muted">{impact.map(item => <li key={item}>{reportText(item)}</li>)}</ul></details>}
     </div>
     <footer className="pb-3 pl-6">
       <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-quiet-soft px-3 py-2 text-sm font-semibold text-quiet hover:bg-quiet-soft/70" onClick={() => onDiscuss(risks[0])}><span className="material-symbols-outlined button-icon" aria-hidden="true" title="Trao đổi về các thông tin cần bổ sung">chat</span><span className="action-label">Trao đổi về thông tin cần bổ sung</span></button>

@@ -354,7 +354,7 @@ def _all_contract_docs(contract_id: str) -> list[Document]:
 
 def _whole_contract_articles(contract_docs: list[Document]) -> tuple[int, ...]:
     """All topic articles, with each contract clause's main article first."""
-    per_clause = [topic_articles(d.page_content) for d in contract_docs]
+    per_clause = [topic_articles(d.page_content, all_topics=True) for d in contract_docs]
     depth = max((len(a) for a in per_clause), default=0)
     ordered = [a[i] for i in range(depth) for a in per_clause if i < len(a)]
     return tuple(dict.fromkeys(ordered))
@@ -422,6 +422,9 @@ async def _retrieve_node(state: QAState) -> dict:
                      whole_contract=bool(whole), revision=bool(revision), general_question=general,
                      retrieval_attempt=state.get('attempts', 0) + 1)
     plan = state.get('_general_query_plan')
+    if plan is None and revision and (state.get('collaboration') or {}).get('review_only'):
+        # Bound reviews already have the clause and wording; revision retrieval does not use a planner query.
+        plan = {'query': legal_query}
     if plan is None:
         reference = '' if ((state.get('collaboration') or {}).get('report_context') or {}).get('item') and not (state.get('collaboration') or {}).get('images') else attachment
         # Search boosts help retrieval, but must not become new questions in the plan.
@@ -504,6 +507,19 @@ async def _retrieve_node(state: QAState) -> dict:
         return {"_has_context": False, "_max_score": None, "_long_term_memory": memory,
                 '_general_query_plan': plan, '_general_question': general}
 
+    provisions = {f'L{i}.{j}': {'source_id': f'L{i}', 'path': path,
+                  'text': trim_to_provision(text, int(m[1]) if (m := re.search(r'\.K(\d+)(?:\.|$)', path)) else None, max_chars=12000)}
+                  for i, doc in enumerate(legal_docs, 1)
+                  for j, (text, path) in enumerate(doc.metadata.get('evidence_chunks') or [], 1)}
+    # Check a shared clause lead independently; later list items cannot stand in for its conditions.
+    seen_leads = set()
+    for key, part in list(provisions.items()):
+        lead = re.split(r'\n\s*[a-zđ]\)\s+', part['text'], maxsplit=1)
+        if len(lead) == 2 and lead[0].rstrip().endswith(':'):
+            identity = (part['source_id'], lead[0].strip())
+            if identity not in seen_leads:
+                seen_leads.add(identity)
+                provisions[key + '.lead'] = {**part, 'text': lead[0].strip()}
     return {
         "_has_context": True,
         # Whole-contract mode has every Điều by construction; a weak legal score must not trigger a rewrite.
@@ -519,10 +535,7 @@ async def _retrieve_node(state: QAState) -> dict:
                 if len(d.metadata.get("evidence_paths") or []) > 1 else d.metadata.get("path"),
             ),
         } for d in legal_docs],
-        "_legal_provisions": {f'L{i}.{j}': {'source_id': f'L{i}', 'path': path,
-                              'text': trim_to_provision(text, int(m[1]) if (m := re.search(r'\.K(\d+)(?:\.|$)', path)) else None, max_chars=12000)}
-                              for i, doc in enumerate(legal_docs, 1)
-                              for j, (text, path) in enumerate(doc.metadata.get('evidence_chunks') or [], 1)},
+        "_legal_provisions": provisions,
         "_valid_clause_numbers": [d.metadata.get("clause_number") for d in contract_docs],
         "_whole_contract": whole,
         "_general_query_plan": plan,
@@ -879,6 +892,10 @@ async def _grounding_feedback(result: dict, state: QAState, require_coverage: bo
         'answer': result.get('answer'),
         'statements': statements,
         'provisions': provisions,
+        'statement_source_ids': {key: list(dict.fromkeys(re.findall(r'L\d+', text)))
+                                 for key, text in statements.items()},
+        'source_provision_ids': {source: [key for key, part in provisions.items() if part['source_id'] == source]
+                                 for source in dict.fromkeys(part['source_id'] for part in provisions.values())},
         'check_source_coverage': require_coverage,
         'proposals': result.get('proposals') or [],
         **({'requested_report_context': (state.get('collaboration') or {}).get('report_context') or {}}
@@ -1117,7 +1134,28 @@ async def _generate_node(state: QAState) -> dict:
         # Keep the turn's scope next to the question after the potentially long retrieved texts.
         human_content += "\n## Phạm vi trả lời của lượt này\n" + focused_note + "\nGiữ schema JSON, proposals=[] khi chỉ giải thích; gắn [Lx] đúng nguồn cho mỗi căn cứ thực sự dùng."
     if collaboration.get('review_only'):
-        review_note = "Đây là kiểm tra chính câu chữ đã chọn, không soạn phương án khác. answer chỉ ba gạch đầu dòng: (1) điểm thực sự mâu thuẫn hoặc thiếu điều kiện luật định, trích đúng câu và nguồn; nếu chưa thấy thì nói chưa thấy trong phạm vi đã đối chiếu; (2) nghĩa vụ khi thực hiện, giữ đủ điều kiện/ngoại lệ và nêu rõ không bắt buộc chép lại; (3) giới hạn dữ kiện hoặc mâu thuẫn liên quan có căn cứ. Không xem việc chỉ dẫn chiếu pháp luật hoặc không liệt kê hình thức/thủ tục là mất tính ràng buộc hoặc tự nó tạo rủi ro vi phạm. Không tạo danh sách thiếu sót do chưa chép luật. Không mở mục Gợi ý câu chữ; proposals=[]. Nguồn [Lx] đặt ngay sau nhận định tương ứng."
+        review_note = (
+            "Đây là kiểm tra chính câu chữ đã chọn, không soạn phương án khác. "
+            "answer có bốn mục Markdown: '## Kết luận kiểm tra' (một câu nói rõ còn điểm cần sửa, "
+            "chưa đủ dữ kiện, hoặc chưa phát hiện mâu thuẫn trong phạm vi đối chiếu); "
+            "'## Cần chỉnh sửa' (chỉ điểm thực sự mâu thuẫn, dẫn chiếu sai hoặc thiếu điều kiện luật định); "
+            "'## Cần xác minh' (dữ kiện còn thiếu hoặc mâu thuẫn liên quan có căn cứ); "
+            "'## Lưu ý khi thực hiện' (nghĩa vụ áp dụng, nói rõ không bắt buộc chép lại vào hợp đồng). "
+            "Trong 'Cần chỉnh sửa' chỉ liệt kê việc cần thay đổi; không đưa nội dung đã phù hợp "
+            "hoặc đã khắc phục vào mục này. Nếu chưa phát hiện điểm cần sửa thì viết đúng một câu "
+            "nêu giới hạn đó, không liệt kê lại từng khoản đã đạt. Không tự mở rộng sang giả định "
+            "ngoài dữ kiện đang có, chế tài xử phạt hoặc mọi nghĩa vụ liên quan chỉ vì nguồn có nhắc; "
+            "chỉ giữ chúng khi cần để giải thích một nhận xét thực sự về bản sửa. "
+            "Mỗi gạch đầu dòng chỉ một vấn đề và tối đa hai câu ngắn; không rút gọn bằng cách bỏ "
+            "điều kiện hoặc ngoại lệ quyết định nhận xét, thay vào đó bỏ diễn giải lặp. "
+            "Mỗi ý là một gạch đầu dòng riêng, mở bằng tiêu đề đậm ngắn nêu vị trí và vấn đề, "
+            "ví dụ '**Khoản 3 — Cần sửa dẫn chiếu:**', rồi nêu cách xử lý và nguồn [Lx]. "
+            "Tách các vấn đề độc lập, không gộp thành đoạn dài; giữ đủ điều kiện và ngoại lệ. "
+            "Mục không có vấn đề thì nói ngắn, không tự tạo thiếu sót để đủ mục. "
+            "Không xem việc chỉ dẫn chiếu pháp luật hoặc không liệt kê hình thức/thủ tục là mất "
+            "tính ràng buộc hoặc tự nó tạo rủi ro vi phạm. Không tạo danh sách thiếu sót do chưa chép luật. "
+            "Không mở mục Gợi ý câu chữ; proposals=[]. Nguồn [Lx] đặt ngay sau nhận định tương ứng."
+        )
         system_content += "\n## Phạm vi kiểm tra được ưu tiên\n" + review_note
         human_content += "\n## Phạm vi kiểm tra chính câu chữ đã chọn\n" + review_note
     if reference_draft:
@@ -1154,6 +1192,21 @@ async def _generate_node(state: QAState) -> dict:
         human_content += ('\n## Văn bản hợp đồng cần sửa (không phải luật)\n' + fence(state.get('_contract_context') or '') +
                           '\nGiữ mọi khoản không liên quan yêu cầu sửa. ' + draft_detail +
                           ' Không đưa Lx vào revised_text. answer chỉ lý do ngắn với mã nguồn đúng.')
+    if direct_answer:
+        source_leads = {key: part for key, part in (state.get('_legal_provisions') or {}).items()
+                        if key.endswith('.lead')}
+        if source_leads:
+            human_content += ('\n## Lời dẫn chung của các khoản có danh sách điều kiện\n' +
+                              fence(json.dumps(source_leads, ensure_ascii=False)) +
+                              '\nĐây là nguyên văn đã có trong nguồn, không phải điều kiện mới. Khi dùng khoản tương ứng, '
+                              'đối chiếu riêng từng điều kiện trong lời dẫn với dữ kiện đã nêu: đã rõ, chưa rõ hoặc không áp dụng. '
+                              'Nếu dữ kiện chưa xác nhận điều kiện liên quan, đặt mục Cần xác minh ngay sau kết luận: '
+                              'nêu rõ trạng thái cần kiểm và thời điểm áp dụng theo nguồn, gắn đúng [Lx]. '
+                              'Chỉ nhắc lại quy định chung không thay cho việc chỉ rõ người hỏi cần xác minh gì. '
+                              'Không dùng lịch sử tích lũy thay trạng thái tại thời điểm phát sinh quyền. '
+                              'Không nói chỉ còn một số điều kiện ở các điểm khi lời dẫn còn điều kiện chưa xác minh. '
+                              'Không suy việc loại trừ một trường hợp thành đã loại trừ cả danh sách. '
+                              'Giữ đúng phạm vi câu hỏi; không diễn giải các khoản không liên quan.')
     prompt_messages = [SystemMessage(content=system_content), *history, HumanMessage(content=human_content)]
     logger.info(
         'QA generate start contract=%s thread=%s attempt=%s mode=%s sources=%s provisions=%s prompt_chars=%s',
@@ -1168,7 +1221,10 @@ async def _generate_node(state: QAState) -> dict:
                      prompt_chars=sum(len(message.content) for message in prompt_messages))
 
     key_used = active_api_key()
-    chat_model = get_chat_model(state.get("provider", DEFAULT_PROVIDER), json_mode=True)
+    # Internal streaming measures provider delays; no draft is published before verification.
+    generation_options = ({'reasoning_effort': 'low', 'stream': True}
+                          if str(get_settings().llm_provider).strip().lower() == 'vilao' else {})
+    chat_model = get_chat_model(state.get("provider", DEFAULT_PROVIDER), json_mode=True, **generation_options)
     try:
         raw = await ainvoke_masked(chat_model, prompt_messages)
     except Exception as exc:

@@ -221,6 +221,7 @@ class VilaoChatModel(BaseChatModel):
                 "finish_reason": choice.get("finish_reason"),
                 "model_name": data.get("model", self.model),
                 "token_usage": usage,
+                "reasoning_chars": len(choice["message"].get("reasoning_content") or ""),
             },
             usage_metadata={
                 "input_tokens": usage.get("prompt_tokens", 0),
@@ -249,6 +250,9 @@ class VilaoChatModel(BaseChatModel):
         return self._result(response)
 
     async def _astream(self, messages, stop=None, run_manager=None, **kwargs):
+        started = time.perf_counter()
+        reasoning_chars = 0
+        first_reasoning_ms = first_content_ms = None
         async with httpx.AsyncClient(timeout=httpx.Timeout(120, read=self.read_timeout_seconds)) as client:
             async with client.stream(
                 "POST", "https://api.vilao.ai/v1/chat/completions",
@@ -268,10 +272,22 @@ class VilaoChatModel(BaseChatModel):
                         raise ValueError("Vilao streaming response failed")
                     choice = next(iter(event.get("choices") or []), {})
                     usage = event.get("usage") or {}
+                    delta = choice.get("delta") or {}
+                    if delta.get("reasoning_content"):
+                        reasoning_chars += len(delta["reasoning_content"])
+                        if first_reasoning_ms is None:
+                            first_reasoning_ms = round((time.perf_counter() - started) * 1000, 1)
+                    if delta.get("content") and first_content_ms is None:
+                        first_content_ms = round((time.perf_counter() - started) * 1000, 1)
+                    metadata = ({"model_name": event.get("model", self.model),
+                                 "finish_reason": choice["finish_reason"], "reasoning_chars": reasoning_chars,
+                                 "first_reasoning_ms": first_reasoning_ms, "first_content_ms": first_content_ms}
+                                if choice.get("finish_reason") else {})
+                    if usage:
+                        metadata['token_usage'] = usage
                     chunk = ChatGenerationChunk(message=AIMessageChunk(
-                        content=(choice.get("delta") or {}).get("content") or "",
-                        response_metadata={"model_name": event.get("model", self.model),
-                            "finish_reason": choice["finish_reason"]} if choice.get("finish_reason") else {},
+                        content=delta.get("content") or "",
+                        response_metadata=metadata,
                         usage_metadata={"input_tokens": usage.get("prompt_tokens", 0),
                             "output_tokens": usage.get("completion_tokens", 0),
                             "total_tokens": usage.get("total_tokens", 0)} if usage else None,
@@ -295,7 +311,7 @@ def _vilao_model(json_mode: bool):
     return _vilao_chats[json_mode]
 
 
-def get_chat_model(provider: str = DEFAULT_PROVIDER, *, json_mode: bool = False, max_completion_tokens: int | None = None, response_schema: dict | None = None, read_timeout_seconds: float | None = None, reasoning_effort: str | None = None) -> ChatGoogleGenerativeAI:
+def get_chat_model(provider: str = DEFAULT_PROVIDER, *, json_mode: bool = False, max_completion_tokens: int | None = None, response_schema: dict | None = None, read_timeout_seconds: float | None = None, reasoning_effort: str | None = None, stream: bool = False) -> ChatGoogleGenerativeAI:
     """Return the underlying LangChain chat model, for callers that need message-list
     invocation (e.g. a LangGraph node building its own SystemMessage/HumanMessage prompt)
     rather than the flattened single-string helper below.
@@ -305,6 +321,7 @@ def get_chat_model(provider: str = DEFAULT_PROVIDER, *, json_mode: bool = False,
     plain-text instance is kept apart because other callers (query rewrite) need prose.
     max_completion_tokens binds a per-call limit (max_tokens on Vilao) without changing cached defaults.
     reasoning_effort binds a per-call Vilao setting without changing other requests.
+    stream enables Vilao token timing; ainvoke still assembles the complete message.
     """
     global _gemini_chat, _gemini_chat_json
     if _use_groq() or _use_vilao():
@@ -316,6 +333,8 @@ def get_chat_model(provider: str = DEFAULT_PROVIDER, *, json_mode: bool = False,
             options['max_tokens' if _use_vilao() else 'max_completion_tokens'] = max_completion_tokens
         if reasoning_effort is not None and _use_vilao():
             options['reasoning_effort'] = reasoning_effort
+        if stream and _use_vilao():
+            options['stream'] = True
         # Vilao uses task JSON instructions; the checker still validates every field.
         if response_schema is not None and _use_groq():
             options['response_format'] = {'type': 'json_schema', 'json_schema': {'name': 'qa_grounding', 'strict': True, 'schema': response_schema}}
@@ -402,10 +421,22 @@ async def ainvoke_masked(model, messages: list, *, on_partial_json: Callable[[di
         if response is None:
             raise ValueError("Empty LLM stream")
     metadata = getattr(response, 'response_metadata', None) or {}
+    usage = metadata.get('token_usage')
+    usage = usage if isinstance(usage, dict) else {}
+    details = usage.get('completion_tokens_details')
+    details = details if isinstance(details, dict) else {}
+    token_counts = {key: value for key, value in {
+        'input_tokens': usage.get('prompt_tokens'), 'output_tokens': usage.get('completion_tokens'),
+        'reasoning_tokens': details.get('reasoning_tokens'),
+        'cache_hit_tokens': usage.get('prompt_cache_hit_tokens'),
+        'reasoning_chars': metadata.get('reasoning_chars'),
+        'first_reasoning_ms': metadata.get('first_reasoning_ms'),
+        'first_content_ms': metadata.get('first_content_ms'),
+    }.items() if isinstance(value, (int, float)) and not isinstance(value, bool)}
     diagnostic_event('llm_response', status='warning' if metadata.get('finish_reason') == 'length' else 'ok',
                      error_code='model_output_truncated' if metadata.get('finish_reason') == 'length' else None,
                      model=metadata.get('model_name', 'unknown'), finish_reason=metadata.get('finish_reason'),
-                     content_chars=len(response.content))
+                     content_chars=len(response.content), **token_counts)
     return vault.unmask(response.content)
 
 

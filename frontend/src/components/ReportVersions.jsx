@@ -32,7 +32,7 @@ export default function ReportVersions({ contractId, reportId, onSelect, onOpenC
   </SelectField>;
   return <>
     {selectorTargets.map((target, position) => createPortal(selector, target, `version-${position}`))}
-    {(reports.length > 1 || current?.conversation_id || comparison || error) && <details className="report-versions content-detail mb-4 min-w-0" aria-label="Lịch sử phiên bản báo cáo" open={error ? true : undefined}>
+    {(reports.length > 1 || current?.conversation_id || comparison || error) && <details open className="report-versions content-detail mb-4 min-w-0" aria-label="Lịch sử phiên bản báo cáo">
     <summary>Lịch sử và đối chiếu báo cáo</summary>
     {reports.length > 1 && <div className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:gap-4 sm:px-4">
       <div className="flex shrink-0 items-center gap-2 text-sm font-semibold text-ink">
