@@ -67,7 +67,15 @@ def test_register_and_login():
 
 def test_resolve_user_id():
     tokens = FakeTokens()
-    uid = uuid4()
-    token = tokens.create_access_token(uid, "x@y.com")
-    resolved = ResolveUserId(tokens).execute(f"Bearer {token}")
-    assert resolved == uid
+    users = FakeUsers()
+    user = users.create("x@y.com", "hashed:secret123")
+    token = tokens.create_access_token(user.id, user.email)
+    resolved = ResolveUserId(tokens, users).execute(f"Bearer {token}")
+    assert resolved == user.id
+
+
+def test_resolve_user_id_rejects_missing_user():
+    tokens = FakeTokens()
+    token = tokens.create_access_token(uuid4(), "x@y.com")
+    with pytest.raises(AuthError, match="đăng nhập lại"):
+        ResolveUserId(tokens, FakeUsers()).execute(f"Bearer {token}")

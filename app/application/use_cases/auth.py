@@ -40,12 +40,16 @@ class LoginUser:
 
 
 class ResolveUserId:
-    def __init__(self, tokens: TokenService):
+    def __init__(self, tokens: TokenService, users: UserRepository):
         self._tokens = tokens
+        self._users = users
 
     def execute(self, authorization: str | None) -> UUID:
         if not authorization or not authorization.lower().startswith("bearer "):
             raise AuthError("Missing or invalid Authorization header")
         token = authorization.split(" ", 1)[1]
         payload = self._tokens.parse_access_token(token)
-        return UUID(payload["sub"])
+        user_id = UUID(payload["sub"])
+        if self._users.get_by_id(user_id) is None:
+            raise AuthError("Phiên đăng nhập không còn hợp lệ. Vui lòng đăng nhập lại.")
+        return user_id

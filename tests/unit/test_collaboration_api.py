@@ -128,6 +128,7 @@ def api():
         analyze_pipeline=None,
         embedder=None,
         tokens=Mock(),
+        users=Mock(),
         chat_images=None,
     )
     app = FastAPI()

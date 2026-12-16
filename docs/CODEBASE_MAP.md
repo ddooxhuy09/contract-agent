@@ -1,5 +1,7 @@
 # Bản đồ mã nguồn
 
+Xác thực: `api/deps.py:get_current_user_id` → `ResolveUserId(tokens, users)` → `UserRepository.get_by_id`. JWT chỉ được dùng khi tài khoản còn tồn tại trong database hiện tại; tài khoản không tồn tại trả `401` trước khi chạy use case hợp đồng, tránh lỗi FK upload sau reset/đổi DB. Hồi quy: `test_auth_use_cases.py`, `test_stale_auth_api.py` (upload và danh sách).
+
 Sinh nháp QA: `_generate_node` bind `reasoning_effort=low`, `stream=True` riêng khi `llm_provider=vilao`, qua `llm_client.get_chat_model`. Transport nội bộ cho số đo first_reasoning_ms/first_content_ms; `ainvoke` ghép toàn bộ JSON trước kiểm chứng, không phát partial answer cho client. Giữ cache mặc định/provider khác, nguồn và toàn bộ checker (vẫn non-stream). Test provider/JSON/SSE ở `test_qa_whole_contract.py`, wire/timing ở `test_llm_retry.py`, wire checker ở `test_qa_groq_payload.py`. Rà chức năng và giới hạn checker: [QA_CHECKER_REVIEW_20261216.md](QA_CHECKER_REVIEW_20261216.md).
 
 QA rà toàn hợp đồng: `_whole_contract_articles` gọi `topic_articles` với `all_topics=True`, dùng cơ chế sẵn có để nhận mọi chủ đề trong thân Điều thay vì chọn theo tiêu đề. `QA_WHOLE_CONTRACT_NOTE` yêu cầu nguồn trực tiếp cho từng vế kết luận, kể cả "cũng cần sửa"; vế thiếu nguồn phải nêu giới hạn. Nhánh hẹp, schema/validator checker và hai lượt sinh giữ nguyên. Test hỗn hợp nhiều chủ đề/đổi tiêu đề và retrieval 98/107 ở `test_qa_whole_contract.py`.

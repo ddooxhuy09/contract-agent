@@ -17,7 +17,7 @@ async def get_current_user_id(
 ) -> UUID:
     container: AppContainer = request.app.state.container
     try:
-        return ResolveUserId(container.tokens).execute(authorization)
+        return ResolveUserId(container.tokens, container.users).execute(authorization)
     except AuthError as e:
         raise HTTPException(status_code=401, detail=str(e)) from e
 

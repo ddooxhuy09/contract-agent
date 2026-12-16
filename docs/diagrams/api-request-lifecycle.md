@@ -8,12 +8,23 @@ sequenceDiagram
     actor U as Client
     participant R as routes.py
     participant D as deps.py
+    participant A as ResolveUserId
+    participant US as users repo
     participant UC as AnalyzeContract
     participant P as AnalyzePipeline
     participant DB as contracts repo
 
     U->>R: POST /api/v1/analyze (Bearer JWT)
     R->>D: get_current_user_id
+    D->>A: execute(authorization)
+    A->>A: parse_access_token
+    A->>US: get_by_id(sub)
+    US-->>A: user or none
+    alt user missing
+        A-->>D: AuthError
+        D-->>U: 401 (stop before route use case)
+    else user exists
+        A-->>D: user_id
     D-->>R: user_id
     R->>UC: execute(contract_id, user_id, provider)
     UC->>DB: get_owned(contract_id, user_id)
@@ -23,6 +34,7 @@ sequenceDiagram
     UC->>DB: save_analysis
     UC-->>R: result
     R-->>U: AnalyzeResponse or error via _http_error
+    end
 ```
 
 ```mermaid

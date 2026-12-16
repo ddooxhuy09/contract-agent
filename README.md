@@ -115,6 +115,8 @@ Chat tự highlight tham chiếu Điều/khoản trong nội dung và tách danh
 
 ## Chạy bằng Docker
 
+Nếu upload báo `uploaded_contracts_user_id_fkey` sau khi reset/đổi database, hãy đăng xuất rồi đăng nhập lại (đăng ký lại nếu tài khoản chưa có trong database mới). JWT cũ có thể còn hạn nhưng trỏ tới tài khoản không còn tồn tại. Backend kiểm tra tài khoản ở mỗi request cần xác thực và trả `401` cho trường hợp này; frontend xóa phiên cũ và trở về màn hình đăng nhập.
+
 WIP local có màn hình **Đồ thị pháp luật** sau đăng nhập: tìm văn bản, xem quan hệ và toàn văn; thẻ trích dẫn trong báo cáo mở văn bản tương ứng trên đồ thị. Bốn API chỉ đọc dưới `/api/v1/legal-graph` đi qua `BrowseLegalGraph` và port `LegalGraphRepository`, nối tại `AppContainer`; không đổi schema DB. Xem [luồng API](docs/diagrams/api-request-lifecycle.md).
 
 

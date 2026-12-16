@@ -14,7 +14,7 @@ from app.domain.ports.repositories import LegalGraphRepository
 @pytest.fixture
 def graph_api():
     repository = Mock(spec=LegalGraphRepository)
-    container = SimpleNamespace(legal_graph=repository, tokens=Mock())
+    container = SimpleNamespace(legal_graph=repository, tokens=Mock(), users=Mock())
     app = FastAPI()
     app.state.container = container
     app.include_router(router)
