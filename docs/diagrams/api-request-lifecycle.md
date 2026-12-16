@@ -67,3 +67,5 @@ flowchart LR
 - Với `review_mode`, `AnalyzeContract` gọi `run_review` và trả bản nháp thay vì `save_analysis`; nhánh này không vẽ và chưa đọc hết thân hàm.
 - Khuôn frame SSE nằm trong `stream_answer_events`, không vẽ ở đây.
 - Trong luồng stream, tại route 404 xảy ra trước khi mở stream (đúng theo comment trong `chat_stream`).
+
+File gốc: `GET /api/v1/contracts/{contract_id}/original` → JWT → `GetOriginalContract` → `contracts.get_owned` → `ObjectStorage.resolve_path` → `FileResponse`, giữ nguyên byte upload, MIME whitelist, private/no-store và nosniff. `DocumentPreview` tải bằng Bearer rồi tạo blob URL (thu hồi khi đóng/chuyển bản): PDF/ảnh xem trực tiếp, DOCX hiện thông báo chưa hỗ trợ xem trực tiếp. Không lấy text để giả lập bản upload. Test: `tests/unit/test_original_contract.py`.

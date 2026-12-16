@@ -1,8 +1,9 @@
 import { createPortal } from "react-dom";
 import CiteBlock from "./CiteBlock";
 import ReportVersions from "./ReportVersions";
+import DocumentPreview from "./DocumentPreview";
 import { fetchReportSnapshot } from "../api";
-import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ExecutiveSummary from "./ExecutiveSummary";
 import IssueList from "./IssueList";
 import ContractProfile from "./ContractProfile";
@@ -38,6 +39,16 @@ export default function AnalysisResult({
   historyTargets = [],
 }) {
   const [snapshot, setSnapshot] = useState(null);
+  const [preview, setPreview] = useState(null);
+  const previewTrigger = useRef(null);
+  const openPreview = (event, value) => {
+    previewTrigger.current = event.currentTarget;
+    setPreview({ ...value, id: crypto.randomUUID() });
+  };
+  const closePreview = () => {
+    setPreview(null);
+    requestAnimationFrame(() => previewTrigger.current?.isConnected && previewTrigger.current.focus());
+  };
   const [discussions, setDiscussions] = useState({});
   const [pendingDiscussion, setPendingDiscussion] = useState(null);
   const [conversationId, setConversationId] = useState(() => localStorage.getItem(`conversation:${contractId}`) || "");
@@ -140,7 +151,8 @@ export default function AnalysisResult({
   };
 
   return (
-    <main className={`report-shell ${mainClassName} ${activeTab === "chat" ? "h-dvh !min-h-0 !pb-0 flex flex-col overflow-hidden" : ""}`}>
+    <div className={`preview-workspace ${mainClassName}`}>
+    <main className={`report-shell preview-primary ${activeTab === "chat" ? "h-dvh !min-h-0 !pb-0 flex flex-col overflow-hidden" : ""}`}>
       <header className="sticky top-11 md:top-0 z-30 shrink-0 bg-paper-raised/95 backdrop-blur-sm border-b border-rule">
         <div className="report-toolbar w-full page-pad !py-2 flex flex-wrap items-center gap-2.5">
           <button
@@ -156,6 +168,7 @@ export default function AnalysisResult({
           <span className="text-[1rem] font-semibold text-ink truncate min-w-0" title={filename}>
             {contractName(filename)}
           </span>
+          <button type="button" className="workspace-action is-ghost" aria-expanded={preview?.kind === 'contract'} aria-controls="document-preview" onClick={event => preview?.kind === 'contract' ? closePreview() : openPreview(event, { kind: 'contract' })}><span className="material-symbols-outlined" aria-hidden="true">description</span>Xem hợp đồng</button>
           <ReportActions reportId={analysis.report_id} contractId={contractId} filename={filename} hasRevisions={(risks || []).some(risk => Boolean(risk.revised_clause))} onReanalyze={onReanalyze} disabled={Boolean(busyText) || versionBusy} />
         </div>
         {busyText && (
@@ -246,12 +259,14 @@ export default function AnalysisResult({
           </Fragment>
         )}
 
-        {activeTab === "chat" && <ChatTab historyTargets={historyTargets} onHistoryNavigate={onOutlineNavigate} key={contractId} contractId={contractId} provider={provider} versionId={initialAnalysis.version_id} discussion={discussion} onClearDiscussion={clearDiscussion} initialConversationId={conversationId} onConversationChange={selectConversation} onOpenReport={({ report_id, item_id }) => selectReport(report_id, item_id)} onApplied={(result) => { setSnapshot(null); onResultChange?.(result); }} />}
+        {activeTab === "chat" && <ChatTab onOpenImages={(event, images, index) => openPreview(event, { kind: "images", images, index })} historyTargets={historyTargets} onHistoryNavigate={onOutlineNavigate} key={contractId} contractId={contractId} provider={provider} versionId={initialAnalysis.version_id} discussion={discussion} onClearDiscussion={clearDiscussion} initialConversationId={conversationId} onConversationChange={selectConversation} onOpenReport={({ report_id, item_id }) => selectReport(report_id, item_id)} onApplied={(result) => { setSnapshot(null); onResultChange?.(result); }} />}
       </div>
       {pendingDiscussion && <DiscussionPicker contractId={contractId} discussion={pendingDiscussion} onClose={() => setPendingDiscussion(null)} onOpen={(id, context) => {
         setDiscussions(items => ({ ...items, [id]: context })); selectConversation(id); setPendingDiscussion(null); onTabChange?.("chat");
       }} />}
     </main>
+    {preview && <DocumentPreview key={`${preview.id}:${analysis.report_id}`} contractId={contractId} reportId={analysis.report_id} filename={filename} images={preview.images} initialIndex={preview.index} onClose={closePreview} />}
+    </div>
   );
 }
 

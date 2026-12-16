@@ -35,6 +35,32 @@ class DeleteContract:
         return {"deleted": True}
 
 
+class GetOriginalContract:
+    def __init__(self, contracts: ContractRepository, storage: ObjectStorage):
+        self.contracts, self.storage = contracts, storage
+
+    def execute(self, contract_id: str, user_id: UUID):
+        from pathlib import Path
+
+        contract = self.contracts.get_owned(contract_id, user_id)
+        if contract is None:
+            raise NotFoundError("Không tìm thấy hợp đồng.")
+        media_types = {
+            ".pdf": "application/pdf",
+            ".png": "image/png",
+            ".jpg": "image/jpeg",
+            ".jpeg": "image/jpeg",
+            ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        }
+        media_type = media_types.get(contract.file_type.lower())
+        if not media_type:
+            raise ValidationError("Định dạng bản gốc chưa được hỗ trợ.")
+        path = self.storage.resolve_path(contract.storage_key)
+        if not Path(path).is_file():
+            raise NotFoundError("File gốc không còn trên máy chủ. Vui lòng tải lại hợp đồng.")
+        return dict(path=path, filename=contract.filename, media_type=media_type)
+
+
 class UploadContract:
     def __init__(
         self,

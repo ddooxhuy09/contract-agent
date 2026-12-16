@@ -596,3 +596,7 @@ QA lời dẫn nguồn: `_generate_node` nhận lại nguyên văn các phần `
 
 
 QA điều kiện còn thiếu: hướng dẫn generator nêu mục Cần xác minh và thời điểm theo nguồn khi dữ kiện chưa rõ; checker không cộng việc chép quy tắc chung rồi bỏ điều kiện áp dụng. Giữ validation/coverage/citation và2 lượt. Kiểm riêng DeepSeek/Vilao không Groq tại `outputs/labor_qa_alqac_20261216_targeted06_vilao_only/REPORT.md`: chưa đạt do lần1 bỏ điều kiện, lần2 lỗi citation; không chấm bản nháp thay đầu ra cuối.
+
+### Xem hợp đồng và ảnh
+
+Nút **Xem hợp đồng** trên thanh đầu màn hình phân tích/thảo luận mở file gốc đã tải lên trong khung bên phải (PDF/ảnh xem trực tiếp; DOCX chưa hỗ trợ xem trực tiếp). Mặc định chọn bản upload gốc; các phiên bản đã sửa hiển thị toàn văn và được ghi rõ là nội dung đã sửa, không đổi báo cáo đang xem. Bấm ảnh đính kèm để xem lớn, dùng mũi tên chuyển ảnh; đóng bằng nút đóng hoặc Escape. Kéo mép trái để đổi độ rộng khung trên desktop; có thể dùng phím mũi tên khi chọn thanh kéo. Trên màn hình hẹp, khung xem dùng trọn vùng làm việc.

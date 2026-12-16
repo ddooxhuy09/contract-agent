@@ -198,6 +198,13 @@ async function collaborationApi(contractId, path, body) {
   return handleResponse(res);
 }
 export const fetchVersions = (id) => collaborationApi(id, "versions");
+export async function fetchOriginalContract(id, signal) {
+  const res = await apiFetch(`${API_BASE}/api/v1/contracts/${encodeURIComponent(id)}/original`, {
+    headers: await authHeaders(), signal,
+  });
+  if (!res.ok) await handleResponse(res);
+  return res.blob();
+}
 export const fetchReportSnapshot = (id, reportId) => collaborationApi(id, `reports/${encodeURIComponent(reportId)}`);
 export const fetchConversations = (id) => collaborationApi(id, "conversations");
 export const createConversation = (id, perspective) => collaborationApi(id, "conversations", { perspective });

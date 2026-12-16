@@ -6,7 +6,7 @@ from urllib.parse import quote
 import psycopg
 import psycopg2
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile
-from fastapi.responses import JSONResponse, Response, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, EmailStr, Field
 
 from app.agents.llm_client import DEFAULT_PROVIDER, get_providers, resolve_provider
@@ -23,6 +23,7 @@ from app.application.use_cases.contracts import (
     RewindChat,
     UploadContract,
     DeleteContract,
+    GetOriginalContract,
 )
 from app.application.use_cases.report import BuildContractReport, BuildRevisedContract, BuildWorkingContract, render_markdown
 from app.document.export import contract_blocks, markdown_blocks, to_docx, to_html
@@ -253,6 +254,23 @@ async def contracts(
 
 
 _DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+
+@router.get("/contracts/{contract_id}/original")
+def original_contract(
+    contract_id: str,
+    user_id: UUID = Depends(get_current_user_id),
+    container: AppContainer = Depends(get_container_dep),
+):
+    try:
+        original = GetOriginalContract(container.contracts, container.storage).execute(contract_id, user_id)
+        return FileResponse(
+            **original,
+            content_disposition_type="attachment" if original["media_type"] == _DOCX_TYPE else "inline",
+            headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"},
+        )
+    except Exception as e:
+        raise _http_error(e) from e
 
 
 @router.get("/contracts/{contract_id}/report")

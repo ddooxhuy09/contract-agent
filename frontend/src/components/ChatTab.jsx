@@ -23,7 +23,7 @@ function UserMessageText({ text }) {
   </>;
 }
 
-export default function ChatTab({ contractId, provider, versionId, discussion, onClearDiscussion, onOpenReport, onApplied, initialConversationId, onConversationChange, historyTargets = [], onHistoryNavigate }) {
+export default function ChatTab({ onOpenImages, contractId, provider, versionId, discussion, onClearDiscussion, onOpenReport, onApplied, initialConversationId, onConversationChange, historyTargets = [], onHistoryNavigate }) {
   const [conversations, setConversations] = useState([]);
   const [conversationId, setConversationId] = useState(initialConversationId || "");
   const [creating, setCreating] = useState(false);
@@ -272,7 +272,7 @@ export default function ChatTab({ contractId, provider, versionId, discussion, o
         </div>}
 
       {messages.map((m, index) => m.role === "user" ? <div key={m.message_id || index} ref={index === messages.length - 1 ? lastMessageRef : null} className="chat-user ml-auto w-fit max-w-[90%] sm:max-w-[80%] rounded-2xl"><UserMessageText text={m.text} />
-        {m.images?.length > 0 && <div className="mt-2 flex flex-wrap gap-2">{m.images.map((image, i) => <img key={i} src={image.data_url} alt={image.name} className="h-24 w-24 rounded-lg border border-rule object-contain" />)}</div>}
+        {m.images?.length > 0 && <div className="mt-2 flex flex-wrap gap-2">{m.images.map((image, i) => <button key={i} type="button" aria-label={`Mở ảnh ${i + 1}: ${image.name}`} onClick={event => onOpenImages(event, m.images, i)} className="rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-quiet"><img src={image.data_url} alt={image.name} className="h-24 w-24 rounded-lg border border-rule object-contain" /></button>)}</div>}
         <button type="button" disabled={busy || loading || readingImages} className="workspace-action is-ghost mt-1" onClick={() => { setInput(m.text); setImages(m.images || []); inputRef.current?.focus(); }}>Chỉnh sửa và gửi lại</button>
       </div> : m.role === "system" ? <div key={index} ref={index === messages.length - 1 ? lastMessageRef : null} className="flex flex-col items-start gap-2 border-l-2 border-rule-strong pl-3 sm:flex-row sm:items-center sm:justify-between">
         <p role="status" className="min-w-0 text-xs leading-[1.6] text-ink-muted">{m.text}</p>
@@ -304,7 +304,7 @@ export default function ChatTab({ contractId, provider, versionId, discussion, o
         {status && <p role="status" className="workspace-note"><span className="material-symbols-outlined" aria-hidden="true">hourglass_top</span><span>{status}</span></p>}
         {busy && <p className="text-xs text-ink-muted">Bạn có thể soạn tin tiếp theo. Chờ phản hồi hoàn tất trước khi gửi, chuyển hoặc xóa cuộc hội thoại.</p>}
         {readingImages && <p role="status" className="workspace-note">Đang đọc ảnh…</p>}
-        {images.length > 0 && <div aria-label="Ảnh đã chọn" className="flex gap-2 overflow-x-auto">{images.map((image, index) => <div key={index} className="relative shrink-0 rounded-lg border border-rule p-1"><img src={image.data_url} alt={image.name} className="h-24 w-24 object-contain" /><button type="button" disabled={readingImages} aria-label={`Xóa ảnh ${image.name}`} className="workspace-action is-ghost min-h-11" onClick={() => setImages(items => items.filter((_, i) => i !== index))}><span className="material-symbols-outlined" aria-hidden="true">close</span>Xóa ảnh</button></div>)}</div>}
+        {images.length > 0 && <div aria-label="Ảnh đã chọn" className="flex gap-2 overflow-x-auto">{images.map((image, index) => <div key={index} className="relative shrink-0 rounded-lg border border-rule p-1"><button type="button" aria-label={`Xem ảnh ${index + 1}: ${image.name}`} onClick={event => onOpenImages(event, images, index)}><img src={image.data_url} alt={image.name} className="h-24 w-24 object-contain" /></button><button type="button" disabled={readingImages} aria-label={`Xóa ảnh ${image.name}`} className="workspace-action is-ghost min-h-11" onClick={() => setImages(items => items.filter((_, i) => i !== index))}><span className="material-symbols-outlined" aria-hidden="true">close</span>Xóa ảnh</button></div>)}</div>}
         {discussion?.excerpt && <section aria-label="Trích đoạn đính kèm" className="workspace-attachment">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">

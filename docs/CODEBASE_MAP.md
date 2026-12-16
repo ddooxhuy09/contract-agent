@@ -308,3 +308,7 @@ QA lời dẫn nguồn: `_generate_node` nhận lại nguyên văn các phần `
 
 
 QA điều kiện còn thiếu: hướng dẫn generator nêu mục Cần xác minh và thời điểm theo nguồn khi dữ kiện chưa rõ; checker không cộng việc chép quy tắc chung rồi bỏ điều kiện áp dụng. Giữ validation/coverage/citation và2 lượt. Kiểm riêng DeepSeek/Vilao không Groq tại `outputs/labor_qa_alqac_20261216_targeted06_vilao_only/REPORT.md`: chưa đạt do lần1 bỏ điều kiện, lần2 lỗi citation; không chấm bản nháp thay đầu ra cuối.
+
+Khung đọc hợp đồng/ảnh: `components/DocumentPreview.jsx` + `.css`, mở từ thanh đầu `AnalysisResult.jsx` hoặc ảnh trong `ChatTab.jsx`. Tái dùng API versions/report snapshot để lấy `full_text`; `lib/documentPreview.js` gộp các lần phân tích cùng phiên bản, giữ phân tích mới nhất. Bộ chọn chỉ đổi khung đọc; thanh kéo dùng pointer capture và phím mũi tên để chỉnh độ rộng 30–70% trên desktop. Không thêm dependency; test `lib/documentPreview.test.js`.
+
+File gốc: `GET /api/v1/contracts/{contract_id}/original` → JWT → `GetOriginalContract` → `contracts.get_owned` → `ObjectStorage.resolve_path` → `FileResponse`, giữ nguyên byte upload, MIME whitelist, private/no-store và nosniff. `DocumentPreview` tải bằng Bearer rồi tạo blob URL (thu hồi khi đóng/chuyển bản): PDF/ảnh xem trực tiếp, DOCX hiện thông báo chưa hỗ trợ xem trực tiếp. Không lấy text để giả lập bản upload. Test: `tests/unit/test_original_contract.py`.
