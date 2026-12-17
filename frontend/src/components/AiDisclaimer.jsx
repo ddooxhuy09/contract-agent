@@ -3,7 +3,7 @@ export default function AiDisclaimer({ className = "", flush = false }) {
   return (
     <aside
       role="note"
-      className={`flex items-start gap-2.5 bg-caution-soft/70 text-[0.8125rem] leading-snug text-ink-muted ${
+      className={`flex items-start gap-2.5 bg-caution-soft/70 text-ui leading-snug text-ink-muted ${
         flush
           ? "px-4 py-2.5 md:px-6 lg:px-8 border-b border-caution/15"
           : "rounded-xl border border-caution/20 px-3.5 py-2.5"

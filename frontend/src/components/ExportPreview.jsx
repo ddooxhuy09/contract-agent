@@ -49,7 +49,7 @@ export default function ExportPreview({ contractId, reportId, kind, label, hint,
   };
   return <dialog ref={dialog} className="export-preview" aria-labelledby="export-preview-title" aria-describedby="export-preview-hint" onCancel={event => { event.preventDefault(); onClose(); }}>
     <header className="export-preview-header">
-      <div className="min-w-0 flex-1"><p className="text-xs font-medium text-quiet">Xem trước khi xuất</p><h2 id="export-preview-title" className="text-base font-semibold text-ink">{label}</h2><p id="export-preview-hint" className="text-sm text-ink-muted">{hint}</p></div>
+      <div className="min-w-0 flex-1"><p className="text-xs font-medium text-quiet">Xem trước khi xuất</p><h2 id="export-preview-title" className="text-item font-semibold text-ink">{label}</h2><p id="export-preview-hint" className="text-sm text-ink-muted">{hint}</p></div>
       <button type="button" autoFocus className="workspace-action is-ghost is-icon" aria-label="Đóng xem trước" onClick={onClose}><span className="material-symbols-outlined" aria-hidden="true">close</span></button>
     </header>
     <div className="export-preview-toolbar">

@@ -14,8 +14,8 @@ function Brand({ iconOnly = false }) {
       </span>
       {!iconOnly && (
         <div className="min-w-0">
-          <p className="text-[1rem] font-semibold text-ink tracking-tight truncate leading-tight">ContractLens</p>
-          <p className="text-[0.75rem] text-ink-faint leading-tight">Rà soát hợp đồng</p>
+          <p className="text-section font-semibold text-ink tracking-tight truncate leading-tight">ContractLens</p>
+          <p className="text-meta text-ink-faint leading-tight">Rà soát hợp đồng</p>
         </div>
       )}
     </div>
@@ -116,7 +116,7 @@ export default function Sidebar({
       title={item.label}
       onClick={item.onClick}
       aria-current={active ? "page" : undefined}
-      className={`relative flex items-center gap-3 w-full rounded-lg text-[0.875rem] font-medium transition-colors text-left ${
+      className={`relative flex items-center gap-3 w-full rounded-lg text-ui font-medium transition-colors text-left ${
         compact ? "justify-center px-2 py-2.5" : "px-3 py-2.5"
       } ${
         active ? "bg-quiet-soft text-quiet" : "text-ink-muted hover:bg-paper hover:text-ink"
@@ -135,7 +135,7 @@ export default function Sidebar({
         <>
           <span className="flex-1 truncate">{item.label}</span>
           {typeof item.count === "number" && item.count > 0 && (
-            <span className="min-w-[1.375rem] text-center text-[0.75rem] font-semibold tabular-nums text-stamp bg-stamp-soft px-1.5 py-0.5 rounded-full">
+            <span className="min-w-[1.375rem] text-center text-meta font-semibold tabular-nums text-stamp bg-stamp-soft px-1.5 py-0.5 rounded-full">
               {item.count}
             </span>
           )}
@@ -151,7 +151,7 @@ export default function Sidebar({
           type="button"
           aria-label="Tải hợp đồng mới"
           title="Tải hợp đồng mới"
-          className={`w-full bg-quiet text-white py-2.5 rounded-lg text-[0.875rem] font-semibold shadow-sm hover:bg-quiet/90 transition-colors flex items-center justify-center gap-2 ${
+          className={`w-full bg-quiet text-white py-2.5 rounded-lg text-ui font-semibold shadow-sm hover:bg-quiet/90 transition-colors flex items-center justify-center gap-2 ${
             uploadActive ? "ring-2 ring-quiet ring-offset-2 ring-offset-paper-raised" : ""
           } ${compact ? "px-1.5" : "px-3"}`}
           onClick={goUpload}
@@ -200,7 +200,7 @@ export default function Sidebar({
       <button
         type="button"
         title="Đăng xuất"
-        className={`flex items-center gap-3 w-full rounded-lg text-[0.875rem] font-medium text-ink-muted hover:text-stamp hover:bg-stamp-soft/60 transition-colors text-left mt-2 border-t border-rule pt-3 ${
+        className={`flex items-center gap-3 w-full rounded-lg text-ui font-medium text-ink-muted hover:text-stamp hover:bg-stamp-soft/60 transition-colors text-left mt-2 border-t border-rule pt-3 ${
           compact ? "justify-center px-2 py-2.5" : "px-3 py-2.5"
         }`}
         onClick={onSignOut}
@@ -223,7 +223,7 @@ export default function Sidebar({
         >
           <span className="material-symbols-outlined !text-[1.25rem]">menu</span>
         </button>
-        <p className="text-[1rem] font-semibold text-ink truncate">ContractLens</p>
+        <p className="text-section font-semibold text-ink truncate">ContractLens</p>
       </header>
 
       {/* Mobile drawer overlay */}

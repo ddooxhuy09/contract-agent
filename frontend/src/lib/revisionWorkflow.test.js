@@ -5,6 +5,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createServer } from "vite";
 import { discussionQuestion } from "./collaboration.js";
+import { previewWidth } from "./documentPreview.js";
 
 const proposals = [
   { proposal_id: "p1", clause_number: "2", kind: "replace", original_text: "Điều 2 hiện tại.", revised_text: "Bản sửa Điều 2." },
@@ -12,11 +13,11 @@ const proposals = [
 ];
 const reviewed = { version_id: "v1", proposals: [{ ...proposals[0], proposal_id: "checked-p1", source_proposal_id: "p1" }] };
 
-test("requesting a redraft keeps the old wording and review in an attachment and never sends automatically", async () => {
+test("requesting a redraft keeps the wording, feedback and open review beside the composer without sending automatically", async () => {
   const source = (await readFile(new URL("../components/ChatTab.jsx", import.meta.url), "utf8")).replaceAll("\r\n", "\n");
   const body = source.split("  const reviseFromReview = (proposal) => {\n")[1]?.split("\n  };\n")[0];
   assert.ok(body);
-  const state = {};
+  const state = { panel: "proposals", proposalId: "p1" };
   const context = { discussionQuestion, setInput(value) { state.input = value; }, setProposalId(value) { state.proposalId = value; },
     setPanel(value) { state.panel = value; }, requestAnimationFrame(fn) { fn(); }, inputRef: { current: { focus() { state.focused = true; } } } };
   new Function(...Object.keys(context), `return proposal => {${body}\n};`)(...Object.values(context))({ clause_number: "4", revised_text: "Toàn văn bản nháp cần giữ nguyên.", review_answer: "Nhận xét và nguồn cần giữ nguyên." });
@@ -24,9 +25,40 @@ test("requesting a redraft keeps the old wording and review in an attachment and
   assert.match(question, /Đề xuất lại toàn bộ Điều 4/);
   assert.ok(attachment.includes("Toàn văn bản nháp cần giữ nguyên."));
   assert.ok(attachment.includes("Nhận xét và nguồn cần giữ nguyên."));
-  assert.equal(state.panel, null);
-  assert.equal(state.proposalId, "");
+  assert.equal(state.panel, "proposals");
+  assert.equal(state.proposalId, "p1");
   assert.equal(state.focused, true);
+});
+
+test("the review divider resizes with pointer capture and keyboard while preserving room for chat", async () => {
+  const source = (await readFile(new URL("../components/ChatTab.jsx", import.meta.url), "utf8")).replaceAll("\r\n", "\n");
+  const divider = source.split('className="chat-panel-resizer"')[1]?.split('    <aside id="chat-review-panel"')[0];
+  assert.ok(divider);
+  let width = 52;
+  let bounds = { right: 1000, width: 1000 };
+  const context = { previewWidth, splitLayout: { current: { getBoundingClientRect: () => bounds } },
+    setPanelWidth(value) { width = typeof value === "function" ? value(width) : value; } };
+  const handler = name => {
+    const body = divider.match(new RegExp(`${name}=\\{event => \\{([\\s\\S]*?)\\n      \\}\\}`))?.[1];
+    assert.ok(body, name);
+    return new Function(...Object.keys(context), `return event => {${body}\n};`)(...Object.values(context));
+  };
+  const move = handler("onPointerMove");
+  const pointer = (clientX, captured = true) => ({ clientX, pointerId: 1, currentTarget: { hasPointerCapture: () => captured } });
+  move(pointer(400, false)); assert.equal(width, 52);
+  move(pointer(400)); assert.equal(width, 60);
+  move(pointer(-100)); assert.equal(width, 70);
+  move(pointer(1200)); assert.equal(width, 30);
+  bounds = { right: 0, width: 0 };
+  move(pointer(0)); assert.equal(width, 30);
+  const keydown = handler("onKeyDown");
+  const key = value => ({ key: value, preventDefault() {}, stopPropagation() {} });
+  keydown(key("End")); assert.equal(width, 70);
+  keydown(key("ArrowRight")); assert.equal(width, 68);
+  keydown(key("ArrowLeft")); assert.equal(width, 70);
+  keydown(key("Home")); assert.equal(width, 30);
+  keydown(key("ArrowRight")); assert.equal(width, 30);
+  keydown(key("Enter")); assert.equal(width, 30);
 });
 
 test("review notes expose short labels while keeping every qualification and source in expandable details", async () => {

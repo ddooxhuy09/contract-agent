@@ -190,6 +190,10 @@ uvicorn app.main:app --reload --port 8000
 cd frontend && npm install && npm run dev      # lint: npm run lint, build: npm run build
 ```
 
+### Docker: Vite báo thiếu khóa cấu hình Tailwind
+
+Sau khi đổi `frontend/tailwind.config.js`, nếu Vite báo `fontSize.body does not exist` dù file trong container đã có khóa đó, tiến trình dev có thể vẫn giữ cấu hình cũ. Chạy `docker compose restart frontend` rồi tải lại trang để nạp lại Tailwind/PostCSS. Kiểm tra cả frontend Docker đang chạy ở cổng 5173; build trên máy host thành công chưa chứng minh tiến trình dev trong container đã nhận cấu hình mới.
+
 ### Windows: build báo `EPERM ... unlink frontend/dist/...`
 
 Nếu `Get-Acl` cho thấy asset cũ thuộc tài khoản khác (ví dụ `CodexSandboxOffline`) và tài khoản đang build thiếu quyền xóa, đây là lỗi ACL của artifact cục bộ. Chuyển `dist` cũ sang bản lưu tạm rồi tạo lại với quyền Modify kế thừa cho tài khoản hiện tại. Chạy PowerShell từ root repo:

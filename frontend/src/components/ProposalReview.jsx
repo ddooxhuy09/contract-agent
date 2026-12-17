@@ -54,7 +54,7 @@ export default function ProposalReview({ proposals, proposalId, onSelectProposal
     setReview(null); setOperation(null); setError("");
     requestAnimationFrame(() => editor.current?.focus());
   };
-  return <section className="proposal-review space-y-3 text-sm" aria-label="Các đề xuất sửa hợp đồng">
+  return <section className="proposal-review space-y-3 text-body" aria-label="Các đề xuất sửa hợp đồng">
     {proposals.length > 1 && <div className="proposal-picker">
       <label htmlFor="proposal-choice">Chọn bản sửa</label>
       <SelectField id="proposal-choice" aria-label="Chọn bản sửa" className="w-full" value={p.proposal_id} disabled={busy} onChange={event => { setReview(null); setOperation(null); setError(""); onSelectProposal(event.target.value); }}>
@@ -71,10 +71,10 @@ export default function ProposalReview({ proposals, proposalId, onSelectProposal
         <span className={`workspace-badge ${p.applied_version_id ? "is-applied" : ""}`}>{p.applied_version_id ? "Đã áp dụng" : "Bản đề xuất"}</span>
       </header>
       <div className="proposal-comparison divide-y divide-rule">
-        <details open className="content-detail px-3 bg-paper text-sm"><summary>{p.applied_version_id ? "Câu chữ trước thay đổi" : "Câu chữ hiện tại"}{p.kind === "insert" ? ` · thêm sau Điều ${p.after_clause}` : ""}</summary><p className="pb-3 whitespace-pre-wrap break-words leading-[1.6]">{p.original_text || "Chưa có Điều này"}</p></details>
+        <details open className="content-detail px-3 bg-paper text-body"><summary>{p.applied_version_id ? "Câu chữ trước thay đổi" : "Câu chữ hiện tại"}{p.kind === "insert" ? ` · thêm sau Điều ${p.after_clause}` : ""}</summary><p className="pb-3 whitespace-pre-wrap break-words leading-[1.6]">{p.original_text || "Chưa có Điều này"}</p></details>
         <div className="proposal-editor">{p.applied_version_id ? <><p className="workspace-hint mb-2">Câu chữ đã áp dụng</p><div className="proposal-final-text" role="region" aria-label={`Câu chữ đã áp dụng Điều ${p.clause_number}`}>{p.revised_text}</div></> : <><label htmlFor={`edit-${p.proposal_id}`}>Câu chữ muốn thay vào Điều {p.clause_number}</label><textarea ref={editor} id={`edit-${p.proposal_id}`} spellCheck={false} rows={9} className="w-full min-h-48" disabled={busy} value={edits[p.proposal_id] ?? p.revised_text} onChange={(e) => { setEdits((v) => ({ ...v, [p.proposal_id]: e.target.value })); setReview(null); setOperation(null); }} /></>}</div>
       </div>
-      {p.rationale && <details open className="content-detail proposal-rationale"><summary>Lý do đề xuất</summary><p className="pb-3 text-sm text-ink-muted">{p.rationale}</p></details>}
+      {p.rationale && <details open className="content-detail proposal-rationale"><summary>Lý do đề xuất</summary><p className="pb-3 text-body text-ink-muted">{p.rationale}</p></details>}
       {!p.applied_version_id && <div className="proposal-card-actions">{waiting || <span className="workspace-hint">Bước tiếp theo: kiểm tra trước khi áp dụng</span>}<button type="button" className="workspace-action is-primary" disabled={busy || !(edits[p.proposal_id] ?? p.revised_text).trim()} onClick={() => checked(p)}><span className="material-symbols-outlined" aria-hidden="true">fact_check</span>{status ? "Đang kiểm tra…" : `Kiểm tra bản sửa Điều ${p.clause_number}`}</button></div>}
     </div>}
     {currentReview && <div ref={confirmation} tabIndex={-1} aria-label="Kết quả kiểm tra câu chữ" className="proposal-confirmation space-y-3">
@@ -84,7 +84,7 @@ export default function ProposalReview({ proposals, proposalId, onSelectProposal
         <button type="button" className="workspace-action" disabled={busy} onClick={returnToEditor}><span className="material-symbols-outlined" aria-hidden="true">edit</span><span>Tự chỉnh câu chữ</span></button>
       </div>
       {onRequestRevision && <p className="workspace-hint">“Soạn yêu cầu sửa tiếp” đưa bản sửa và nhận xét vào thảo luận. Bạn xem lại rồi gửi cho trợ lý.</p>}
-      {currentReview.proposals.map((p) => <div key={p.proposal_id} className="border-t border-rule pt-3 space-y-3"><section aria-label="Nhận xét về bản sửa"><ChatAnswer text={p.review_answer} legalSources={p.legal_sources} review /></section><details className="content-detail"><summary>Xem câu chữ trước và sau khi sửa</summary><div className="revision-comparison"><div><p className="text-sm text-ink-muted mb-2">Bản hiện hành đã đối chiếu</p><p className="whitespace-pre-wrap break-words leading-[1.6]">{p.original_text || `Bổ sung sau Điều ${p.after_clause}`}</p></div><div><p className="text-sm text-quiet mb-2">Câu chữ đang được kiểm tra</p><p className="whitespace-pre-wrap break-words leading-[1.6]">{p.revised_text}</p></div></div></details></div>)}
+      {currentReview.proposals.map((p) => <div key={p.proposal_id} className="border-t border-rule pt-3 space-y-3"><section aria-label="Nhận xét về bản sửa"><ChatAnswer text={p.review_answer} legalSources={p.legal_sources} review /></section><details className="content-detail"><summary>Xem câu chữ trước và sau khi sửa</summary><div className="revision-comparison"><div><p className="text-ui text-ink-muted mb-2">Bản hiện hành đã đối chiếu</p><p className="whitespace-pre-wrap break-words leading-[1.6]">{p.original_text || `Bổ sung sau Điều ${p.after_clause}`}</p></div><div><p className="text-ui text-quiet mb-2">Câu chữ đang được kiểm tra</p><p className="whitespace-pre-wrap break-words leading-[1.6]">{p.revised_text}</p></div></div></details></div>)}
       <details className="review-apply-choice"><summary>Tôi muốn áp dụng bản sửa đang xem</summary><p className="workspace-hint">Thao tác này tạo bản hợp đồng mới và phân tích lại toàn bộ, có thể mất thêm thời gian. Bản gốc và báo cáo cũ được giữ lại.</p>{waiting}<button type="button" className="workspace-action mt-3" disabled={busy} onClick={apply}><span className="material-symbols-outlined" aria-hidden="true">check</span><span>{busy ? "Đang tạo bản mới…" : `Áp dụng bản sửa Điều ${p.clause_number}`}</span></button></details>
     </div>}
   </section>;

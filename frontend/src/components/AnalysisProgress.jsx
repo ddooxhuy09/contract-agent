@@ -34,7 +34,7 @@ export default function AnalysisProgress({ phase }) {
       <div className="w-full max-w-[18rem] h-1.5 bg-rule overflow-hidden rounded-full">
         <div className="h-full w-1/3 bg-quiet animate-progress-sweep" />
       </div>
-      <ol className="mt-4 space-y-2 text-[0.875rem]">
+      <ol className="mt-4 space-y-2 text-ui">
         {STEPS.map((step, i) => (
           <li
             key={step.phase}
@@ -49,7 +49,7 @@ export default function AnalysisProgress({ phase }) {
           </li>
         ))}
       </ol>
-      <p className="mt-4 text-[0.8125rem] text-ink-muted text-center">
+      <p className="mt-4 text-ui text-ink-muted text-center">
         Đã chạy {formatElapsed(elapsed)}. Thường mất 30–90 giây, vui lòng giữ trang này mở.
       </p>
     </div>

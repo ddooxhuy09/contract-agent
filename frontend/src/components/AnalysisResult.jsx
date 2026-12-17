@@ -176,17 +176,17 @@ export default function AnalysisResult({
           </div>
         </div>
         {busyText && (
-          <p role="status" className="px-4 md:px-6 lg:px-8 py-2 text-[0.8125rem] font-medium text-quiet bg-quiet-soft border-t border-rule flex items-center gap-2">
+          <p role="status" className="px-4 md:px-6 lg:px-8 py-2 text-ui font-medium text-quiet bg-quiet-soft border-t border-rule flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-quiet animate-pulse" />
             {busyText}
           </p>
         )}
         {error && (
-          <p role="alert" className="px-4 md:px-6 lg:px-8 py-2 text-[0.8125rem] font-medium text-stamp bg-stamp-soft border-t border-rule">
+          <p role="alert" className="px-4 md:px-6 lg:px-8 py-2 text-ui font-medium text-stamp bg-stamp-soft border-t border-rule">
             {error}
           </p>
         )}
-        {versionError && <p role="alert" className="px-4 py-2 text-sm text-stamp">{versionError}</p>}
+        {versionError && <p role="alert" className="px-4 py-2 text-body text-stamp">{versionError}</p>}
       </header>
 
       <div className={`page-pad w-full ${activeTab === "chat" ? "flex flex-1 min-h-0 flex-col !p-0" : "report-content mx-auto max-w-[74rem]"}`}>
@@ -208,7 +208,7 @@ export default function AnalysisResult({
               clauseCount={clauseCount}
             />
             <ReportVersions selectorTargets={versionTargets} contractId={contractId} reportId={analysis.report_id} onSelect={selectReport} disabled={Boolean(busyText) || versionBusy} onOpenConversation={(id) => { selectConversation(id); onTabChange?.("chat"); }} />
-            {expiryItems.length > 0 && <p role="status" className="mb-4 rounded-lg border border-caution/30 bg-caution-soft px-3 py-2 text-sm text-ink">
+            {expiryItems.length > 0 && <p role="status" className="mb-4 rounded-lg border border-caution/30 bg-caution-soft px-3 py-2 text-body text-ink">
               <strong>Nguồn luật sắp thay đổi hiệu lực: </strong>
               {expiryItems.map((item, index) => <span key={`${item.label}|${item.ngay_thay_doi}`}>
                 {index > 0 && "; "}
@@ -230,10 +230,10 @@ export default function AnalysisResult({
             {analysis.required_content?.length > 0 && <section id="required-content" className="mb-section-gap scroll-mt-32" aria-labelledby="required-title">
               {completenessRisks.map(risk => <span key={risk.item_id || risk.title} id={risk.item_id ? `report-item-${risk.item_id}` : undefined} className="block scroll-mt-32" />)}
               <div className="flex items-center gap-1 mb-4">
-                <h2 id="required-title" className="text-[1.125rem] font-semibold text-ink">{requiredAttention.length > 0 ? "Cần bổ sung hoặc xác minh" : "Thông tin bắt buộc"}</h2>
+                <h2 id="required-title" className="text-section font-semibold text-ink">{requiredAttention.length > 0 ? "Cần bổ sung hoặc xác minh" : "Thông tin bắt buộc"}</h2>
                 <ReportInfo label="Phạm vi kiểm tra thông tin"><p>Đây là kiểm tra sự có mặt của thông tin. Đã ghi đủ không có nghĩa là nội dung đó phù hợp pháp luật.</p></ReportInfo>
               </div>
-              {requiredAttention.length > 0 ? <div className="space-y-3">{requiredAttention.map((item, index) => <RequiredItem key={item.item_id || item.key} item={item} number={index + 1} open={!closed.keys.has(item.item_id || item.key)} onToggle={() => toggleItem(item.item_id || item.key)} citations={requiredCitations(item, completenessCitations)} onDiscuss={discuss} />)}</div> : <p className="text-sm text-ok">{analysis.required_content?.length ? "Chưa phát hiện thông tin bắt buộc cần bổ sung hoặc xác minh." : "Báo cáo này chưa có checklist nội dung bắt buộc."}</p>}
+              {requiredAttention.length > 0 ? <div className="space-y-3">{requiredAttention.map((item, index) => <RequiredItem key={item.item_id || item.key} item={item} number={index + 1} open={!closed.keys.has(item.item_id || item.key)} onToggle={() => toggleItem(item.item_id || item.key)} citations={requiredCitations(item, completenessCitations)} onDiscuss={discuss} />)}</div> : <p className="text-body text-ok">{analysis.required_content?.length ? "Chưa phát hiện thông tin bắt buộc cần bổ sung hoặc xác minh." : "Báo cáo này chưa có checklist nội dung bắt buộc."}</p>}
               {completenessRisks.length > 0 && <CompletenessEvidence risks={completenessRisks} items={analysis.required_content || []} onDiscuss={discuss} />}
               {[["co", "Nội dung bắt buộc đã có"], ["khong_ap_dung", "Không áp dụng"]].map(([status, label]) => {
                 const items = (analysis.required_content || []).filter(item => (item.status || item.trang_thai) === status);
@@ -245,17 +245,17 @@ export default function AnalysisResult({
             </section>}
               {optionalAdditions.length > 0 && ["all", "info"].includes(filter) && <section className="mb-section-gap" aria-labelledby="optional-title">
                 <h2 id="optional-title" className="section-title mb-2">Góp ý bổ sung không bắt buộc</h2>
-                <p className="mb-4 text-sm leading-[1.6] text-ink-muted">Các đề xuất để làm rõ thỏa thuận; không phải kết luận thiếu thông tin bắt buộc.</p>
+                <p className="mb-4 text-body leading-[1.6] text-ink-muted">Các đề xuất để làm rõ thỏa thuận; không phải kết luận thiếu thông tin bắt buộc.</p>
                 <IssueList risks={optionalAdditions} closedKeys={closed.keys} onToggle={toggleItem} clausesByNumber={clausesByNumber} filter="all" onDiscuss={discuss} supplemental />
               </section>}
 
             <ContractProfile analysis={analysis} />
             <details open className="mb-section-gap rounded-xl border border-rule bg-paper-raised" id="contract-clauses">
-              <summary className="min-h-11 cursor-pointer px-4 py-3 text-sm font-semibold text-ink">Nội dung hợp đồng ({clauseCount} điều khoản)</summary>
+              <summary className="min-h-11 cursor-pointer px-4 py-3 text-section font-semibold text-ink">Nội dung hợp đồng ({clauseCount} điều khoản)</summary>
               <div className="divide-y divide-rule border-t border-rule">
                 {(analysis.clauses || []).map((clause, index) => <details open key={index} id={`contract-clause-${index}`} className="scroll-mt-32 px-4 py-2">
-                  <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-ink">Điều {clause.clause_number} · {clause.title || "Nội dung điều khoản"}</summary>
-                  <p className="pb-4 text-sm leading-[1.6] whitespace-pre-line break-words text-ink-muted">{reportText(clause.summary) || "Chưa có nội dung điều khoản trong kết quả trích xuất."}</p>
+                  <summary className="min-h-11 cursor-pointer py-3 text-body font-semibold text-ink">Điều {clause.clause_number} · {clause.title || "Nội dung điều khoản"}</summary>
+                  <p className="pb-4 text-body leading-[1.6] whitespace-pre-line break-words text-ink-muted">{reportText(clause.summary) || "Chưa có nội dung điều khoản trong kết quả trích xuất."}</p>
                 </details>)}
               </div>
             </details>
@@ -293,7 +293,7 @@ function RequiredItem({ item, number, open, onToggle, citations = [], onDiscuss 
             {label} · {number}
           </span>
         </div>
-        <h3 className="text-[1rem] font-semibold leading-snug text-ink break-words">{shortTitle}</h3>
+        <h3 className="text-body font-semibold leading-snug text-ink break-words">{shortTitle}</h3>
       </div>
       <span className="material-symbols-outlined shrink-0 mt-1 text-ink-faint" aria-hidden="true">{open ? "expand_less" : "expand_more"}</span><span className="sr-only">{open ? "Đóng nhận xét" : "Mở nhận xét"}</span>
     </button>
@@ -313,8 +313,8 @@ function RequiredItem({ item, number, open, onToggle, citations = [], onDiscuss 
     <summary>Căn cứ & thông tin đã ghi nhận</summary>
     <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
       <div className="contract-excerpt min-w-0">
-        <h4 className="mb-3 text-sm font-semibold text-ink-muted">Trong hợp đồng</h4>
-        <div className="space-y-2 text-sm leading-[1.6] text-ink-muted">
+        <h4 className="mb-3 text-body font-semibold text-ink-muted">Trong hợp đồng</h4>
+        <div className="space-y-2 text-body leading-[1.6] text-ink-muted">
         {shortTitle !== title && <p>{title}</p>}
         {found.length > 0 && <p><span className="font-medium">Đã ghi nhận: </span>{found.map(text => reportText(text)).join("; ")}.</p>}
         {note && !(needsAttention && !missing.length && !unverified.length) && <p>{reportText(note)}</p>}
@@ -322,9 +322,9 @@ function RequiredItem({ item, number, open, onToggle, citations = [], onDiscuss 
         </div>
       </div>
       <div className="min-w-0 space-y-3">
-        <h4 className="text-sm font-semibold text-quiet">Căn cứ pháp luật</h4>
+        <h4 className="text-body font-semibold text-quiet">Căn cứ pháp luật</h4>
         {citations.map((cite, index) => <CiteBlock key={index} cite={cite} defaultExpanded />)}
-        {!citations.length && <p className="text-sm text-ink-muted">{item.can_cu ? `Vị trí đối chiếu: ${reportText(item.can_cu)}. ` : ""}Chưa có trích đoạn nguồn tương ứng trong báo cáo này.</p>}
+        {!citations.length && <p className="text-body text-ink-muted">{item.can_cu ? `Vị trí đối chiếu: ${reportText(item.can_cu)}. ` : ""}Chưa có trích đoạn nguồn tương ứng trong báo cáo này.</p>}
       </div>
     </div>
     </details>
@@ -344,8 +344,8 @@ function CompletenessEvidence({ risks, items, onDiscuss }) {
   return <details open className="content-group mt-3" aria-label="Hướng xử lý chung cho thông tin bắt buộc">
     <summary>Hướng xử lý chung</summary>
     <div className="content-group-body space-y-3">
-      {actions.length > 0 && <ul className="max-w-prose list-disc pl-5 space-y-2 text-sm leading-[1.6] text-ink">{actions.map(item => <li key={item}>{reportText(item)}</li>)}</ul>}
-      {impact.length > 0 && <details open className="content-detail"><summary>Hậu quả nếu chưa bổ sung đầy đủ</summary><ul className="max-w-prose list-disc pl-5 space-y-2 text-sm leading-[1.6] text-ink-muted">{impact.map(item => <li key={item}>{reportText(item)}</li>)}</ul></details>}
+      {actions.length > 0 && <ul className="max-w-prose list-disc pl-5 space-y-2 text-body leading-[1.6] text-ink">{actions.map(item => <li key={item}>{reportText(item)}</li>)}</ul>}
+      {impact.length > 0 && <details open className="content-detail"><summary>Hậu quả nếu chưa bổ sung đầy đủ</summary><ul className="max-w-prose list-disc pl-5 space-y-2 text-body leading-[1.6] text-ink-muted">{impact.map(item => <li key={item}>{reportText(item)}</li>)}</ul></details>}
     </div>
     <footer className="pb-3 pl-6">
       <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-quiet-soft px-3 py-2 text-sm font-semibold text-quiet hover:bg-quiet-soft/70" onClick={() => onDiscuss(risks[0])}><span className="material-symbols-outlined button-icon" aria-hidden="true" title="Trao đổi về các thông tin cần bổ sung">chat</span><span className="action-label">Trao đổi về thông tin cần bổ sung</span></button>

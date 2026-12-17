@@ -24,14 +24,14 @@ function ContractRow({ contract, onOpen, onDelete, disabled }) {
         <span className="material-symbols-outlined" aria-hidden="true">description</span>
       </span>
       <div className="min-w-0">
-        <p className="text-[0.9375rem] font-semibold text-ink truncate" title={contractName(contract.filename)}>{contractName(contract.filename)}</p>
-        <p className="text-[0.8125rem] text-ink-faint mt-0.5 xl:hidden">{formatDate(contract.created_at, true)}</p>
+        <p className="text-body font-semibold text-ink truncate" title={contractName(contract.filename)}>{contractName(contract.filename)}</p>
+        <p className="text-meta text-ink-faint mt-0.5 xl:hidden">{formatDate(contract.created_at, true)}</p>
       </div>
-      <span className="hidden xl:block text-[0.8125rem] text-ink-muted tabular-nums">
+      <span className="hidden xl:block text-meta text-ink-muted tabular-nums">
         {formatDate(contract.created_at, true)}
       </span>
       <span
-        className={`col-start-2 sm:col-start-auto justify-self-start sm:justify-self-end inline-flex items-center gap-1 whitespace-nowrap text-[0.75rem] font-semibold px-2.5 py-1 rounded-full ${style.className}`}
+        className={`col-start-2 sm:col-start-auto justify-self-start sm:justify-self-end inline-flex items-center gap-1 whitespace-nowrap text-meta font-semibold px-2.5 py-1 rounded-full ${style.className}`}
       >
         <span aria-hidden="true" className="material-symbols-outlined !text-[0.9375rem]" style={{ fontVariationSettings: "'FILL' 1" }}>
           {style.icon}
@@ -68,7 +68,7 @@ export default function ContractListScreen({
           <div>
             <p className="workspace-eyebrow">KHÔNG GIAN LÀM VIỆC</p>
             <h1 className="page-title">Hợp đồng của bạn</h1>
-            <p className="ui-text text-ink-muted mt-1">
+            <p className="text-body text-ink-muted mt-1">
               Chọn một hợp đồng để xem kết quả đã phân tích.
               {contracts.length > 0 && <span className="text-ink-faint"> · {contracts.length} hợp đồng</span>}
             </p>
@@ -76,7 +76,7 @@ export default function ContractListScreen({
           <button
             type="button"
             title="Tải hợp đồng mới" onClick={onUpload}
-            className="shrink-0 inline-flex items-center gap-2 px-4 py-2.5 bg-quiet text-white text-[0.875rem] font-semibold rounded-lg shadow-sm hover:bg-quiet/90 transition-colors"
+            className="shrink-0 inline-flex items-center gap-2 px-4 py-2.5 bg-quiet text-white text-ui font-semibold rounded-lg shadow-sm hover:bg-quiet/90 transition-colors"
           >
             <span className="material-symbols-outlined">add</span>
             <span>Tải hợp đồng mới</span>
@@ -84,7 +84,7 @@ export default function ContractListScreen({
         </div>
 
         {error && (
-          <p role="alert" className="mb-3 px-3.5 py-2.5 rounded-xl bg-stamp-soft text-stamp text-[0.875rem] font-medium">
+          <p role="alert" className="mb-3 px-3.5 py-2.5 rounded-xl bg-stamp-soft text-stamp text-ui font-medium">
             {error}
           </p>
         )}
@@ -93,23 +93,23 @@ export default function ContractListScreen({
         {statusText && (
           <div role="status" className="mb-3 flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border border-quiet/20 bg-quiet-soft">
             <span className="w-2 h-2 rounded-full bg-quiet animate-pulse" />
-            <span className="text-[0.875rem] font-medium text-quiet">{statusText}</span>
+            <span className="text-ui font-medium text-quiet">{statusText}</span>
           </div>
         )}
 
         {loadError && (
           <div role="alert" className="mb-4 border border-stamp/25 bg-stamp-soft/40 rounded-xl p-6 text-center">
-            <p className="ui-text text-stamp font-medium">{loadError}</p>
-            {contracts.length > 0 && <p className="mt-1 ui-text text-ink-muted">Đang hiển thị danh sách đã tải trước đó.</p>}
+            <p className="text-body text-stamp font-medium">{loadError}</p>
+            {contracts.length > 0 && <p className="mt-1 text-body text-ink-muted">Đang hiển thị danh sách đã tải trước đó.</p>}
             <button
               type="button"
               disabled={loading}
               onClick={onRetry}
-              className="mt-3 min-h-11 px-4 py-2 rounded-lg border border-rule bg-paper-raised text-[0.8125rem] font-medium text-ink hover:bg-quiet-soft transition-colors disabled:opacity-50"
+              className="mt-3 min-h-11 px-4 py-2 rounded-lg border border-rule bg-paper-raised text-ui font-medium text-ink hover:bg-quiet-soft transition-colors disabled:opacity-50"
             ><span className="material-symbols-outlined button-icon" aria-hidden="true">refresh</span><span className="action-label">{loading ? "Đang tải lại…" : "Thử lại"}</span></button>
           </div>
         )}
-        {loading && <p role="status" className="text-ink-muted text-center py-6 ui-text">Đang tải danh sách…</p>}
+        {loading && <p role="status" className="text-ink-muted text-center py-6 text-body">Đang tải danh sách…</p>}
         {!loading && !loadError && contracts.length === 0 && (
           <div className="border border-dashed border-rule-strong rounded-xl p-4 sm:p-8 flex justify-center bg-paper-raised">
             <ContractEmptyState onUpload={onUpload} />

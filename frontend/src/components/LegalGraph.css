@@ -12,7 +12,7 @@
 .lkg-page button {
   min-height: 44px;
   font: inherit;
-  font-size: 12px;
+  font-size: theme('fontSize.ui');
   line-height: 1.4;
   cursor: pointer;
   padding: 7px 11px;
@@ -36,7 +36,7 @@
   border-radius: 8px;
   background: theme('colors.quiet');
   color: white;
-  font-size: 12px;
+  font-size: theme('fontSize.ui');
   font-weight: 600;
   text-align: center;
 }
@@ -53,14 +53,14 @@
 }
 .lkg-heading h1 {
   margin: 0;
-  font-size: 24px;
+  font-size: theme('fontSize.page');
   font-weight: 600;
   color: #161b26;
 }
 .lkg-heading p {
   margin: 2px 0 0;
   color: theme('colors.ink-muted');
-  font-size: 12px;
+  font-size: theme('fontSize.ui');
 }
 .lkg-search {
   position: relative;
@@ -76,7 +76,7 @@
   border: 1px solid #cbd5e1;
   border-radius: 8px;
   background: white;
-  font-size: 16px;
+  font-size: theme('fontSize.body');
 }
 .lkg-results {
   position: absolute;
@@ -98,7 +98,7 @@
   justify-content: space-between;
   margin: 0;
   padding: 2px 6px;
-  font-size: 12px;
+  font-size: theme('fontSize.meta');
   color: theme('colors.ink-muted');
 }
 .lkg-results > button,
@@ -133,7 +133,7 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  font-size: 12px;
+  font-size: theme('fontSize.meta');
   color: theme('colors.ink-muted');
 }
 
@@ -150,7 +150,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: theme('fontSize.ui');
 }
 .lkg-page .lkg-quick button {
   border-radius: 999px;
@@ -172,7 +172,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 12px;
+  font-size: theme('fontSize.meta');
   color: theme('colors.ink-muted');
 }
 .lkg-legend li {
@@ -193,7 +193,7 @@
   border-radius: 8px;
   background: #fef2f2;
   color: #b91c1c;
-  font-size: 12px;
+  font-size: theme('fontSize.ui');
 }
 
 .lkg-body {
@@ -232,8 +232,8 @@
 }
 .lkg-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; pointer-events: none; }
 .lkg-empty > span { font-size: 32px; color: theme('colors.quiet'); }
-.lkg-empty h2 { font-size: 16px; color: theme('colors.ink'); }
-.lkg-empty p { max-width: 28rem; color: theme('colors.ink-muted'); font-size: 14px; line-height: 1.7; }
+.lkg-empty h2 { font-size: theme('fontSize.item'); color: theme('colors.ink'); }
+.lkg-empty p { max-width: 28rem; color: theme('colors.ink-muted'); font-size: theme('fontSize.body'); line-height: 1.7; }
 .lkg-hint {
   position: absolute;
   left: 12px;
@@ -243,7 +243,7 @@
   border-radius: 6px;
   background: rgb(255 255 255 / 0.9);
   margin: 0;
-  font-size: 12px;
+  font-size: theme('fontSize.meta');
   color: theme('colors.ink-muted');
   pointer-events: none;
 }
@@ -267,7 +267,7 @@
   border-radius: 10px;
   background: white;
   box-shadow: 0 8px 28px #0f172a1f;
-  font-size: 12px;
+  font-size: theme('fontSize.ui');
   overflow-wrap: anywhere;
   pointer-events: none;
 }
@@ -276,7 +276,7 @@
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  font-size: 12px;
+  font-size: theme('fontSize.ui');
 }
 .lkg-hover p {
   margin: 5px 0 0;
@@ -292,7 +292,7 @@
   padding: 14px;
   border-right: 1px solid theme('colors.rule');
   background: #fbfcfe;
-  font-size: 12px;
+  font-size: theme('fontSize.body');
 }
 .lkg-panel p {
   margin: 0;
@@ -306,7 +306,7 @@
 }
 .lkg-card h2 {
   margin: 0;
-  font-size: 16px;
+  font-size: theme('fontSize.item');
   font-weight: 700;
   color: #161b26;
   overflow-wrap: anywhere;
@@ -315,11 +315,11 @@
   padding: 2px 9px;
   border: 1px solid;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: theme('fontSize.meta');
   font-weight: 600;
 }
 .lkg-meta {
-  font-size: 12px;
+  font-size: theme('fontSize.meta');
   color: theme('colors.ink-faint');
 }
 .lkg-warning {
@@ -353,7 +353,7 @@
   padding: 0 7px;
   border-radius: 999px;
   background: #f1f5f9;
-  font-size: 12px;
+  font-size: theme('fontSize.meta');
 }
 .lkg-group em {
   font-style: normal;

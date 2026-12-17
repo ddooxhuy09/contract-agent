@@ -11,7 +11,7 @@
 .document-preview-header { display: flex; align-items: center; gap: 1rem; padding: 1rem; background: theme('colors.paper-raised'); border-bottom: 1px solid theme('colors.rule'); }
 .document-preview-controls { padding: 0.75rem 1rem; border-bottom: 1px solid theme('colors.rule'); }
 .document-preview-scroll { flex: 1; min-height: 0; overflow: auto; padding: 1.25rem; overscroll-behavior: contain; }
-.document-preview-paper { padding: clamp(1rem, 3vw, 2.5rem); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 1rem; line-height: 1.85; background: theme('colors.paper-raised'); border: 1px solid theme('colors.rule'); }
+.document-preview-paper { padding: clamp(1rem, 3vw, 2.5rem); white-space: pre-wrap; overflow-wrap: anywhere; font-size: theme('fontSize.body'); line-height: 1.85; background: theme('colors.paper-raised'); border: 1px solid theme('colors.rule'); }
 .document-preview-image { flex: 1; min-height: 0; overflow: auto; display: grid; place-items: center; padding: 1rem; }
 .document-preview-image img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .document-preview-navigation { display: flex; justify-content: center; align-items: center; gap: 1.5rem; padding: 0.75rem; border-top: 1px solid theme('colors.rule'); }

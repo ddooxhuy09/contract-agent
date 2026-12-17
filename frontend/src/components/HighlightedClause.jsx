@@ -37,7 +37,7 @@ function Tip({ tip, risk, tipRef, onEnter, onLeave }) {
           .slice(0, 3);
         return (
           <div key={i} className={i ? "pt-3 border-t border-rule" : ""}>
-            <p className="flex items-start gap-1.5 text-[0.8125rem] font-semibold text-ink leading-snug">
+            <p className="flex items-start gap-1.5 text-body font-semibold text-ink leading-snug">
               <span className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${critical ? "bg-stamp" : "bg-caution"}`} />
               <span>
                 <span className={`mr-1 ${critical ? "text-stamp" : "text-caution"}`}>
@@ -48,12 +48,12 @@ function Tip({ tip, risk, tipRef, onEnter, onLeave }) {
             </p>
             {cites.map((c, j) => (
               <div key={j} className="mt-2 rounded-md border border-quiet/30 bg-quiet-soft/40 p-2">
-                <p className="flex items-start gap-1.5 text-[0.75rem] font-medium text-quiet leading-snug">
+                <p className="flex items-start gap-1.5 text-ui font-medium text-quiet leading-snug">
                   <span className="material-symbols-outlined !text-[1rem] shrink-0">menu_book</span>
                   {formatDisplayText(c.title)}
                 </p>
                 {(c.quote || c.summary) && (
-                  <p className="mt-1 pl-5 text-[0.75rem] text-ink-muted leading-[1.6] whitespace-pre-line line-clamp-5">
+                  <p className="mt-1 pl-5 text-body text-ink-muted leading-[1.6] whitespace-pre-line line-clamp-5">
                     {formatDisplayText(c.quote || c.summary)}
                   </p>
                 )}
@@ -146,9 +146,9 @@ export default function HighlightedClause({ text, risk }) {
 
   return (
     <>
-      <p className="ui-text text-ink whitespace-pre-wrap leading-[1.6]">{parts}</p>
+      <p className="text-body text-ink whitespace-pre-wrap leading-[1.6]">{parts}</p>
       {spans.length > 0 && (
-        <p className="mt-2 text-[0.75rem] text-ink-faint">Rê chuột hoặc chạm vào chỗ tô vàng để xem điều luật bị vi phạm.</p>
+        <p className="mt-2 text-meta text-ink-faint">Rê chuột hoặc chạm vào chỗ tô vàng để xem điều luật bị vi phạm.</p>
       )}
       {tip && <Tip tip={tip} risk={risk} tipRef={tipRef} onEnter={keepOpen} onLeave={hideSoon} />}
     </>

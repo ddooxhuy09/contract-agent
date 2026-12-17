@@ -106,20 +106,22 @@ export default {
         "display-lg": ['"Be Vietnam Pro"', "sans-serif"],
       },
       fontSize: {
-        // Refined, compact SaaS scale (mobile-first; bump slightly at md via components)
-        "label-bold": ["12px", { lineHeight: "16px", fontWeight: "500" }],
-        "mono-legal": ["12px", { lineHeight: "18px", fontWeight: "400" }],
-        "headline-md": ["15px", { lineHeight: "22px", fontWeight: "500", letterSpacing: "-0.01em" }],
-        "label-sm": ["11px", { lineHeight: "14px", fontWeight: "500", letterSpacing: "0.03em" }],
-        "body-lg": ["13px", { lineHeight: "20px", fontWeight: "400" }],
-        "headline-sm": ["13px", { lineHeight: "18px", fontWeight: "500", letterSpacing: "-0.01em" }],
-        "body-md": ["13px", { lineHeight: "20px", fontWeight: "400" }],
-        "display-lg": ["18px", { lineHeight: "24px", letterSpacing: "-0.02em", fontWeight: "500" }],
-        // Utility aliases
-        page: ["1.125rem", { lineHeight: "1.35", letterSpacing: "-0.02em", fontWeight: "500" }],
-        section: ["0.9375rem", { lineHeight: "1.4", letterSpacing: "-0.01em", fontWeight: "500" }],
-        ui: ["0.8125rem", { lineHeight: "1.45", fontWeight: "400" }],
-        meta: ["0.6875rem", { lineHeight: "1.35", fontWeight: "500", letterSpacing: "0.02em" }],
+        // Text roles stay the same size across screens and breakpoints.
+        page: ["1.5rem", { lineHeight: "1.35", letterSpacing: "-0.02em" }],
+        section: ["1.25rem", { lineHeight: "1.4", letterSpacing: "-0.01em" }],
+        item: ["1.125rem", { lineHeight: "1.5" }],
+        body: ["1rem", { lineHeight: "1.6" }],
+        ui: ["0.875rem", { lineHeight: "1.5" }],
+        meta: ["0.75rem", { lineHeight: "1.5" }],
+        // Compatibility aliases use the same scale.
+        "label-bold": ["0.875rem", { lineHeight: "1.5", fontWeight: "500" }],
+        "mono-legal": ["1rem", { lineHeight: "1.6" }],
+        "headline-md": ["1.25rem", { lineHeight: "1.4", fontWeight: "600" }],
+        "label-sm": ["0.75rem", { lineHeight: "1.5", fontWeight: "500" }],
+        "body-lg": ["1rem", { lineHeight: "1.6" }],
+        "headline-sm": ["1.125rem", { lineHeight: "1.5", fontWeight: "600" }],
+        "body-md": ["1rem", { lineHeight: "1.6" }],
+        "display-lg": ["1.5rem", { lineHeight: "1.35", fontWeight: "600" }],
       },
       screens: {
         xs: "400px",

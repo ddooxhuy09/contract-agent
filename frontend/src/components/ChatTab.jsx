@@ -10,6 +10,7 @@ import DeleteConfirmation from "./DeleteConfirmation";
 import CopyButton from "./CopyButton";
 import { fetchChatImageLimits, deleteConversation } from "../api";
 import { createChatRequestGate, readChatImage, validateChatImages } from "../lib/chatRequest";
+import { previewWidth } from "../lib/documentPreview";
 
 const starters = ["Điều khoản nào cần ưu tiên sửa?", "Làm rõ quyền và nghĩa vụ của hai bên", "Đề xuất cách sửa điều khoản chấm dứt hợp đồng"];
 const sides = { neutral: "Trung lập", party_a: "Bảo vệ bên A", party_b: "Bảo vệ bên B" };
@@ -19,7 +20,7 @@ function UserMessageText({ text }) {
   const long = text.length > 500 || text.split("\n").length > 6;
   return <>
     <p className={`whitespace-pre-wrap break-words ${long && !expanded ? "line-clamp-6" : ""}`}>{text}</p>
-    {long && <button type="button" aria-expanded={expanded} onClick={() => setExpanded(value => !value)} className="mt-1 min-h-11 text-xs font-semibold text-quiet hover:underline">{expanded ? "Thu gọn tin nhắn" : "Xem toàn bộ tin nhắn"}</button>}
+    {long && <button type="button" aria-expanded={expanded} onClick={() => setExpanded(value => !value)} className="mt-1 min-h-11 text-ui font-semibold text-quiet hover:underline">{expanded ? "Thu gọn tin nhắn" : "Xem toàn bộ tin nhắn"}</button>}
   </>;
 }
 
@@ -28,6 +29,9 @@ export default function ChatTab({ onOpenImages, contractId, provider, versionId,
   const [conversationId, setConversationId] = useState(initialConversationId || "");
   const [creating, setCreating] = useState(false);
   const [panel, setPanel] = useState(null);
+  const [panelWidth, setPanelWidth] = useState(52);
+  const [resizingPanel, setResizingPanel] = useState(false);
+  const splitLayout = useRef(null);
   const [proposalId, setProposalId] = useState("");
   const panelHeading = useRef(null);
   const panelTrigger = useRef(null);
@@ -204,7 +208,6 @@ export default function ChatTab({ onOpenImages, contractId, provider, versionId,
       `Đề xuất lại toàn bộ Điều ${proposal.clause_number} để xử lý các nhận xét trong tài liệu đính kèm. Chỉ sửa các điểm có căn cứ, giữ nguyên phần còn lại và tạo thẻ đề xuất mới.`,
       `Bản nháp cần chỉnh:\n${proposal.revised_text}\n\nNhận xét kiểm tra:\n${proposal.review_answer}`,
     ));
-    setProposalId(""); setPanel(null);
     requestAnimationFrame(() => inputRef.current?.focus());
   };
 
@@ -222,7 +225,7 @@ export default function ChatTab({ onOpenImages, contractId, provider, versionId,
             aria-current={conversationId === c.conversation_id ? "true" : undefined}
             onClick={() => { switchConversation(c.conversation_id); onHistoryNavigate?.(); }}
             className={`w-full rounded-lg border px-3 py-3 text-left disabled:opacity-50 ${conversationId === c.conversation_id ? "border-quiet/15 bg-white text-quiet shadow-sm" : "border-transparent text-ink hover:bg-paper-raised"}`}>
-            <span className="block line-clamp-2 break-words text-xs font-medium leading-[1.6]" title={c.title}>{conversationTitle(c.title)}</span>
+            <span className="block line-clamp-2 break-words text-ui font-medium leading-[1.6]" title={c.title}>{conversationTitle(c.title)}</span>
             <span className="mt-1 block text-xs text-ink-faint tabular-nums">{formatDate(c.updated_at, true)}</span>
           </button><button type="button" disabled={busy || readingImages || Boolean(deleting)} aria-label={`Xóa cuộc hội thoại ${conversationTitle(c.title)}`} onClick={() => setDeleting(c)} className="workspace-action is-ghost is-icon text-stamp"><span className="material-symbols-outlined" aria-hidden="true">delete</span></button></div>)}
         </div>
@@ -230,7 +233,7 @@ export default function ChatTab({ onOpenImages, contractId, provider, versionId,
       {discussion && <section className="mt-4 border-t border-rule pt-4">
         <p className="text-xs font-medium text-ink-muted">Vấn đề từ báo cáo</p>
         <p className="mt-2 text-sm font-semibold leading-[1.6] text-ink break-words">{reportText(discussion.title)}</p>
-        <details open className="content-detail mt-2 text-xs text-ink-muted">
+        <details open className="content-detail mt-2 text-body text-ink-muted">
           <summary>Nội dung đối chiếu</summary>
           <p className="mt-1 max-h-40 overflow-y-auto whitespace-pre-wrap break-words leading-[1.6]">{reportText(discussion.excerpt || discussion.prompt)}</p>
         </details>
@@ -250,19 +253,20 @@ export default function ChatTab({ onOpenImages, contractId, provider, versionId,
     }} />}
     {historyTargets.length ? historyTargets.map((target, index) => createPortal(history, target, `history-${index}`)) : <aside className="min-h-0 min-w-0 max-h-[30dvh] overflow-y-auto border-b border-rule bg-paper p-3 md:w-60 md:shrink-0 md:max-h-none md:border-b-0 md:border-r">{history}</aside>}
     <div className={`chat-work-area ${panel ? "has-panel" : ""}`}>
+    <div ref={splitLayout} className={`chat-split-layout${resizingPanel ? " is-resizing" : ""}`} style={{ "--review-width": `${panelWidth}%` }}>
     <div className="chat-main flex flex-1 min-h-0 min-w-0 flex-col">
       <header className="chat-toolbar flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-rule px-4 py-2.5 sm:px-5">
-        <h2 className="min-w-0 flex-1 truncate text-sm font-semibold text-ink" title={active?.title}>{messages.length ? conversationTitle(active?.title) : "Đối chiếu & chỉnh sửa"}</h2>
+        <h2 className="min-w-0 flex-1 truncate text-item font-semibold text-ink" title={active?.title}>{messages.length ? conversationTitle(active?.title) : "Đối chiếu & chỉnh sửa"}</h2>
         {active && <span className="shrink-0 text-xs text-ink-faint">{sides[active.perspective] || "Trung lập"}</span>}
         {proposals.length > 0 ? <button type="button" className="workspace-action" aria-expanded={Boolean(panel)} aria-controls="chat-review-panel" onClick={openPanel}><span className="material-symbols-outlined" aria-hidden="true">edit_note</span>Xem bản sửa{pendingProposals.length > 0 && <span className="workspace-count" aria-label={`${pendingProposals.length} bản sửa chưa áp dụng`}>{pendingProposals.length}</span>}</button> : <button type="button" className="workspace-action" disabled={busy || loading || readingImages || Boolean(deleting)} onClick={requestRevision}><span className="material-symbols-outlined" aria-hidden="true">edit_note</span>Yêu cầu bản sửa</button>}
       </header>
       <div ref={scrollRef} className="chat-feed flex flex-1 min-h-0 overflow-y-auto px-4 py-5 sm:px-5">
-        <div className="mx-auto w-full max-w-[56rem] space-y-4 text-sm leading-[1.6]">
+        <div className="w-full min-w-0 space-y-4 text-body leading-[1.6]">
         {loading ? <p role="status" className="py-4 text-sm text-ink-muted">Đang tải lịch sử…</p> : !messages.length && <div className="w-full py-2 sm:py-4">
           <span className="mb-3 inline-flex h-11 w-11 items-center justify-center rounded-lg border border-quiet/15 bg-quiet-soft text-quiet" aria-hidden="true"><span className="material-symbols-outlined">rate_review</span></span>
           <p className="mb-2 text-xs font-medium tracking-wide text-quiet">THẢO LUẬN HỢP ĐỒNG</p>
-          <h3 className="text-lg sm:text-xl font-semibold leading-snug tracking-tight text-ink">{discussion ? "Cùng làm rõ phương án sửa" : "Bắt đầu từ điều bạn muốn làm rõ"}</h3>
-          <p className="mt-2 max-w-3xl text-sm leading-[1.6] text-ink-muted">{discussion ? "Trích đoạn từ báo cáo được đính kèm bên dưới. Bạn có thể chỉnh câu hỏi trước khi gửi." : "Hỏi về một điều khoản hoặc đưa câu chữ cần sửa. Câu trả lời sẽ được đối chiếu với hợp đồng và căn cứ pháp luật."}</p>
+          <h3 className="text-item font-semibold leading-snug tracking-tight text-ink">{discussion ? "Cùng làm rõ phương án sửa" : "Bắt đầu từ điều bạn muốn làm rõ"}</h3>
+          <p className="mt-2 max-w-3xl text-body leading-[1.6] text-ink-muted">{discussion ? "Trích đoạn từ báo cáo được đính kèm bên dưới. Bạn có thể chỉnh câu hỏi trước khi gửi." : "Hỏi về một điều khoản hoặc đưa câu chữ cần sửa. Câu trả lời sẽ được đối chiếu với hợp đồng và căn cứ pháp luật."}</p>
           <ol className="discussion-guide" aria-label="Cách sửa hợp đồng"><li><span>1</span><div><strong>Yêu cầu sửa một Điều</strong><p>Ví dụ: “Đề xuất cách sửa Điều 4”.</p></div></li><li><span>2</span><div><strong>Chỉnh sửa & kiểm tra</strong><p>Mở bản sửa ngay trong câu trả lời.</p></div></li><li><span>3</span><div><strong>Đọc kết quả rồi áp dụng</strong><p>Tạo hợp đồng và báo cáo mới khi bạn xác nhận.</p></div></li></ol>
           {!conversationId && <button type="button" disabled={busy || readingImages} className="workspace-action is-primary mt-4" onClick={() => setCreating(true)}><span className="material-symbols-outlined" aria-hidden="true">add</span>Bắt đầu cuộc trò chuyện</button>}
           {!discussion && conversationId && <div className="mt-4 border-t border-rule pt-3">
@@ -271,9 +275,11 @@ export default function ChatTab({ onOpenImages, contractId, provider, versionId,
           </div>}
         </div>}
 
-      {messages.map((m, index) => m.role === "user" ? <div key={m.message_id || index} ref={index === messages.length - 1 ? lastMessageRef : null} className="chat-user ml-auto w-fit max-w-[90%] sm:max-w-[80%] rounded-2xl"><UserMessageText text={m.text} />
+      {messages.map((m, index) => m.role === "user" ? <div key={m.message_id || index} ref={index === messages.length - 1 ? lastMessageRef : null} className="chat-user-message ml-auto w-fit max-w-[90%] sm:max-w-[80%]">
+        <div className="chat-user ml-auto w-fit max-w-full rounded-2xl"><UserMessageText text={m.text} />
         {m.images?.length > 0 && <div className="mt-2 flex flex-wrap gap-2">{m.images.map((image, i) => <button key={i} type="button" aria-label={`Mở ảnh ${i + 1}: ${image.name}`} onClick={event => onOpenImages(event, m.images, i)} className="rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-quiet"><img src={image.data_url} alt={image.name} className="h-24 w-24 rounded-lg border border-rule object-contain" /></button>)}</div>}
-        <button type="button" disabled={busy || loading || readingImages} className="workspace-action is-ghost mt-1" onClick={() => { setInput(m.text); setImages(m.images || []); inputRef.current?.focus(); }}>Chỉnh sửa và gửi lại</button>
+        </div>
+        <div className="mt-1 flex items-center justify-end gap-1"><button type="button" disabled={busy || loading || readingImages} className="chat-message-edit" aria-label="Sửa câu hỏi này" title="Đưa nội dung vào ô nhập để sửa và gửi lại" onClick={() => { setInput(m.text); setImages(m.images || []); inputRef.current?.focus(); }}><span className="material-symbols-outlined" aria-hidden="true">edit</span><span>Sửa câu hỏi</span></button><CopyButton text={m.text} label="Sao chép câu hỏi" className="chat-message-copy" /></div>
       </div> : m.role === "system" ? <div key={index} ref={index === messages.length - 1 ? lastMessageRef : null} className="flex flex-col items-start gap-2 border-l-2 border-rule-strong pl-3 sm:flex-row sm:items-center sm:justify-between">
         <p role="status" className="min-w-0 text-xs leading-[1.6] text-ink-muted">{m.text}</p>
         {m.report_id && <button type="button" className="workspace-action" onClick={() => onOpenReport({ report_id: m.report_id })}>Xem báo cáo mới</button>}
@@ -284,7 +290,7 @@ export default function ChatTab({ onOpenImages, contractId, provider, versionId,
         <ChatAnswer text={m.text} legalSources={m.legal_sources} />
         {m.source_clauses?.length > 0 && <p className="text-xs text-ink-muted">Điều hợp đồng đã đối chiếu: {m.source_clauses.join(", ")}</p>}
         <div className="chat-answer-tools">
-          <CopyButton text={m.text} label="Sao chép câu trả lời" className="ml-auto" />
+          <CopyButton text={m.text} label="Sao chép câu trả lời" className="chat-message-copy ml-auto" />
         </div>
         {m.proposals?.length > 0 && <section className="chat-proposal-list" aria-label="Bản sửa được đề xuất">
           <p className="text-xs text-ink-muted">{m.proposals.every(p => p.applied_version_id) ? "Các bản sửa đã áp dụng" : "Bước tiếp theo: mở bản sửa để chỉnh câu chữ và kiểm tra."}</p>
@@ -298,7 +304,7 @@ export default function ChatTab({ onOpenImages, contractId, provider, versionId,
       </div>
     </div>
     <footer className="chat-composer shrink-0 px-4 pb-2 pt-2 sm:px-5">
-      <div className="mx-auto w-full max-w-[56rem] space-y-2">
+      <div className="w-full min-w-0 space-y-2">
         {error && <p role="alert" className="workspace-note is-error"><span className="material-symbols-outlined" aria-hidden="true">error</span><span>{error}</span></p>}
         {notice && <p role="status" className="workspace-note">{notice}</p>}
         {status && <p role="status" className="workspace-note"><span className="material-symbols-outlined" aria-hidden="true">hourglass_top</span><span>{status}</span></p>}
@@ -309,11 +315,11 @@ export default function ChatTab({ onOpenImages, contractId, provider, versionId,
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="text-xs font-medium text-ink-faint">Đính kèm từ báo cáo</p>
-              <p className="mt-1 break-words text-xs font-semibold text-ink">{reportText(discussion.title)}</p>
+              <p className="mt-1 break-words text-ui font-semibold text-ink">{reportText(discussion.title)}</p>
             </div>
             <button type="button" disabled={busy} onClick={onClearDiscussion} className="workspace-action is-ghost"><span className="material-symbols-outlined button-icon" aria-hidden="true" title="Bỏ đính kèm">link_off</span><span className="action-label">Bỏ đính kèm</span></button>
           </div>
-          <details className="content-detail text-xs text-ink-muted">
+          <details className="content-detail text-body text-ink-muted">
             <summary>Trích đoạn đính kèm</summary>
             <blockquote className="max-h-40 overflow-y-auto whitespace-pre-wrap break-words border-l-2 border-rule-strong pl-3 pb-2 leading-[1.6]">{reportText(discussion.excerpt)}</blockquote>
           </details>
@@ -336,20 +342,39 @@ export default function ChatTab({ onOpenImages, contractId, provider, versionId,
       </div>
     </footer>
     </div>
+    <div className="chat-panel-resizer" hidden={!panel} role="separator" tabIndex={0} aria-label="Độ rộng khung bản sửa" aria-orientation="vertical" aria-controls="chat-review-panel" aria-valuemin={30} aria-valuemax={70} aria-valuenow={panelWidth} aria-valuetext={`${Math.round(panelWidth)}% vùng thảo luận`} title="Kéo để chia vùng · Phím ← → để điều chỉnh"
+      onPointerDown={event => {
+        if (event.button !== 0) return;
+        event.preventDefault(); event.currentTarget.focus();
+        event.currentTarget.setPointerCapture(event.pointerId); setResizingPanel(true);
+      }}
+      onPointerMove={event => {
+        if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+        const bounds = splitLayout.current.getBoundingClientRect();
+        if (bounds.width) setPanelWidth(previewWidth((bounds.right - event.clientX) / bounds.width * 100));
+      }}
+      onPointerUp={event => { if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); setResizingPanel(false); }}
+      onPointerCancel={() => setResizingPanel(false)} onLostPointerCapture={() => setResizingPanel(false)}
+      onKeyDown={event => {
+        if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+        event.preventDefault(); event.stopPropagation();
+        setPanelWidth(value => previewWidth(event.key === "Home" ? 30 : event.key === "End" ? 70 : value + (event.key === "ArrowLeft" ? 2 : -2)));
+      }} />
     <aside id="chat-review-panel" className="chat-review-panel" hidden={!panel} aria-labelledby="review-panel-heading" onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); closePanel(); } }}>
       <header className="review-panel-header">
         <div><h3 id="review-panel-heading" ref={panelHeading} tabIndex={-1}>Chỉnh sửa & kiểm tra</h3><p className="workspace-hint mt-1">Sửa câu chữ → Kiểm tra → Đọc kết quả và áp dụng</p></div>
-        <button type="button" className="workspace-action is-ghost" onClick={closePanel}><span className="material-symbols-outlined" aria-hidden="true">arrow_back</span>Về thảo luận</button>
+        <button type="button" className="workspace-action is-ghost" onClick={closePanel}><span className="material-symbols-outlined" aria-hidden="true">close</span>Đóng bản sửa</button>
       </header>
       <div className="review-panel-body">
           {!loading && <ProposalReview key={conversationId} proposals={proposals} proposalId={proposalId} onSelectProposal={setProposalId} onRequestRevision={reviseFromReview} contractId={contractId} conversationId={conversationId} provider={provider} busy={busy} setBusy={setBusy} onApplied={applied} />}
       </div>
     </aside>
     </div>
+    </div>
     <dialog ref={expandedDialog} aria-labelledby="expanded-input-title" onCancel={event => { event.preventDefault(); setExpandedInput(false); }} className="m-auto h-[85dvh] max-h-[calc(100dvh_-_2rem)] w-[calc(100%_-_2rem)] max-w-4xl rounded-xl border border-rule bg-paper-raised p-4 text-ink shadow-soft backdrop:bg-ink/40 sm:p-5">
       <div className="flex h-full min-h-0 flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
-          <h2 id="expanded-input-title" className="text-base font-semibold">Soạn nội dung thảo luận</h2>
+          <h2 id="expanded-input-title" className="text-item font-semibold">Soạn nội dung thảo luận</h2>
           <button type="button" aria-label="Thu gọn ô nhập" title="Thu gọn ô nhập" onClick={() => setExpandedInput(false)} className="workspace-action is-ghost is-icon"><span className="material-symbols-outlined" aria-hidden="true">close_fullscreen</span></button>
         </div>
         <textarea aria-label="Nội dung thảo luận mở rộng" autoFocus value={input} onChange={event => setInput(event.target.value)} disabled={loading} placeholder="Nhập câu hỏi hoặc câu chữ hợp đồng…" className="min-h-0 w-full flex-1 resize-none rounded-lg border border-rule bg-transparent p-3 text-base leading-[1.6]" />

@@ -40,8 +40,8 @@ export default function DiscussionPicker({ contractId, discussion, onClose, onOp
   return <dialog ref={dialog} aria-labelledby="discussion-picker-title" onCancel={event => { event.preventDefault(); if (!busy) onClose(); }}
     className={`m-auto w-[calc(100%_-_2rem)] ${discussion ? "max-w-2xl" : "max-w-md"} max-h-[90dvh] overflow-y-auto rounded-xl border border-rule bg-paper-raised p-5 text-ink shadow-soft backdrop:bg-ink/40`}>
     <form onSubmit={open}>
-      <h2 id="discussion-picker-title" className="text-lg font-semibold">{discussion ? "Mở thảo luận" : "Cuộc trò chuyện mới"}</h2>
-      {discussion && <p className="mt-2 text-sm text-ink-muted break-words">{reportText(discussion.title)}</p>}
+      <h2 id="discussion-picker-title" className="text-item font-semibold">{discussion ? "Mở thảo luận" : "Cuộc trò chuyện mới"}</h2>
+      {discussion && <p className="mt-2 text-body text-ink-muted break-words">{reportText(discussion.title)}</p>}
       <fieldset disabled={busy} className="my-5 min-w-0 space-y-3">
         {discussion && <><legend className="mb-2 text-sm font-medium">Chọn cuộc trò chuyện</legend>
         <label className="flex min-h-11 items-center gap-3 rounded-lg border border-rule p-3 cursor-pointer">
@@ -52,7 +52,7 @@ export default function DiscussionPicker({ contractId, discussion, onClose, onOp
           <input type="radio" name="discussion-mode" checked={mode === "existing"} disabled={loading || !conversations.length} onChange={() => setMode("existing")} />
           <span>Tiếp tục cuộc trò chuyện cũ</span>
         </label>
-        {loading ? <p role="status" className="text-sm text-ink-muted">Đang tải danh sách cuộc trò chuyện…</p> : !conversations.length && <p className="text-sm text-ink-muted">Chưa có cuộc trò chuyện cũ để tiếp tục.</p>}</>}
+        {loading ? <p role="status" className="text-body text-ink-muted">Đang tải danh sách cuộc trò chuyện…</p> : !conversations.length && <p className="text-body text-ink-muted">Chưa có cuộc trò chuyện cũ để tiếp tục.</p>}</>}
         {mode === "new" && <label className="block text-sm font-medium">Góc nhìn
           <SelectField aria-label="Góc nhìn cuộc trò chuyện mới" className="mt-2 w-full" disabled={busy} value={perspective} onChange={event => setPerspective(event.target.value)}>
             <option value="neutral">Trung lập</option><option value="party_a">Bảo vệ bên A</option><option value="party_b">Bảo vệ bên B</option>

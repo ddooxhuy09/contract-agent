@@ -148,8 +148,8 @@ export default function ProvisionGraph({ paths }) {
     return { docs, items, edges, half, fit, y };
   }, [data, docFilter]);
 
-  if (error) return <p className="ui-text text-ink-faint italic mt-3">Không tải được đồ thị: {error}</p>;
-  if (!data) return <p className="ui-text text-ink-faint mt-3">Đang tải đồ thị điều khoản…</p>;
+  if (error) return <p className="text-body text-ink-faint italic mt-3">Không tải được đồ thị: {error}</p>;
+  if (!data) return <p className="text-body text-ink-faint mt-3">Đang tải đồ thị điều khoản…</p>;
   if (!data.nodes.length && data.documents.length < 2) return null;
 
   const project = projector(view, graph.fit);
@@ -272,7 +272,7 @@ export default function ProvisionGraph({ paths }) {
 
   const content = (
     <div className="mt-3 rounded-md border border-rule bg-paper overflow-hidden">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2 border-b border-rule text-[0.8125rem] text-ink-muted">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2 border-b border-rule text-ui text-ink-muted">
         <label className="flex items-center gap-2">
           Văn bản
           <SelectField aria-label="Văn bản"
@@ -389,13 +389,13 @@ export default function ProvisionGraph({ paths }) {
         </g>
       </svg>
 
-      <p className="px-3 pb-1 text-[0.75rem] text-ink-faint">{!expanded && "Bấm vào đồ thị để mở khung lớn · "}Cuộn tại vị trí cần xem để phóng to · Kéo để di chuyển · Bấm một ô để làm nổi bật các đường liên quan</p>
+      <p className="px-3 pb-1 text-meta text-ink-faint">{!expanded && "Bấm vào đồ thị để mở khung lớn · "}Cuộn tại vị trí cần xem để phóng to · Kéo để di chuyển · Bấm một ô để làm nổi bật các đường liên quan</p>
 
       {sel && (
-        <div className="mx-3 mb-2 rounded-md border border-rule bg-paper-raised p-2.5 text-[0.8125rem] text-ink">
+        <div className="mx-3 mb-2 rounded-md border border-rule bg-paper-raised p-2.5 text-ui text-ink">
           <p className="font-semibold">
             {sel.isDoc ? docLabel(sel) : sel.title}
-            {sel.cited && <span className="ml-2 text-[0.75rem] font-medium text-stamp">Đang được trích dẫn</span>}
+            {sel.cited && <span className="ml-2 text-meta font-medium text-stamp">Đang được trích dẫn</span>}
           </p>
           <p className="text-ink-muted mt-0.5">
             {[
@@ -433,7 +433,7 @@ export default function ProvisionGraph({ paths }) {
         </div>
       )}
 
-      <div className="border-t border-rule bg-white p-4 text-[0.8125rem] text-ink-muted">
+      <div className="border-t border-rule bg-white p-4 text-body text-ink-muted">
         <div className="grid gap-5 md:grid-cols-2">
           <section aria-label="Chú thích hiệu lực">
             <h4 className="font-semibold text-ink mb-2">Trạng thái của văn bản / điều khoản</h4>
@@ -445,7 +445,7 @@ export default function ProvisionGraph({ paths }) {
                 </li>
               ))}
             </ul>
-            <div className="flex flex-wrap gap-3 mt-3 text-[0.75rem]">
+            <div className="flex flex-wrap gap-3 mt-3 text-meta">
               <span className="rounded border border-dashed border-slate-600 px-2 py-1">Nguồn đang được trích dẫn</span>
               <span className="rounded border-2 border-blue-600 px-2 py-1">Ô bạn đang chọn</span>
             </div>
@@ -467,10 +467,10 @@ export default function ProvisionGraph({ paths }) {
                 <span>Thuộc cấp trên — ví dụ: Khoản 1 → Điều 62</span>
               </li>}
             </ul>
-            <p className="mt-3 text-[0.75rem]">Đọc theo mũi tên: A → B nghĩa là A sửa đổi, bổ sung hoặc dẫn chiếu đến B, theo nhãn trên đường.</p>
+            <p className="mt-3 text-meta">Đọc theo mũi tên: A → B nghĩa là A sửa đổi, bổ sung hoặc dẫn chiếu đến B, theo nhãn trên đường.</p>
           </section>
         </div>
-        <p className="mt-4 pt-3 border-t border-rule text-[0.75rem]">Hiệu lực lấy từ dữ liệu trong kho. “Sửa đổi / bổ sung” là quan hệ giữa văn bản, không tự xác định hiệu lực của từng điều khoản. Giữ Shift và kéo nếu muốn xoay sơ đồ.</p>
+        <p className="mt-4 pt-3 border-t border-rule text-meta">Hiệu lực lấy từ dữ liệu trong kho. “Sửa đổi / bổ sung” là quan hệ giữa văn bản, không tự xác định hiệu lực của từng điều khoản. Giữ Shift và kéo nếu muốn xoay sơ đồ.</p>
       </div>
     </div>
   );
@@ -479,7 +479,7 @@ export default function ProvisionGraph({ paths }) {
     <dialog ref={dialogRef} aria-labelledby={`${uid}-expanded-title`} onCancel={(event) => { event.preventDefault(); closeExpanded(); }} className="m-auto h-[calc(100dvh_-_2rem)] max-h-none w-[calc(100%_-_2rem)] max-w-none rounded-xl border border-rule bg-paper-raised p-3 text-ink shadow-soft backdrop:bg-ink/40 sm:p-5">
       <div className="flex h-full min-h-0 flex-col">
         <header className="flex shrink-0 items-center justify-between gap-3">
-          <h2 id={`${uid}-expanded-title`} className="text-base font-semibold">Quan hệ giữa các căn cứ pháp luật</h2>
+          <h2 id={`${uid}-expanded-title`} className="text-item font-semibold">Quan hệ giữa các căn cứ pháp luật</h2>
           <button type="button" autoFocus aria-label="Đóng đồ thị phóng to" onClick={closeExpanded} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg hover:bg-quiet-soft/40">
             <span className="material-symbols-outlined" aria-hidden="true">close</span>
           </button>

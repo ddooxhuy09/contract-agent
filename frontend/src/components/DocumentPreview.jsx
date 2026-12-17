@@ -78,18 +78,18 @@ export default function DocumentPreview({ contractId, reportId, filename, images
         setWidth(value => previewWidth(event.key === 'Home' ? 30 : event.key === 'End' ? 70 : value + (event.key === 'ArrowLeft' ? 2 : -2)));
       }} />
     <header className="document-preview-header">
-      <div className="min-w-0 flex-1"><h2 id="document-preview-title" ref={heading} tabIndex={-1} className="text-base font-semibold">{images ? 'Ảnh đính kèm' : 'Nội dung hợp đồng'}</h2><p className="truncate text-xs text-ink-muted" title={filename}>{images ? currentImage?.name : filename}</p></div>
+      <div className="min-w-0 flex-1"><h2 id="document-preview-title" ref={heading} tabIndex={-1} className="text-item font-semibold">{images ? 'Ảnh đính kèm' : 'Nội dung hợp đồng'}</h2><p className="truncate text-xs text-ink-muted" title={filename}>{images ? currentImage?.name : filename}</p></div>
       <button type="button" className="workspace-action is-ghost is-icon" aria-label="Đóng khung xem" onClick={onClose}><span className="material-symbols-outlined" aria-hidden="true">close</span></button>
     </header>
     {!images && <div className="document-preview-controls"><SelectField aria-label="Phiên bản hợp đồng đang xem" value={selected} className="w-full" onChange={event => { setSelected(event.target.value); setSnapshot(null); setOriginal(null); setError(''); }}><option value="original">Bản gốc đã tải lên</option>{versions.filter(item => item.parent_id).map(item => <option key={item.report_id} value={item.report_id}>{item.label} · Nội dung đã sửa</option>)}</SelectField><p className="mt-2 text-xs text-ink-muted">{selected === 'original' ? 'File gốc đã tải lên, giữ nguyên nội dung và định dạng.' : 'Nội dung phiên bản đã sửa, không phải file upload gốc.'}</p></div>}
-    {error ? <div role="alert" className="p-4 text-sm text-stamp"><p>{error}</p><button type="button" className="workspace-action mt-3" onClick={() => { setError(''); setOriginal(null); setRetry(value => value + 1); }}>Thử lại</button></div>
+    {error ? <div role="alert" className="p-4 text-body text-stamp"><p>{error}</p><button type="button" className="workspace-action mt-3" onClick={() => { setError(''); setOriginal(null); setRetry(value => value + 1); }}>Thử lại</button></div>
       : images ? <div className="document-preview-image"><img key={index} src={currentImage?.data_url} alt={currentImage?.name || `Ảnh ${index + 1}`} onError={() => setError('Không tải được ảnh. Vui lòng mở lại ảnh.')} /></div>
-      : selected === 'original' ? !original ? <p role="status" className="p-4 text-sm text-ink-muted">Đang tải file gốc…</p>
+      : selected === 'original' ? !original ? <p role="status" className="p-4 text-body text-ink-muted">Đang tải file gốc…</p>
         : <>
           {original.type === 'application/pdf' ? <iframe className="document-original-frame" src={original.url} title="Hợp đồng PDF gốc đã tải lên" />
             : original.type.startsWith('image/') ? <div className="document-preview-image"><img src={original.url} alt={filename} /></div>
-            : <div className="p-4 text-sm text-ink-muted">Trình duyệt không hỗ trợ xem trực tiếp DOCX.</div>}</>
-      : !ready ? <p role="status" className="p-4 text-sm text-ink-muted">Đang tải nội dung hợp đồng…</p>
+            : <div className="p-4 text-body text-ink-muted">Trình duyệt không hỗ trợ xem trực tiếp DOCX.</div>}</>
+      : !ready ? <p role="status" className="p-4 text-body text-ink-muted">Đang tải nội dung hợp đồng…</p>
       : <div key={selected} className="document-preview-scroll"><article className="document-preview-paper">{snapshot.full_text || 'Phiên bản này chưa có toàn văn hợp đồng.'}</article></div>}
     {images && <footer className="document-preview-navigation"><button type="button" className="workspace-action is-ghost is-icon" aria-label="Ảnh trước" disabled={index === 0} onClick={() => { setError(''); setIndex(value => value - 1); }}><span className="material-symbols-outlined" aria-hidden="true">chevron_left</span></button><span role="status" className="text-sm tabular-nums">Ảnh {index + 1} / {images.length}</span><button type="button" className="workspace-action is-ghost is-icon" aria-label="Ảnh tiếp theo" disabled={index === images.length - 1} onClick={() => { setError(''); setIndex(value => value + 1); }}><span className="material-symbols-outlined" aria-hidden="true">chevron_right</span></button></footer>}
   </aside>;

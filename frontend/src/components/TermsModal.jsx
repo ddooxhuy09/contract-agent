@@ -19,7 +19,7 @@ const TONES = {
 function Paras({ items }) {
   if (!items?.length) return null;
   return items.map((text) => (
-    <p key={text} className="text-[0.9375rem] text-ink-muted leading-[1.6]">
+    <p key={text} className="text-body text-ink-muted leading-[1.6]">
       {text}
     </p>
   ));
@@ -30,9 +30,9 @@ function List({ items, ordered = false }) {
   return (
     <ul className="space-y-1.5">
       {items.map((text, i) => (
-        <li key={text} className="flex gap-2.5 text-[0.9375rem] text-ink-muted leading-[1.6]">
+        <li key={text} className="flex gap-2.5 text-body text-ink-muted leading-[1.6]">
           {ordered ? (
-            <span className="w-5 h-5 mt-0.5 rounded-full bg-quiet-soft text-quiet text-[0.75rem] font-semibold flex items-center justify-center shrink-0">
+            <span className="w-5 h-5 mt-0.5 rounded-full bg-quiet-soft text-quiet text-meta font-semibold flex items-center justify-center shrink-0">
               {i + 1}
             </span>
           ) : (
@@ -57,7 +57,7 @@ function Section({ section, index, open, onToggle }) {
         <span className="w-8 h-8 rounded-lg bg-quiet-soft text-quiet flex items-center justify-center shrink-0">
           <span className="material-symbols-outlined !text-[1.125rem]">{section.icon}</span>
         </span>
-        <span className="flex-1 min-w-0 text-[0.9375rem] font-semibold text-ink leading-snug">
+        <span className="flex-1 min-w-0 text-body font-semibold text-ink leading-snug">
           <span className="text-ink-faint font-medium mr-1.5">{index + 1}.</span>
           {section.title}
         </span>
@@ -67,7 +67,7 @@ function Section({ section, index, open, onToggle }) {
         <div className="px-4 pb-4 pt-3 space-y-3 border-t border-rule bg-paper/40">
           <Paras items={section.paragraphs} />
           <List items={section.bullets} />
-          {section.subtitle && <p className="text-[0.875rem] font-semibold text-ink pt-1">{section.subtitle}</p>}
+          {section.subtitle && <p className="text-body font-semibold text-ink pt-1">{section.subtitle}</p>}
           <List items={section.numbered} ordered />
           {section.after?.length > 0 && (
             <div className="rounded-lg border border-quiet/20 bg-quiet-soft/60 px-3.5 py-3 space-y-2">
@@ -128,10 +128,10 @@ export default function TermsModal({ open, onClose, onAccept }) {
               </span>
             </span>
             <div className="min-w-0 flex-1">
-              <h2 id="terms-title" className="text-[1.125rem] font-semibold text-ink leading-snug">
+              <h2 id="terms-title" className="text-item font-semibold text-ink leading-snug">
                 {TERMS_TITLE}
               </h2>
-              <p className="text-[0.8125rem] text-ink-faint mt-0.5">
+              <p className="text-meta text-ink-faint mt-0.5">
                 {TERMS_PRODUCT} · Phiên bản {TERMS_VERSION} · Hiệu lực {TERMS_EFFECTIVE_DATE}
               </p>
             </div>
@@ -148,10 +148,10 @@ export default function TermsModal({ open, onClose, onAccept }) {
         </header>
 
         <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 space-y-4 bg-paper/50">
-          <p className="text-[0.9375rem] text-ink-muted leading-[1.6]">{TERMS_INTRO}</p>
+          <p className="text-body text-ink-muted leading-[1.6]">{TERMS_INTRO}</p>
 
           <div>
-            <h3 className="text-[0.75rem] font-semibold uppercase tracking-wide text-ink-faint mb-2.5">
+            <h3 className="text-body font-semibold uppercase tracking-wide text-ink-faint mb-2.5">
               4 điều quan trọng nhất
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -163,9 +163,9 @@ export default function TermsModal({ open, onClose, onAccept }) {
                         {h.icon}
                       </span>
                     </span>
-                    <p className="text-[0.9375rem] font-semibold text-ink leading-snug">{h.title}</p>
+                    <p className="text-body font-semibold text-ink leading-snug">{h.title}</p>
                   </div>
-                  <p className="text-[0.875rem] text-ink-muted leading-[1.6]">{h.text}</p>
+                  <p className="text-body text-ink-muted leading-[1.6]">{h.text}</p>
                 </div>
               ))}
             </div>
@@ -173,11 +173,11 @@ export default function TermsModal({ open, onClose, onAccept }) {
 
           <div>
             <div className="flex items-center justify-between mb-2.5">
-              <h3 className="text-[0.75rem] font-semibold uppercase tracking-wide text-ink-faint">Nội dung chi tiết</h3>
+              <h3 className="text-body font-semibold uppercase tracking-wide text-ink-faint">Nội dung chi tiết</h3>
               <button
                 type="button"
                 onClick={() => setOpenIds(allOpen ? new Set() : new Set(TERMS_SECTIONS.map((s) => s.id)))}
-                className="text-[0.8125rem] font-medium text-quiet hover:underline"
+                className="text-ui font-medium text-quiet hover:underline"
               >
                 <span className="material-symbols-outlined button-icon" aria-hidden="true" title={allOpen ? "Thu gọn tất cả" : "Mở rộng tất cả"}>{allOpen ? "unfold_less" : "unfold_more"}</span><span className="sr-only">{allOpen ? "Thu gọn tất cả" : "Mở rộng tất cả"}</span>
               </button>
@@ -200,12 +200,12 @@ export default function TermsModal({ open, onClose, onAccept }) {
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2.5 rounded-lg border border-rule bg-paper-raised text-[0.875rem] font-medium text-ink-muted hover:text-ink hover:bg-paper transition-colors"
+            className="px-4 py-2.5 rounded-lg border border-rule bg-paper-raised text-ui font-medium text-ink-muted hover:text-ink hover:bg-paper transition-colors"
           ><span className="material-symbols-outlined button-icon" aria-hidden="true" title="Đóng">close</span><span className="action-label">Đóng</span></button>
           <button
             type="button"
             onClick={onAccept}
-            className="px-5 py-2.5 rounded-lg bg-quiet text-white text-[0.875rem] font-semibold shadow-sm hover:bg-quiet/90 transition-colors"
+            className="px-5 py-2.5 rounded-lg bg-quiet text-white text-ui font-semibold shadow-sm hover:bg-quiet/90 transition-colors"
           ><span className="material-symbols-outlined button-icon" aria-hidden="true" title="Đồng ý và tiếp tục">check</span><span className="action-label">Đồng ý và tiếp tục</span></button>
         </footer>
       </div>

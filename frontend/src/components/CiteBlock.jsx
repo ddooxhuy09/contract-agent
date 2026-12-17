@@ -37,7 +37,7 @@ export default function CiteBlock({ cite, compact = false, defaultExpanded = fal
       {body.text ? (
         <div className="mt-2 pl-6">
           <blockquote
-            className={`text-sm leading-[1.6] text-ink-muted whitespace-pre-wrap break-words ${
+            className={`text-body leading-[1.6] text-ink-muted whitespace-pre-wrap break-words ${
               long && !full ? "line-clamp-3" : ""
             }`}
           >
@@ -45,7 +45,7 @@ export default function CiteBlock({ cite, compact = false, defaultExpanded = fal
           </blockquote>
         </div>
       ) : (
-        <p className="mt-2 pl-6 ui-text text-ink-faint italic">Chưa lấy được nội dung điều luật.</p>
+        <p className="mt-2 pl-6 text-body text-ink-faint italic">Chưa lấy được nội dung điều luật.</p>
       )}
       <div className="mt-1.5 ml-6 flex flex-wrap items-center gap-x-4 gap-y-1">
         {long && <button type="button" onClick={() => setFull(v => !v)} aria-expanded={full}

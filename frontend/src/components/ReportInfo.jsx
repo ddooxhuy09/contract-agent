@@ -27,7 +27,7 @@ export default function ReportInfo({ label, children }) {
     <button ref={trigger} id={`${id}-label`} type="button" aria-label={label} aria-expanded={open} aria-controls={id} popoverTarget={id} onClick={position} className="flex min-h-11 min-w-11 items-center justify-center rounded-full text-quiet hover:bg-quiet-soft">
       <span className="material-symbols-outlined" aria-hidden="true">info</span>
     </button>
-    <div ref={panel} id={id} popover="auto" aria-labelledby={`${id}-label`} onToggle={event => setOpen(event.newState === "open")} className="fixed inset-auto m-0 overflow-y-auto rounded-lg border border-rule bg-paper-raised p-4 text-left text-sm leading-[1.6] text-ink-muted shadow-soft">
+    <div ref={panel} id={id} popover="auto" aria-labelledby={`${id}-label`} onToggle={event => setOpen(event.newState === "open")} className="fixed inset-auto m-0 overflow-y-auto rounded-lg border border-rule bg-paper-raised p-4 text-left text-body leading-[1.6] text-ink-muted shadow-soft">
       {children}
     </div>
   </span>;

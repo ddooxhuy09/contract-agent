@@ -65,7 +65,7 @@ export default function UploadScreen({ onSubmit, statusText, phase, error, mainC
         <div className="workspace-heading mb-4 max-w-2xl">
           <p className="workspace-eyebrow">HỢP ĐỒNG MỚI</p>
           <h1 className="page-title">Tải hợp đồng lên</h1>
-          <p className="ui-text text-ink-muted mt-1">
+          <p className="text-body text-ink-muted mt-1">
             Trích xuất điều khoản và nhận ý kiến rủi ro pháp lý.
           </p>
         </div>
@@ -113,15 +113,15 @@ export default function UploadScreen({ onSubmit, statusText, phase, error, mainC
           </span>
           {selectedFile ? (
             <>
-              <h2 className="text-[1rem] font-semibold text-ink mb-0.5 text-center break-all px-2">
+              <h2 className="text-body font-semibold text-ink mb-0.5 text-center break-all px-2">
                 {selectedFile.name}
               </h2>
-              <p className="text-[0.8125rem] text-ink-muted">Nhấn để chọn tệp khác</p>
+              <p className="text-ui text-ink-muted">Nhấn để chọn tệp khác</p>
             </>
           ) : (
             <>
-              <h2 className="text-[1rem] font-semibold text-ink mb-0.5">Kéo thả hoặc chọn tệp</h2>
-              <p className="text-[0.8125rem] text-ink-muted">DOCX, PDF hoặc ảnh (OCR)</p>
+              <h2 className="text-body font-semibold text-ink mb-0.5">Kéo thả hoặc chọn tệp</h2>
+              <p className="text-ui text-ink-muted">DOCX, PDF hoặc ảnh (OCR)</p>
             </>
           )}
 
@@ -129,7 +129,7 @@ export default function UploadScreen({ onSubmit, statusText, phase, error, mainC
         </div>
 
         {(localError || error) && (
-          <p role="alert" className="mt-3 max-w-2xl px-3.5 py-2.5 rounded-xl bg-stamp-soft text-stamp text-[0.875rem] font-medium">
+          <p role="alert" className="mt-3 max-w-2xl px-3.5 py-2.5 rounded-xl bg-stamp-soft text-stamp text-ui font-medium">
             {localError || error}
           </p>
         )}
@@ -145,10 +145,10 @@ export default function UploadScreen({ onSubmit, statusText, phase, error, mainC
               className="mt-1 w-4 h-4 rounded border-rule accent-quiet shrink-0 cursor-pointer disabled:cursor-not-allowed"
             />
             <div className="min-w-0">
-              <label htmlFor="accept-terms" className="text-[0.875rem] text-ink leading-[1.6] cursor-pointer">
+              <label htmlFor="accept-terms" className="text-ui text-ink leading-[1.6] cursor-pointer">
                 Đã đọc và chấp nhận các điều khoản
               </label>
-              <p className="text-[0.8125rem] text-ink-faint leading-[1.6] mt-0.5">
+              <p className="text-ui text-ink-faint leading-[1.6] mt-0.5">
                 <button
                   type="button"
                   onClick={openTerms}
@@ -161,7 +161,7 @@ export default function UploadScreen({ onSubmit, statusText, phase, error, mainC
           <div className="flex flex-col xs:flex-row xs:flex-wrap xs:items-center gap-2.5">
             {models.length > 0 && (
               <div className="flex items-center gap-2.5 min-w-0">
-                <span id="model-label" className="text-[0.8125rem] font-medium text-ink-muted shrink-0">
+                <span id="model-label" className="text-ui font-medium text-ink-muted shrink-0">
                   Chế độ
                 </span>
                 <div role="radiogroup" aria-labelledby="model-label" className="flex flex-wrap gap-1.5 p-1 rounded-xl bg-surface-container">
@@ -170,7 +170,7 @@ export default function UploadScreen({ onSubmit, statusText, phase, error, mainC
                     return (
                       <label
                         key={m.provider}
-                        className={`relative inline-flex items-center min-h-11 px-3.5 py-1.5 rounded-md text-[0.875rem] font-medium transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-quiet has-[:focus-visible]:outline-offset-2 ${busy ? "cursor-not-allowed opacity-50" : "cursor-pointer"} ${
+                        className={`relative inline-flex items-center min-h-11 px-3.5 py-1.5 rounded-md text-ui font-medium transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-quiet has-[:focus-visible]:outline-offset-2 ${busy ? "cursor-not-allowed opacity-50" : "cursor-pointer"} ${
                           active
                             ? "bg-paper-raised text-quiet shadow-sm"
                             : "text-ink-muted hover:text-ink"
@@ -187,7 +187,7 @@ export default function UploadScreen({ onSubmit, statusText, phase, error, mainC
 
             <button
               type="button"
-              className="xs:ml-auto px-5 py-2.5 bg-quiet text-white text-[0.875rem] font-semibold rounded-lg shadow-sm hover:bg-quiet/90 transition-colors flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
+              className="xs:ml-auto px-5 py-2.5 bg-quiet text-white text-ui font-semibold rounded-lg shadow-sm hover:bg-quiet/90 transition-colors flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
               disabled={!canSubmit}
               title={
                 !selectedFile

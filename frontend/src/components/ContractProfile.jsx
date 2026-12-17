@@ -6,9 +6,9 @@ function Field({ label, value, icon }) {
     <div className="min-w-0 flex gap-2.5">
       <span className="material-symbols-outlined text-ink-faint !text-[1.25rem] mt-0.5 shrink-0">{icon}</span>
       <div className="min-w-0">
-        <dt className="text-[0.75rem] text-ink-faint">{label}</dt>
+        <dt className="text-meta text-ink-faint">{label}</dt>
         <dd
-          className={`text-[0.9375rem] font-medium break-words ${value ? "text-ink" : "text-ink-faint"}`}
+          className={`text-body font-medium break-words ${value ? "text-ink" : "text-ink-faint"}`}
           title={value || undefined}
         >
           {formatDisplayText(value) || "Không xác định"}
@@ -36,7 +36,7 @@ export default function ContractProfile({ analysis, defaultOpen = true }) {
         <span className="material-symbols-outlined text-quiet">description</span>
         <span className="section-title shrink-0">Hồ sơ hợp đồng</span>
         {!open && (
-          <span className="hidden md:flex flex-1 min-w-0 items-center gap-2 text-[0.8125rem] text-ink-muted truncate">
+          <span className="hidden md:flex flex-1 min-w-0 items-center gap-2 text-ui text-ink-muted truncate">
             {[analysis.contract_type, duration].filter(Boolean).join("  ·  ")}
           </span>
         )}
@@ -57,16 +57,16 @@ export default function ContractProfile({ analysis, defaultOpen = true }) {
           </dl>
 
           <div>
-            <p className="text-[0.75rem] font-medium text-ink-faint uppercase tracking-wide mb-2">Các bên tham gia</p>
+            <p className="text-meta font-medium text-ink-faint uppercase tracking-wide mb-2">Các bên tham gia</p>
             {analysis.parties?.length ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {analysis.parties.map((party, idx) => (
                   <div key={idx} className="rounded-xl border border-rule p-3 bg-paper/60">
-                    <p className="text-[0.75rem] font-semibold uppercase tracking-wide text-quiet mb-1 line-clamp-2">
+                    <p className="text-meta font-semibold uppercase tracking-wide text-quiet mb-1 line-clamp-2">
                       {party.role || `Bên ${idx + 1}`}
                     </p>
-                    <p className="text-[0.9375rem] font-semibold text-ink break-words">{party.name}</p>
-                    <div className="mt-1.5 space-y-0.5 text-[0.8125rem] text-ink-muted">
+                    <p className="text-body font-semibold text-ink break-words">{party.name}</p>
+                    <div className="mt-1.5 space-y-0.5 text-body text-ink-muted">
                       {party.id_number && <p>CCCD/CMND: {party.id_number}</p>}
                       {party.tax_id && <p>MST: {party.tax_id}</p>}
                       {party.representative && <p>Đại diện: {party.representative}</p>}
@@ -76,7 +76,7 @@ export default function ContractProfile({ analysis, defaultOpen = true }) {
                 ))}
               </div>
             ) : (
-              <p className="ui-text text-ink-muted">Không trích xuất được thông tin các bên.</p>
+              <p className="text-body text-ink-muted">Không trích xuất được thông tin các bên.</p>
             )}
           </div>
         </div>
