@@ -46,9 +46,10 @@ def test_referenced_clause_is_retrieved_for_this_contract_and_used_for_legal_sea
     class Repo:
         def get_text_by_clause(self, contract_id, number):
             lookups.append((contract_id, number))
-            if number == "1":
-                return None
             return "Điều 24. Bảo hiểm. Công ty không đóng bảo hiểm xã hội bắt buộc."
+
+        def list_clauses(self, contract_id):
+            return [("1", "Điều 1. Thông tin các bên")]
 
     async def no_memory(_):
         return ""
@@ -68,7 +69,7 @@ def test_referenced_clause_is_retrieved_for_this_contract_and_used_for_legal_sea
         "messages": [HumanMessage(content=question)], "contract_id": "owned-contract",
         "as_of_date": "2026-11-18",
     }))
-    assert lookups == [("owned-contract", "24"), ("owned-contract", "1")]
+    assert lookups == [("owned-contract", "24")]
     assert "24" in result["_valid_clause_numbers"]
     assert "không đóng bảo hiểm xã hội" in legal_calls[0][0]
     assert legal_calls[0][1]["as_of_date"] == "2026-11-18"

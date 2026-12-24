@@ -116,13 +116,13 @@ def test_checker_timeout_is_distinct_from_unsupported_answer(monkeypatch, caplog
 
 
 @pytest.mark.parametrize('in_scope,uncovered', [(False, False), (True, True)])
-def test_repair_gets_specific_checker_issue_without_weakening_rejection(monkeypatch, caplog, in_scope, uncovered):
+def test_repair_gets_specific_checker_issue_without_weakening_rejection(coverage_partition, monkeypatch, caplog, in_scope, uncovered, checker_review):
     caplog.set_level('INFO', logger='contractlens')
     issue = 'PRIVATE_ISSUE: bỏ thông tin hai bên và chuyển sang thủ tục không được hỏi.'
 
     async def invoke(*args, **kwargs):
-        return json.dumps({'in_scope': in_scope, 'supported': False, 'issues': [issue],
-                           'provision_checks': [{'provision_id': 'L1.1', 'relevant': True, 'covered': not uncovered}]})
+        return json.dumps(checker_review({'contract_facts_supported': True, 'in_scope': in_scope, 'supported': False, 'issues': [issue],
+                           'provision_checks': coverage_partition([{'provision_id': 'L1.1', 'relevant': True, 'covered': not uncovered}])}, args[-1]))
 
     monkeypatch.setattr(qa, 'ainvoke_masked', invoke)
     monkeypatch.setattr(qa, 'get_chat_model', lambda *a, **kw: object())
@@ -136,16 +136,16 @@ def test_repair_gets_specific_checker_issue_without_weakening_rejection(monkeypa
 
 
 @pytest.mark.parametrize('reviews,code', [
-    ([], 'checker_coverage_incomplete'),
+    ([], 'checker_coverage_schema'),
     ([{'provision_id': 'L1.1', 'relevant': True, 'covered': False}], 'checker_relevant_provision_uncovered'),
     ([{'provision_id': 'L1.1', 'relevant': True, 'covered': None}], 'checker_coverage_schema'),
 ])
-def test_checker_positive_verdict_still_reports_missing_coverage(monkeypatch, caplog, reviews, code):
+def test_checker_positive_verdict_still_reports_missing_coverage(coverage_partition, monkeypatch, caplog, reviews, code, checker_review):
     caplog.set_level('INFO', logger='contractlens')
 
     async def invoke(*args, **kwargs):
-        return json.dumps({'in_scope': True, 'supported': True, 'issues': [],
-                           'legal_claims': [], 'provision_checks': reviews})
+        return json.dumps(checker_review({'contract_facts_supported': True, 'in_scope': True, 'supported': True, 'issues': [],
+                           'legal_claims': [], 'provision_checks': coverage_partition(reviews)}, args[-1]))
 
     monkeypatch.setattr(qa, 'ainvoke_masked', invoke)
     monkeypatch.setattr(qa, 'get_chat_model', lambda *a, **kw: object())

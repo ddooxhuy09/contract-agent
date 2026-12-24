@@ -66,6 +66,7 @@ def test_referenced_clause_does_not_displace_question_intent_after_query_rewrite
 
     def augment(docs, focus, *args, **kwargs):
         seen["focus"] = focus
+        seen['contract_context'] = kwargs['contract_context']
         return docs
 
     async def no_memory(_):
@@ -81,7 +82,8 @@ def test_referenced_clause_does_not_displace_question_intent_after_query_rewrite
             }
         )
     )
-    assert question in seen["focus"] and clause in seen["focus"]
+    assert question in seen["focus"] and clause not in seen["focus"]
+    assert clause in seen['contract_context']
     assert topic_articles(seen["focus"])[:2] == (21, 188)
     assert topic_articles(
         "Hợp đồng có bắt buộc ghi đầy đủ thủ tục kỷ luật và quyền khiếu nại không?"

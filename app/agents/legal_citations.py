@@ -510,12 +510,22 @@ def trim_to_provision(text: str | None, khoan: int | None = None, *, max_chars: 
     """
     cleaned = re.sub(r"<!--.*?-->", " ", text or "", flags=re.DOTALL).replace("**", "").replace("__", "")
     out: list[str] = []
+    provision_started = False
     for raw in cleaned.splitlines():
         line = raw.strip()
         if not line:
             continue
-        if out and re.match(r"^(?:#+\s*)?Điều\s+\d+\s*\.", line):
-            break  # next article
+        heading = re.match(r"^(?:#+\s*)?Điều\s+\d+\s*\.", line)
+        if heading:
+            if provision_started:
+                break
+            provision_started = True
+        elif not re.fullmatch(
+            r"(?:Luật|Bộ luật|Hiến pháp|Nghị định|Thông tư|Nghị quyết|Quyết định|Văn bản hợp nhất)\b[^.;:!?]*",
+            line,
+            re.I,
+        ):
+            provision_started = True
         m = re.match(r"^(\d+)\.\s", line)
         if khoan and m and int(m.group(1)) > khoan:
             break  # next khoản

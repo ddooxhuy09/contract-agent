@@ -1,5 +1,6 @@
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -38,6 +39,13 @@ class Settings(BaseSettings):
     # if the judge does not confirm a violation, the rule risk is downgraded to "info" instead of standing alone.
     # Both off by default (= the configuration evaluated in chapter 5); see docs/NHAT_KY_THAY_DOI.md.
     judge_finding_types: bool = False
+    vilao_judge_reasoning_effort: Literal['provider_default', 'none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] = 'none'
+    vilao_judge_max_tokens: int = Field(default=65536, ge=0)
+    vilao_extraction_reasoning_effort: Literal['provider_default', 'none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] = 'none'
+    vilao_extraction_max_tokens: int = Field(default=65536, ge=0)
+    vilao_qa_planner_reasoning_effort: Literal['provider_default', 'none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] = 'none'
+    vilao_qa_generation_reasoning_effort: Literal['provider_default', 'none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] = 'none'
+    vilao_qa_checker_reasoning_effort: Literal['provider_default', 'none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] = 'none'
     red_flag_llm_verify: bool = False
 
     @property

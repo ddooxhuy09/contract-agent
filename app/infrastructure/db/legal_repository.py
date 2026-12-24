@@ -865,7 +865,7 @@ class PgLegalChunkRepository:
                         WHERE c.doc_id = %s AND c.path::text ~ %s
                           AND (d.eff_from IS NULL OR d.eff_from <= %s)
                           AND (d.eff_to IS NULL OR d.eff_to > %s)
-                          AND (c.is_effective OR (d.status_flag = 2 AND d.eff_to > %s))
+                          AND (c.is_effective OR d.status_flag = 4 OR (d.status_flag = 2 AND d.eff_to > %s))
                           AND NOT EXISTS (
                             SELECT 1 FROM (
                               SELECT path, eff_from, eff_to FROM legal_articles WHERE c.path <@ path

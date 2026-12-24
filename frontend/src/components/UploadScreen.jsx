@@ -11,7 +11,7 @@ function isAccepted(file) {
   return ACCEPTED_EXTENSIONS.some((ext) => name.endsWith(ext));
 }
 
-export default function UploadScreen({ onSubmit, statusText, phase, error, mainClassName }) {
+export default function UploadScreen({ onSubmit, statusText, phase, error, mainClassName, analysisPaused }) {
   const [dragActive, setDragActive] = useState(false);
   const [selectedFile, setSelectedFile] = useState(null);
   const [localError, setLocalError] = useState(null);
@@ -125,7 +125,7 @@ export default function UploadScreen({ onSubmit, statusText, phase, error, mainC
             </>
           )}
 
-          {busy && <AnalysisProgress phase={phase} />}
+          {busy && <AnalysisProgress phase={phase} paused={analysisPaused} />}
         </div>
 
         {(localError || error) && (

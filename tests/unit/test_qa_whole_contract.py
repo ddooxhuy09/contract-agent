@@ -123,10 +123,11 @@ def test_priority_question_passes_current_clauses_to_generate_and_publishes_veri
     monkeypatch.setattr(qa, 'augment_legal_evidence', lambda docs, *a, **kw: docs)
     monkeypatch.setattr(qa, '_general_legal_query', lambda *a: {'relevant_contract_clauses': []})
     def get_model(*a, **kwargs):
-        assert kwargs == {'json_mode': True, **({'reasoning_effort': 'low', 'stream': True} if llm_provider == 'vilao' else {})}
+        assert kwargs == {'json_mode': True, **({'reasoning_effort': 'none', 'stream': True} if llm_provider == 'vilao' else {})}
         return Model()
 
-    monkeypatch.setattr(qa, 'get_settings', lambda: SimpleNamespace(llm_provider=llm_provider))
+    monkeypatch.setattr(qa, 'get_settings', lambda: SimpleNamespace(
+        llm_provider=llm_provider, vilao_qa_checker_reasoning_effort='none', vilao_qa_generation_reasoning_effort='none'))
     monkeypatch.setattr(qa, 'get_chat_model', get_model)
     monkeypatch.setattr(qa, '_grounding_feedback', checker)
     monkeypatch.setattr(qa, 'save_qa_memory', no_memory)

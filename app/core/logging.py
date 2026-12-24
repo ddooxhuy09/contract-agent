@@ -49,6 +49,12 @@ def error_metadata(error: BaseException) -> dict:
     return {"error_code": code, "error_type": type(error).__name__, "http_status": status}
 
 
+def diagnostic_context_fields() -> dict:
+    """Safe correlation fields for per-request usage; never includes document content."""
+    context = _diagnostic_context.get()
+    return {key: context[key] for key in ("stage", "parent_stage", "trace_id") if key in context}
+
+
 def diagnostic_event(event: str, *, status: str = "ok", **fields) -> None:
     record = {**_diagnostic_context.get(), "event": event, "status": status, **fields}
     level = logging.ERROR if status == "failed" else logging.WARNING if status in {"rejected", "warning"} else logging.INFO

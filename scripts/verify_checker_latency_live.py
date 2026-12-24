@@ -23,19 +23,44 @@ class VerdictMetrics(BaseCallbackHandler):
 
     def __init__(self):
         self.metrics = {}
+        self._provisions = {}
+
+    def on_chat_model_start(self, serialized, messages, **kwargs):
+        try:
+            payload = json.loads(messages[0][-1].content.split('>', 1)[1].rsplit('<', 1)[0])
+            if isinstance(payload.get('provisions'), dict):
+                self._provisions[kwargs.get('run_id')] = payload['provisions']
+        except (AttributeError, IndexError, TypeError, ValueError):
+            pass
 
     def on_llm_end(self, response, **kwargs):
         message = response.generations[0][0].message
         verdict = parse_json_object(message.content) or {}
-        self.metrics = {
+        provisions = self._provisions.pop(kwargs.get('run_id'), {})
+        if 'supported' not in verdict:
+            reviews = verdict.get('statement_checks')
+            self.metrics.update({
+                'fact_finish_reason': message.response_metadata.get('finish_reason'),
+                'fact_input_tokens': (message.usage_metadata or {}).get('input_tokens'),
+                'fact_output_tokens': (message.usage_metadata or {}).get('output_tokens'),
+                'fact_verdict_parsed': isinstance(reviews, dict) and bool(reviews)
+                and all(isinstance(review, dict) and review.get('status') in (
+                    'supported', 'unsupported', 'out_of_scope', 'missing_facts') for review in reviews.values()),
+            })
+            return
+        coverage = qa._decode_provision_checks(verdict.get('provision_checks'), provisions)
+        returned = (sum(len(values) for values in coverage.values())
+                    if isinstance(coverage, dict) and all(isinstance(values, list)
+                                                         for values in coverage.values()) else None)
+        self.metrics.update({
             'finish_reason': message.response_metadata.get('finish_reason'),
             'input_tokens': (message.usage_metadata or {}).get('input_tokens'),
             'output_tokens': (message.usage_metadata or {}).get('output_tokens'),
             'verdict_parsed': isinstance(verdict.get('supported'), bool) and isinstance(verdict.get('in_scope'), bool),
             'supported': verdict.get('supported'),
             'in_scope': verdict.get('in_scope'),
-            'returned_provisions': len(verdict.get('provision_checks') or []),
-        }
+            'returned_provisions': returned,
+        })
 
 
 def cases():
@@ -110,7 +135,9 @@ async def run(output):
                 entry = {'mode': mode, 'case': name, 'elapsed_seconds': round(time.perf_counter() - started, 2),
                          'accepted': accepted, 'expected_accepted': expected, **metrics.metrics}
                 entry['passed'] = (accepted == expected and metrics.metrics.get('verdict_parsed') is True
-                                   and metrics.metrics.get('finish_reason') == 'stop')
+                                   and metrics.metrics.get('fact_verdict_parsed') is True
+                                   and metrics.metrics.get('finish_reason') == 'stop'
+                                   and metrics.metrics.get('fact_finish_reason') == 'stop')
                 results.append(entry)
                 (output / 'results.json').write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding='utf-8')
                 print(json.dumps(entry, ensure_ascii=False), flush=True)

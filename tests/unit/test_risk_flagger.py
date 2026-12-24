@@ -33,9 +33,6 @@ class _Rag:
         self.calls.append((title, summary, kwargs))
         return self.hits
 
-    def format_context(self, hits, max_chars):
-        return f"RAG-CTX({len(hits)},{max_chars})"
-
 
 def _hit(role="seed", note=None):
     meta = {"role": role}
@@ -47,7 +44,7 @@ def _hit(role="seed", note=None):
 @pytest.fixture
 def env(monkeypatch):
     """Faked collaborators; tests tweak the returned namespace."""
-    state = SimpleNamespace(llm_outputs=[], prompts=[], json_modes=[], legal_calls=[], rag=None, legal_text="Luật")
+    state = SimpleNamespace(llm_outputs=[], prompts=[], json_modes=[], reasoning_efforts=[], legal_calls=[], formatted_counts=[], rag=None, legal_text="Luật")
 
     monkeypatch.setattr(rf, "get_contract_chunks", lambda: _Repo())
     monkeypatch.setattr(rf, "get_graph_rag", lambda: state.rag)
@@ -64,11 +61,16 @@ def env(monkeypatch):
 
     monkeypatch.setattr(rf, "retrieve_legal", fake_retrieve_legal)
     monkeypatch.setattr(rf, "retrieve_general_legal", lambda *args, **kwargs: [])
-    monkeypatch.setattr(rf, "format_legal_context", lambda docs, max_chars: f"LEGAL-CTX({len(docs)})")
+    def format_context(docs, max_chars):
+        state.formatted_counts.append(len(docs))
+        return f"LEGAL-CTX({len(docs)})"
 
-    def fake_chat(prompt, provider=None, *, json_mode=False):
+    monkeypatch.setattr(rf, "format_legal_context", format_context)
+
+    def fake_chat(prompt, provider=None, *, json_mode=False, reasoning_effort=None, max_completion_tokens=None):
         state.prompts.append(prompt)
         state.json_modes.append(json_mode)
+        state.reasoning_efforts.append(reasoning_effort)
         return state.llm_outputs.pop(0)
 
     monkeypatch.setattr(rf, "chat_completion", fake_chat)
@@ -108,6 +110,58 @@ def test_fallback_retrieval_arguments(env):
     assert query == f"Chấm dứt {scope}"
     assert kwargs == {"k": 4, "title": "Chấm dứt", "summary": scope, "contract_type": "HĐLĐ", "as_of_date": None}
     assert "LEGAL-CTX(1)" in env.prompts[0]
+    assert env.formatted_counts == [1]
+
+
+def test_ocr_clause_adds_termination_sources_and_keeps_raw_text_for_judge(env, monkeypatch):
+    body = ("b) Bên A có quyền đơn phương chấm đứt thực hiện hợp đồng "
+            "và yêu cầu bởi thường thiệt hại.\nChỉ trả lương theo thỏa thuận.")
+    clause = Clause(clause_number="9", title="Quyền và nghĩa vụ", summary=body)
+    seen = []
+    monkeypatch.setattr(rf, "_resolve_clause_text", lambda *a: body)
+
+    def augment(docs, focus, as_of_date, **kwargs):
+        seen.append((focus, kwargs["articles"]))
+        return docs
+
+    monkeypatch.setattr(rf, "augment_legal_evidence", augment)
+    judged = []
+    def judge(prompt, *args, **kwargs):
+        judged.append((prompt, kwargs))
+        return {"severity": "ok", "loai": "khong_co", "issue": ""}
+
+    monkeypatch.setattr(rf, "_judge", judge)
+    rf.evaluate_clause(clause, contract_type="Hợp đồng lao động")
+    assert {35, 36, 48, 40, 94, 97, 95} <= set(seen[0][1])
+    assert body in seen[0][0]
+    assert body in judged[0][0] and judged[0][1]["clause_text"] == body
+    assert "đơn phương chấm dứt" not in judged[0][1]["quote_text"]
+
+
+@pytest.mark.parametrize("body, articles, laws", [
+    ("Mưc luơng: 5.300.000 đòng.", {90, 91}, ["Nghị định quy định mức lương tối thiểu"]),
+    ("Dư liêu cá nhản của người lao động.", set(), ["Luật Bảo vệ dữ liệu cá nhân"]),
+    ("Sơ hưu tri tuệ của người lao động.", set(), [
+        "Luật Sở hữu trí tuệ", "Luật sửa đổi, bổ sung một số điều của Luật Sở hữu trí tuệ"]),
+    ("Lảm đêm theo thỏa thuận.", {106}, []),
+])
+def test_ocr_other_topics_use_specialized_lookups_without_rewriting_queries(env, monkeypatch, body, articles, laws):
+    lookups, selected = [], []
+    def retrieve(query, titles, *args, **kwargs):
+        lookups.append((query, titles))
+        return []
+
+    def augment(docs, focus, as_of_date, **kwargs):
+        selected.extend(kwargs["articles"])
+        return docs
+
+    monkeypatch.setattr(rf, "retrieve_general_legal", retrieve)
+    monkeypatch.setattr(rf, "augment_legal_evidence", augment)
+    clause = Clause(clause_number="8", title="Quyền và nghĩa vụ", summary=body)
+    rf._retrieve_legal(clause, body, "Hợp đồng lao động", None, clause_text=body)
+    assert [title for _, titles in lookups for title in titles] == laws
+    assert all(body in query for query, _ in lookups)
+    assert articles <= set(selected)
 
 
 def test_fallback_cannot_send_public_service_rules_to_an_ordinary_labor_judge(env, monkeypatch):
@@ -429,7 +483,8 @@ def test_unverified_legacy_citations_cannot_preserve_a_conclusion(env, monkeypat
 # --- JUDGE_FINDING_TYPES / RED_FLAG_LLM_VERIFY prompt and mapping -------------------------------
 
 def _flags(monkeypatch, finding_types=False):
-    monkeypatch.setattr(rf, "get_settings", lambda: SimpleNamespace(judge_finding_types=finding_types))
+    settings = rf.get_settings().model_copy(update={'judge_finding_types': finding_types})
+    monkeypatch.setattr(rf, "get_settings", lambda: settings)
 
 
 def test_finding_types_off_keeps_prompt_and_severity(env, monkeypatch):
@@ -484,7 +539,7 @@ def test_stated_labor_wage_searches_dated_floor_without_keyword_or_hardcoded_amo
 
     def retrieve(clause, summary, contract_type, as_of_date):
         calls.append((clause.title, summary, contract_type, as_of_date))
-        return [SimpleNamespace(page_content="Luật", metadata={})], ""
+        return [SimpleNamespace(page_content="Luật", metadata={})]
 
     def augment(docs, *args, **kwargs):
         articles.extend(kwargs["articles"])
@@ -504,7 +559,7 @@ def test_service_fee_does_not_trigger_labor_wage_floor_search(env, monkeypatch):
 
     def retrieve(clause, *args):
         calls.append(clause.title)
-        return [], ""
+        return []
 
     monkeypatch.setattr(rf, "_retrieve_legal_raw", retrieve)
     rf._retrieve_legal(CLAUSE, "Phí dịch vụ năm triệu đồng.", "Hợp đồng dịch vụ", None,
@@ -589,6 +644,7 @@ def test_judge_uses_json_mode_and_accepts_only_canonical_enum_formatting(env, mo
     risk = rf.evaluate_clause(CLAUSE, contract_id="c1", rule_hint="Một nghĩa vụ bắt buộc")
     assert risk.severity == "critical" and risk.finding_type == "vi_pham"
     assert env.json_modes == [True]
+    assert env.reasoning_efforts == ['none']
 
 
 def test_json_mode_is_kept_on_corrective_attempt_and_bad_output_reason_is_logged(env, monkeypatch, caplog):

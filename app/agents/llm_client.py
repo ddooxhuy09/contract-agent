@@ -441,12 +441,20 @@ async def ainvoke_masked(model, messages: list, *, on_partial_json: Callable[[di
 
 
 @diagnostic_step('llm.invoke.sync')
-def chat_completion(prompt: str, provider: str = DEFAULT_PROVIDER, *, json_mode: bool = False) -> str:
+def chat_completion(prompt: str, provider: str = DEFAULT_PROVIDER, *, json_mode: bool = False,
+                    reasoning_effort: str | None = None, max_completion_tokens: int | None = None) -> str:
     """Invoke chat model; on 429 sleep for server-suggested delay then retry (max 2 waits).
 
     Personal data is masked before the call and restored in the reply (``app.core.masking``).
+    Optional reasoning effort uses the provider capabilities in ``get_chat_model``.
+    Optional output budget binds per call without mutating cached model defaults.
     """
-    model = get_chat_model(provider, json_mode=json_mode)
+    options = {"json_mode": json_mode}
+    if reasoning_effort is not None:
+        options["reasoning_effort"] = reasoning_effort
+    if max_completion_tokens is not None:
+        options["max_completion_tokens"] = max_completion_tokens
+    model = get_chat_model(provider, **options)
     vault = PiiVault()
     masked_prompt = vault.mask(prompt)
     if vault.masking_notice():
@@ -462,7 +470,7 @@ def chat_completion(prompt: str, provider: str = DEFAULT_PROVIDER, *, json_mode:
             last_err = e
             diagnostic_event('llm_retry_failure', status='failed', attempt=attempt + 1, **error_metadata(e))
             if attempt < 2 and rotate_api_key_on_key_failure(e, key_used):
-                model = get_chat_model(provider, json_mode=json_mode)
+                model = get_chat_model(provider, **options)
                 continue
             delay = _retry_delay_seconds(e)
             # A per-day quota will not clear within a sleep: with no other key to move to, fail now.

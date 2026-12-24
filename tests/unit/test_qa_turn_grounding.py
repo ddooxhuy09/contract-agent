@@ -86,14 +86,14 @@ def test_current_turn_plans_natural_language_and_retrieves_statute(monkeypatch):
 
 
 @pytest.mark.parametrize('verdict', [
-    {'supported': False, 'in_scope': True, 'issues': ['Không có luật buộc dùng phép năm; Điều 137 khác hành vi.']},
+    {'contract_facts_supported': True, 'supported': False, 'in_scope': True, 'issues': ['Không có luật buộc dùng phép năm; Điều 137 khác hành vi.']},
     {'supported': 'true', 'issues': []},
-    {'supported': True, 'in_scope': True, 'issues': ['Thiếu căn cứ']},
+    {'contract_facts_supported': True, 'supported': True, 'in_scope': True, 'issues': ['Thiếu căn cứ']},
     {},
     'invalid JSON',
     RuntimeError('provider unavailable'),
 ])
-def test_grounding_rejects_unsupported_or_unverified_answer(monkeypatch, verdict):
+def test_grounding_rejects_unsupported_or_unverified_answer(monkeypatch, verdict, checker_review):
     state = state_with_history()
     state['_legal_context'] = '[L1] Điều 137. Bảo vệ thai sản.'
 
@@ -104,22 +104,22 @@ def test_grounding_rejects_unsupported_or_unverified_answer(monkeypatch, verdict
         assert 'lịch sử' not in payload.lower()
         if isinstance(verdict, Exception):
             raise verdict
-        return verdict if isinstance(verdict, str) else json.dumps(verdict)
+        return verdict if isinstance(verdict, str) else json.dumps(checker_review(verdict, messages))
 
     monkeypatch.setattr(qa, 'get_chat_model', lambda *a, **k: object())
     monkeypatch.setattr(qa, 'ainvoke_masked', verifier)
     assert asyncio.run(_real_grounding_feedback({'answer': 'Bạn phải dùng phép năm.'}, state))
 
 
-def test_grounding_accepts_supported_answer(monkeypatch):
+def test_grounding_accepts_supported_answer(monkeypatch, checker_review):
     state = state_with_history()
     state['_legal_context'] = '[L1] ' + LAW
 
     async def verifier(model, messages):
         assert LAW.splitlines()[-1] in messages[-1].content
-        return json.dumps({'supported': True, 'in_scope': True, 'issues': [], 'legal_claims': [{
+        return json.dumps(checker_review({'contract_facts_supported': True, 'supported': True, 'in_scope': True, 'issues': [], 'legal_claims': [{
             'claim_id': 'A1', 'source_id': 'L1',
-            'quote': 'a) Kết hôn: nghỉ 03 ngày;', 'comparison': 'Quyền nghỉ kết hôn trùng nội dung khoản 1.'}]}, ensure_ascii=False)
+            'quote': 'a) Kết hôn: nghỉ 03 ngày;', 'comparison': 'Quyền nghỉ kết hôn trùng nội dung khoản 1.'}]}, messages), ensure_ascii=False)
 
     monkeypatch.setattr(qa, 'get_chat_model', lambda *a, **k: object())
     monkeypatch.setattr(qa, 'ainvoke_masked', verifier)
@@ -130,12 +130,12 @@ def test_grounding_accepts_supported_answer(monkeypatch):
     {'claim_id': 'A1', 'source_id': 'L1', 'quote': 'Luật không có thật', 'comparison': 'Có nguồn'},
     {'claim_id': 'A1', 'source_id': 'L2', 'quote': 'Kết hôn: nghỉ 03 ngày;', 'comparison': 'Có nguồn'},
 ])
-def test_verifier_cannot_invent_quote_or_misattach_source(monkeypatch, claim):
+def test_verifier_cannot_invent_quote_or_misattach_source(monkeypatch, claim, checker_review):
     state = state_with_history()
     state['_legal_context'] = '[L1] Điều 137. Bảo vệ thai sản.\n[L2] ' + LAW
 
     async def verifier(*args):
-        return json.dumps({'legal_claims': [claim], 'issues': [], 'supported': True, 'in_scope': True})
+        return json.dumps(checker_review({'contract_facts_supported': True, 'legal_claims': [claim], 'issues': [], 'supported': True, 'in_scope': True}, args[-1]))
 
     monkeypatch.setattr(qa, 'get_chat_model', lambda *a, **k: object())
     monkeypatch.setattr(qa, 'ainvoke_masked', verifier)
@@ -211,7 +211,7 @@ def test_generation_rejects_bad_draft_and_clears_old_history(monkeypatch):
     (QUESTION, 'Kết hôn được nghỉ 3 ngày hưởng nguyên lương, thông báo cho công ty, không trừ phép năm theo Điều 115 [L1].'),
     ('còn nghỉ đám ma chay thì sao', 'Theo Điều 115 [L1], cha, mẹ, vợ, chồng, con chết: nghỉ 3 ngày hưởng nguyên lương; ông, bà, anh chị em ruột chết: nghỉ 1 ngày không lương; trường hợp khác thỏa thuận.'),
 ])
-def test_logged_report_drift_is_repaired_before_checkpoint_and_memory(monkeypatch, streaming, question, good):
+def test_logged_report_drift_is_repaired_before_checkpoint_and_memory(coverage_partition, monkeypatch, streaming, question, good, checker_review):
     from langgraph.checkpoint.memory import MemorySaver
 
     report = {'summary': {'risks': [{'issue': 'OLD_REPORT: chấm dứt vì kết hôn, sửa Điều 4 và khởi kiện.'}]}}
@@ -237,20 +237,20 @@ def test_logged_report_drift_is_repaired_before_checkpoint_and_memory(monkeypatc
         text = '\n'.join(m.content for m in messages)
         assert 'OLD_REPORT' not in text
         assert 'Công ty chấm dứt khi kết hôn.' not in text
-        if messages[0].content == qa.QA_GROUNDING_CHECK_PROMPT:
+        if messages[0].content.startswith(qa.QA_GROUNDING_CHECK_PROMPT):
             payload = json.loads(messages[-1].content.split('>', 1)[1].rsplit('<', 1)[0].strip())
             supported = payload['answer'] == good
-            return json.dumps({'in_scope': supported or question != QUESTION, 'supported': supported,
-                               'provision_checks': [{'provision_id': key, 'relevant': True, 'covered': supported}
-                                                    for key in payload.get('provisions') or {}],
+            return json.dumps(checker_review({'contract_facts_supported': True, 'in_scope': supported or question != QUESTION, 'supported': supported,
+                               'provision_checks': coverage_partition([{'provision_id': key, 'relevant': True, 'covered': supported}
+                                                    for key in payload.get('provisions') or {}]),
                                'issues': [] if supported else ['Chấm dứt không được hỏi.' if question == QUESTION else 'Gộp sai đối tượng, thiếu nhóm nghỉ hưởng nguyên lương tại khoản 1.'],
                                'legal_claims': [{'claim_id': 'A1', 'source_id': 'L1', 'quote': 'a) Kết hôn: nghỉ 03 ngày;' if question == QUESTION else DEATH_LAW,
                                                  'provision_ids': list(payload.get('provisions') or {}),
-                                                 'comparison': 'Đúng chủ thể, sự kiện và chế độ nghỉ trong nguồn.'}]})
+                                                 'comparison': 'Đúng chủ thể, sự kiện và chế độ nghỉ trong nguồn.'}]}, messages))
         calls.append('generate')
-        return json.dumps({'answer': bad if calls.count('generate') == 1 else good,
+        return json.dumps(checker_review({'answer': bad if calls.count('generate') == 1 else good,
                            'needs_clarification': False, 'cited_legal_sources': ['L1', 'L2'] if calls.count('generate') == 1 else ['L1'],
-                           'proposals': []})
+                           'proposals': []}, messages))
 
     async def save(_id, question, answer, clauses):
         memory.append(answer)
@@ -345,13 +345,13 @@ def test_planner_contract_selection_is_grounded_in_candidate_ids(monkeypatch, se
     ('A1', 'a) Kết hôn: nghỉ 03 ngày; ... Người lao động được nghỉ việc riêng', False),
     ('A99', 'a) Kết hôn: nghỉ 03 ngày;', False),
 ])
-def test_grounding_checks_statement_identity_and_ordered_quote_fragments(monkeypatch, claim_id, quote, accepted):
+def test_grounding_checks_statement_identity_and_ordered_quote_fragments(monkeypatch, claim_id, quote, accepted, checker_review):
     state = state_with_history()
     state['_legal_context'] = '[L1] ' + LAW
 
     async def verifier(*args):
-        return json.dumps({'supported': True, 'in_scope': True, 'issues': [], 'legal_claims': [{
-            'claim_id': claim_id, 'quote': quote, 'source_id': 'L1', 'comparison': 'Cùng quyền nghỉ kết hôn.'}]})
+        return json.dumps(checker_review({'contract_facts_supported': True, 'supported': True, 'in_scope': True, 'issues': [], 'legal_claims': [{
+            'claim_id': claim_id, 'quote': quote, 'source_id': 'L1', 'comparison': 'Cùng quyền nghỉ kết hôn.'}]}, args[-1]))
 
     monkeypatch.setattr(qa, 'get_chat_model', lambda *a, **k: object())
     monkeypatch.setattr(qa, 'ainvoke_masked', verifier)
@@ -394,13 +394,13 @@ def test_logged_funeral_fallback_is_completed_before_generation(monkeypatch):
 
 
 @pytest.mark.parametrize('reviews', [None, [], [{'provision_id': 'L1.1', 'relevant': True, 'covered': False}]])
-def test_source_coverage_rejects_omitted_relevant_rule(monkeypatch, reviews):
+def test_source_coverage_rejects_omitted_relevant_rule(coverage_partition, monkeypatch, reviews, checker_review):
     state = state_with_history()
     state['_legal_context'] = '[L1] ' + DEATH_LAW
     state['_legal_provisions'] = {'L1.1': {'source_id': 'L1', 'path': 'law.D115.K1.c', 'text': DEATH_LAW}}
 
     async def check(*args):
-        return json.dumps({'in_scope': True, 'supported': True, 'issues': [], 'legal_claims': [], 'provision_checks': reviews})
+        return json.dumps(checker_review({'contract_facts_supported': True, 'in_scope': True, 'supported': True, 'issues': [], 'legal_claims': [], 'provision_checks': coverage_partition(reviews)}, args[-1]))
 
     monkeypatch.setattr(qa, 'get_chat_model', lambda *a, **k: object())
     monkeypatch.setattr(qa, 'ainvoke_masked', check)
@@ -411,16 +411,16 @@ def test_source_coverage_rejects_omitted_relevant_rule(monkeypatch, reviews):
 
 
 @pytest.mark.parametrize('part_ids,accepted', [(['L1.1'], True), (['L99.1'], False), ([], False)])
-def test_claim_binds_to_real_provision_instead_of_model_copied_quote(monkeypatch, part_ids, accepted):
+def test_claim_binds_to_real_provision_instead_of_model_copied_quote(coverage_partition, monkeypatch, part_ids, accepted, checker_review):
     state = state_with_history()
     state['_legal_context'] = '[L1] ' + DEATH_LAW
     state['_legal_provisions'] = {'L1.1': {'source_id': 'L1', 'path': 'law.D115.K1.c', 'text': DEATH_LAW}}
 
     async def check(*args):
-        return json.dumps({'in_scope': True, 'supported': True, 'issues': [],
-            'provision_checks': [{'provision_id': 'L1.1', 'relevant': True, 'covered': True}],
+        return json.dumps(checker_review({'contract_facts_supported': True, 'in_scope': True, 'supported': True, 'issues': [],
+            'provision_checks': coverage_partition([{'provision_id': 'L1.1', 'relevant': True, 'covered': True}]),
             'legal_claims': [{'claim_id': 'A1', 'source_id': 'L1', 'provision_ids': part_ids,
-                             'comparison': 'Cùng nhóm người thân và chế độ hưởng nguyên lương.'}]})
+                             'comparison': 'Cùng nhóm người thân và chế độ hưởng nguyên lương.'}]}, args[-1]))
 
     monkeypatch.setattr(qa, 'get_chat_model', lambda *a, **k: object())
     monkeypatch.setattr(qa, 'ainvoke_masked', check)

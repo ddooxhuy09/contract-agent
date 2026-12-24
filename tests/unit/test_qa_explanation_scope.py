@@ -15,21 +15,21 @@ _real_checker = qa._grounding_feedback
     'Trong bản hợp đồng hiện hành, Điều 2 còn quy định người lao động bị phạt 200.000 đồng khi vi phạm nội quy không? Chỉ trả lời theo nguyên văn Điều 2 đang áp dụng.',
     'Tiền lương trả ngày nào? Chỉ trả lời theo nội dung hợp đồng.',
 ])
-def test_contract_only_answer_keeps_scope_and_grounding(monkeypatch, question):
+def test_contract_only_answer_keeps_scope_and_grounding(monkeypatch, question, checker_review):
     state = qa._qa_input(question, 'synthetic', 'standard', context={'version_id': 'new'})
     state['_contract_context'] = '[Điều 2] Không áp dụng phạt tiền hoặc cắt lương thay việc xử lý kỷ luật lao động.'
     state['_valid_clause_numbers'] = ['2']
     checked = []
 
     async def model(_model, messages, **kwargs):
-        if messages[0].content == qa.QA_GROUNDING_CHECK_PROMPT:
+        if messages[0].content.startswith(qa.QA_GROUNDING_CHECK_PROMPT):
             checked.append(json.loads(messages[-1].content.split('>', 1)[1].rsplit('<', 1)[0]))
-            return json.dumps({'in_scope': True, 'supported': True, 'issues': [], 'legal_claims': []})
+            return json.dumps(checker_review({'contract_facts_supported': True, 'in_scope': True, 'supported': True, 'issues': [], 'legal_claims': []}, messages))
         for message in (messages[0], messages[-1]):
             assert 'chỉ hỏi nội dung đang ghi trong hợp đồng' in message.content
             assert 'cited_legal_sources=[]; proposals=[]' in message.content
-        return json.dumps({'answer': 'Không. Điều 2 ghi: “Không áp dụng phạt tiền hoặc cắt lương thay việc xử lý kỷ luật lao động.”',
-                           'cited_clauses': ['Điều 2'], 'cited_legal_sources': [], 'proposals': []})
+        return json.dumps(checker_review({'answer': 'Không. Điều 2 ghi: “Không áp dụng phạt tiền hoặc cắt lương thay việc xử lý kỷ luật lao động.”',
+                           'cited_clauses': ['Điều 2'], 'cited_legal_sources': [], 'proposals': []}, messages))
 
     monkeypatch.setattr(qa, 'get_chat_model', lambda *a, **k: object())
     monkeypatch.setattr(qa, 'ainvoke_masked', model)
@@ -55,8 +55,8 @@ def test_legal_or_drafting_question_keeps_its_scope(question):
 @pytest.mark.parametrize('reject_first', [False, True])
 @pytest.mark.parametrize('amendment', [False, True])
 @pytest.mark.parametrize('proposal_field', ['included', 'missing', 'null'])
-def test_insurance_question_with_contract_context_stays_an_explanation(
-    monkeypatch, streaming, reject_first, amendment, proposal_field,
+def test_insurance_question_with_contract_context_stays_an_explanation(coverage_partition,
+    monkeypatch, streaming, reject_first, amendment, proposal_field, checker_review,
 ):
     question = 'công ty phải đóng bảo hiểm bao nhiêu'
     # Synthetic rate: this regression checks scope and verification, not legal advice.
@@ -70,20 +70,22 @@ def test_insurance_question_with_contract_context_stays_an_explanation(
     generated, checked, saved = [], [], []
 
     async def model(_model, messages, **kwargs):
-        if messages[0].content == qa.QA_GROUNDING_CHECK_PROMPT:
+        if messages[0].content.startswith(qa.QA_GROUNDING_CHECK_PROMPT):
             payload = json.loads(messages[-1].content.split('>', 1)[1].rsplit('<', 1)[0])
             checked.append(payload)
             assert payload['check_source_coverage'] is True
             assert payload['proposals'] == []
             if reject_first and len(checked) == 1:
-                return json.dumps({'in_scope': True, 'supported': False,
-                                   'issues': ['Kiểm lại mức đóng theo nguồn thử nghiệm.']})
-            return json.dumps({
+                return json.dumps(checker_review({'contract_facts_supported': True, 'in_scope': True, 'supported': False,
+                                   'issues': ['Kiểm lại mức đóng theo nguồn thử nghiệm.'],
+                                   'legal_claims': [],
+                                   'provision_checks': {'covered': [], 'uncovered': ['L1.1'], 'irrelevant': []}}, messages))
+            return json.dumps(checker_review({'contract_facts_supported': True,
                 'in_scope': True, 'supported': True, 'issues': [],
                 'legal_claims': [{'claim_id': 'A1', 'source_id': 'L1',
                                   'provision_ids': ['L1.1'], 'comparison': 'Đúng mức đóng trong nguồn thử nghiệm.'}],
-                'provision_checks': [{'provision_id': 'L1.1', 'relevant': True, 'covered': True}],
-            })
+                'provision_checks': coverage_partition([{'provision_id': 'L1.1', 'relevant': True, 'covered': True}]),
+            }, messages))
         generated.append(messages)
         assert messages[0].content.startswith(qa.QA_DIRECT_LEGAL_SYSTEM_PROMPT)
         assert 'Văn bản hợp đồng cần sửa' not in messages[-1].content
@@ -93,7 +95,7 @@ def test_insurance_question_with_contract_context_stays_an_explanation(
                   'cited_clauses': ['3'], 'cited_legal_sources': ['L1']}
         if proposal_field != 'missing':
             result['proposals'] = None if proposal_field == 'null' else []
-        return json.dumps(result)
+        return json.dumps(checker_review(result, messages))
 
     async def save(*args):
         saved.append(args[2])
@@ -139,7 +141,7 @@ def test_insurance_question_with_contract_context_stays_an_explanation(
 
 
 @pytest.mark.parametrize('use_definition', [False, True])
-def test_direct_answer_declares_used_sources_without_bypassing_coverage(monkeypatch, use_definition):
+def test_direct_answer_declares_used_sources_without_bypassing_coverage(coverage_partition, monkeypatch, use_definition, checker_review):
     generated, checked = [], []
     rights = 'Điều 5. Người lao động có quyền nghỉ và quyền tham gia tổ chức đại diện.'
     definition = 'Điều 13. Hợp đồng là thỏa thuận về việc làm có trả công và sự quản lý.'
@@ -155,20 +157,23 @@ def test_direct_answer_declares_used_sources_without_bypassing_coverage(monkeypa
     }
 
     async def model(_model, messages, **kwargs):
-        if messages[0].content == qa.QA_GROUNDING_CHECK_PROMPT:
+        if messages[0].content.startswith(qa.QA_GROUNDING_CHECK_PROMPT):
             payload = json.loads(messages[-1].content.split('>', 1)[1].rsplit('<', 1)[0])
             checked.append(payload)
             assert payload['check_source_coverage'] is True
             covered = len(checked) > 1
-            return json.dumps({
+            return json.dumps(checker_review({'contract_facts_supported': True,
                 'in_scope': True, 'supported': covered,
                 'issues': [] if covered else ['Nguồn định nghĩa được khai báo nhưng chưa được giải thích.'],
-                'legal_claims': [{'claim_id': 'A1', 'source_id': 'L1',
-                                  'provision_ids': ['L1.1'], 'comparison': 'Đủ hai quyền.'}],
-                'provision_checks': [{'provision_id': key, 'relevant': True,
+                'legal_claims': [{'claim_id': key, 'source_id': source,
+                                  'provision_ids': ['L1.1' if source == 'L1' else 'L2.1'],
+                                  'comparison': 'Đối chiếu đúng nội dung được viện dẫn.'}
+                                 for key, text in payload['statements'].items()
+                                 for source in ('L1', 'L2') if '[' + source + ']' in text],
+                'provision_checks': coverage_partition([{'provision_id': key, 'relevant': True,
                                       'covered': covered or key == 'L1.1'}
-                                     for key in payload['provisions']],
-            })
+                                     for key in payload['provisions']]),
+            }, messages))
         generated.append(messages)
         prompt = messages[0].content
         assert 'không chép toàn bộ bảng nguồn' in prompt
@@ -179,7 +184,7 @@ def test_direct_answer_declares_used_sources_without_bypassing_coverage(monkeypa
         sources = ['L1', 'L2'] if len(generated) == 1 or use_definition else ['L1']
         if len(generated) > 1 and use_definition:
             answer += '\nHợp đồng là thỏa thuận về việc làm có trả công và sự quản lý [L2].'
-        return json.dumps({'answer': answer, 'cited_legal_sources': sources, 'proposals': []})
+        return json.dumps(checker_review({'answer': answer, 'cited_legal_sources': sources, 'proposals': []}, messages))
 
     monkeypatch.setattr(qa, 'get_chat_model', lambda *a, **k: object())
     monkeypatch.setattr(qa, 'ainvoke_masked', model)
@@ -190,4 +195,4 @@ def test_direct_answer_declares_used_sources_without_bypassing_coverage(monkeypa
     assert 'Điều 13' in first['_answer_feedback']
     second = asyncio.run(qa._generate_node({**state, **first}))
     assert second['_parse_ok'] and second['generate_attempts'] == 2
-    assert set(checked[1]['provisions']) == ({'L1.1', 'L2.1'} if use_definition else {'L1.1'})
+    assert set(checked[1]['provisions']) == {'L1.1', 'L2.1'}

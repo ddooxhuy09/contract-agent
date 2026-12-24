@@ -1,6 +1,8 @@
 from app.infrastructure.db.collaboration_repository import PgCollaborationRepository
 from app.domain.ports.repositories import CollaborationRepository
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+
+from app.application.use_cases.analysis_processes import AnalysisProcesses
 
 from app.domain.ports.repositories import (
     ContractChunkRepository,
@@ -53,6 +55,7 @@ class AppContainer:
     legal_graph: LegalGraphRepository = legal_graph_repository
     collaboration: CollaborationRepository | None = None
     chat_images: ChatImages | None = None
+    analysis_processes: AnalysisProcesses = field(default_factory=AnalysisProcesses)
 
 
 def build_container() -> AppContainer:

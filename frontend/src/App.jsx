@@ -5,8 +5,10 @@ import LoginScreen from "./components/LoginScreen";
 import ContractListScreen from "./components/ContractListScreen";
 import { dedupeRisks, isCompletenessSummary } from "./lib/riskDisplay";
 import Sidebar from "./components/Sidebar";
+import AnalysisControls from "./components/AnalysisControls";
+import { createAnalysisProcess } from "./lib/analysisProcess";
 import { shellMainClass, useSidebarCollapsed } from "./lib/sidebarShell";
-import { uploadContract, analyzeContract, listContracts } from "./api";
+import { uploadContract, analyzeContract, controlAnalysis, listContracts } from "./api";
 import { useAuth } from "./useAuth";
 
 // Loaded on demand: cytoscape is large and only the graph screen needs it.
@@ -16,6 +18,9 @@ export default function App() {
   const { session, loading, signOut } = useAuth();
   const [statusText, setStatusText] = useState(null);
   const [phase, setPhase] = useState(null); // "upload" | "analyze" while a new contract is processed
+  const [process, setProcess] = useState(null);
+  const [analysisProcess] = useState(() => createAnalysisProcess(analyzeContract, controlAnalysis, setProcess));
+  const [notice, setNotice] = useState(null);
   const [error, setError] = useState(null);
   const [result, setResult] = useState(null);
   const [view, setView] = useState("list");
@@ -73,7 +78,9 @@ export default function App() {
   }, [session]);
 
   const handleSubmit = async (file, provider) => {
+    if (analysisProcess.pending || statusText) return;
     setError(null);
+    setNotice(null);
     try {
       setPhase("upload");
       setStatusText("Đang tải file lên...");
@@ -81,7 +88,12 @@ export default function App() {
 
       setPhase("analyze");
       setStatusText("Đang chạy AI phân tích rủi ro & sai luật...");
-      const analyzed = await analyzeContract(upload.contract_id, provider);
+      const analyzed = await analysisProcess.run(upload.contract_id, provider);
+      if (!analyzed) {
+        setNotice("Đã hủy phân tích. Tệp hợp đồng vẫn được giữ để phân tích lại.");
+        refreshContracts();
+        return;
+      }
 
       setContracts((prev) => [
         {
@@ -111,11 +123,16 @@ export default function App() {
   };
 
   const handleReanalyze = async () => {
-    if (!result) return;
+    if (!result || analysisProcess.pending || statusText) return;
     setError(null);
+    setNotice(null);
     setStatusText("AI đang phân tích lại hợp đồng (khoảng 30–90 giây)...");
     try {
-      const analyzed = await analyzeContract(result.contractId, result.provider, true);
+      const analyzed = await analysisProcess.run(result.contractId, result.provider, true);
+      if (!analyzed) {
+        setNotice("Đã hủy phân tích lại. Báo cáo trước đó vẫn được giữ.");
+        return;
+      }
       setResult((prev) => ({ ...prev, analysis: analyzed.analysis, risks: analyzed.risks }));
     } catch (err) {
       setError(err.message || "Không phân tích lại được hợp đồng này.");
@@ -125,10 +142,16 @@ export default function App() {
   };
 
   const handleOpenContract = async (contract) => {
+    if (analysisProcess.pending || statusText) return;
     setError(null);
+    setNotice(null);
     setStatusText("Đang mở kết quả. Nếu kết quả cũ chưa đầy đủ, AI sẽ phân tích lại (có thể mất ~1 phút)...");
     try {
-      const analyzed = await analyzeContract(contract.contract_id);
+      const analyzed = await analysisProcess.run(contract.contract_id);
+      if (!analyzed) {
+        setNotice("Đã hủy phân tích hợp đồng.");
+        return;
+      }
       setResult({
         contractId: contract.contract_id,
         filename: contract.filename,
@@ -215,6 +238,9 @@ export default function App() {
         onCollapsedChange={setSidebarCollapsed}
       />
 
+      <AnalysisControls process={process} onAction={analysisProcess.change} />
+      {notice && <div role="status" className="fixed bottom-4 left-4 right-4 sm:left-auto sm:max-w-md z-50 rounded-xl border border-rule bg-paper-raised shadow-lg p-4 text-ui text-ink flex items-start gap-3"><span>{notice}</span><button type="button" className="workspace-action is-ghost is-icon shrink-0" aria-label="Đóng thông báo" onClick={() => setNotice(null)}><span className="material-symbols-outlined" aria-hidden="true">close</span></button></div>}
+
       {result ? (
         <AnalysisResult
           onOutlineNavigate={() => setMobileMenuOpen(false)}
@@ -245,6 +271,7 @@ export default function App() {
           onSubmit={handleSubmit}
           statusText={statusText}
           phase={phase}
+          analysisPaused={process?.status === "paused" || process?.status === "cancelling"}
           error={error}
           mainClassName={mainClass}
         />

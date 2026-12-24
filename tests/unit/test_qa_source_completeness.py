@@ -15,7 +15,7 @@ from app.vectorstore import retriever
 _real_grounding_feedback = qa._grounding_feedback
 
 
-def test_lookup_indices_preserve_evidence_and_do_not_repair_a_wrong_source(monkeypatch):
+def test_lookup_indices_preserve_evidence_and_do_not_repair_a_wrong_source(monkeypatch, checker_review):
     state = qa._qa_input('Đối chiếu bản sửa.', 'c', 'standard')
     state['_contract_context'] = '[Điều 2] Văn bản hợp đồng đầy đủ.'
     state['_legal_context'] = '[L1] Quy tắc thứ nhất.\n\n[L2] Quy tắc thứ hai và ngoại lệ.'
@@ -34,11 +34,11 @@ def test_lookup_indices_preserve_evidence_and_do_not_repair_a_wrong_source(monke
         assert payload['answer'] == result['answer'] and payload['proposals'] == result['proposals']
         assert payload['statement_source_ids'] == {'A1': ['L2', 'L1'], 'A2': [], 'P1': []}
         assert payload['source_provision_ids'] == {'L1': ['L1.1'], 'L2': ['L2.1']}
-        return json.dumps({'supported': True, 'in_scope': True, 'issues': [], 'contract_facts_supported': True,
+        return json.dumps(checker_review({'supported': True, 'in_scope': True, 'issues': [], 'contract_facts_supported': True,
                            'legal_claims': [{'claim_id': 'A1', 'source_id': 'L1', 'provision_ids': ['L2.1'],
                                              'comparison': 'Không được tự sửa source_id.'}],
                            'proposal_claims': {'P1': {'conditions_preserved': True, 'claims': [
-                               {'source_id': 'L1', 'provision_ids': ['L1.1'], 'comparison': 'Đã đối chiếu.'}]}}})
+                               {'source_id': 'L1', 'provision_ids': ['L1.1'], 'comparison': 'Đã đối chiếu.'}]}}}, messages))
 
     monkeypatch.setattr(qa, 'get_chat_model', lambda *a, **kw: object())
     monkeypatch.setattr(qa, 'ainvoke_masked', verifier)
@@ -46,13 +46,13 @@ def test_lookup_indices_preserve_evidence_and_do_not_repair_a_wrong_source(monke
 
 
 @pytest.mark.parametrize('failure', ['missing', 'duplicate', 'invented', 'uncovered', 'format_echo', None])
-def test_structured_coverage_still_rejects_incomplete_or_unverified_checks(monkeypatch, failure):
+def test_structured_coverage_still_rejects_incomplete_or_unverified_checks(coverage_partition, monkeypatch, failure, checker_review):
     state = qa._qa_input('Quy tắc cho tình huống này là gì?', 'c', 'standard', '2026-12-15')
     state['_legal_context'] = '[L1] Quy tắc và ngoại lệ áp dụng.'
     state['_legal_provisions'] = {'L1.1': {'source_id': 'L1', 'text': 'Quy tắc'},
                                   'L1.2': {'source_id': 'L1', 'text': 'Ngoại lệ'}}
     checks = [{'provision_id': key, 'relevant': True, 'covered': True} for key in state['_legal_provisions']]
-    verdict = dict(supported=True, in_scope=True, issues=[], provision_checks=checks,
+    verdict = dict(contract_facts_supported=True, supported=True, in_scope=True, issues=[], provision_checks=checks,
                    legal_claims=[{'claim_id': 'A1', 'source_id': 'L1', 'provision_ids': ['L1.1', 'L1.2'],
                                   'comparison': 'Kết luận phản ánh quy tắc và ngoại lệ.'}])
     if failure == 'missing':
@@ -68,7 +68,9 @@ def test_structured_coverage_still_rejects_incomplete_or_unverified_checks(monke
 
     async def verifier(model, messages):
         assert 'output_schema' in messages[-1].content
-        return json.dumps(verdict)
+        if 'provision_checks' in verdict:
+            verdict['provision_checks'] = coverage_partition(verdict['provision_checks'])
+        return json.dumps(checker_review(verdict, messages))
 
     monkeypatch.setattr(qa, 'get_chat_model', lambda *a, **kwargs: object())
     monkeypatch.setattr(qa, 'ainvoke_masked', verifier)
@@ -101,14 +103,15 @@ def test_coverage_schema_requires_all_known_parts_and_keeps_validation():
     parts = {'L3.1': {'source_id': 'L3'}, 'L3.2': {'source_id': 'L3'}}
     schema = qa._draft_check_schema({'A1': 'Một kết luận'}, parts, require_coverage=True)
     checks = schema['properties']['provision_checks']
-    assert checks['minItems'] == checks['maxItems'] == 2
-    assert checks['items']['properties']['provision_id']['enum'] == list(parts)
-    assert schema['additionalProperties'] is False
+    assert set(checks['properties']) == set(checks['required']) == set(parts)
+    assert checks['additionalProperties'] is False
+    assert all(value == {'type': 'string', 'enum': ['covered', 'uncovered', 'irrelevant']}
+               for value in checks['properties'].values())
     assert 'supported' in schema['required'] and 'provision_checks' in schema['required']
 
 
 @pytest.mark.parametrize('has_proposal', [False, True])
-def test_contract_verification_fields_only_apply_to_actual_proposals(has_proposal):
+def test_legal_checker_proposal_fields_only_apply_to_proposals(has_proposal):
     statements = {'A1': 'Một nhận định pháp luật'}
     if has_proposal:
         statements['P1'] = 'Một câu chữ đề xuất'
@@ -116,7 +119,7 @@ def test_contract_verification_fields_only_apply_to_actual_proposals(has_proposa
     for key in ('contract_facts_supported', 'proposal_claims'):
         assert (key in schema['properties']) is has_proposal
         assert (key in schema['required']) is has_proposal
-    assert schema['properties']['provision_checks']['minItems'] == 1
+    assert schema['properties']['provision_checks']['required'] == ['L1.1']
     assert schema['properties']['legal_claims']['items']['properties']['source_id']['enum'] == ['L1']
     assert schema['additionalProperties'] is False
 
@@ -216,6 +219,7 @@ def test_only_verified_incorporated_amendment_article_is_deduplicated(monkeypatc
     "Tôi muốn thôi việc, khoản tiền còn lại được giải quyết thế nào?",
 ])
 def test_termination_evidence_uses_retrieved_labor_identity(monkeypatch, question):
+    monkeypatch.setattr(qa_evidence, "get_legal_docs", lambda: None)
     law = dict(doc_id="labor", doc_num="45/2019/QH14")
     monkeypatch.setattr(qa_evidence, "evaluate_document_effectivity", lambda *a: type("Effect", (), {"ok_to_cite": True})())
     monkeypatch.setattr(qa_evidence, "resolve_labor_code_document", lambda *a: law)
@@ -272,8 +276,11 @@ def test_source_list_lead_is_an_independent_required_coverage_item(monkeypatch):
     assert parts['L1.1.lead']['text']==lead
     assert 'Có đủ thời gian tích lũy' in parts['L1.1']['text']
     schema=qa._draft_check_schema({'A1': 'Cần đủ điều kiện [L1].'}, parts, require_coverage=True)
-    assert schema['properties']['provision_checks']['minItems']==2
-    assert 'L1.1.lead' in schema['properties']['provision_checks']['items']['properties']['provision_id']['enum']
+    assert set(schema['properties']['provision_checks']['required']) == {'L1.1', 'L1.1.lead'}
+    assert qa._decode_provision_checks({'L1.1': 'covered', 'L1.1.lead': 'irrelevant'}, parts) == {
+        'covered': ['L1.1'], 'uncovered': [], 'irrelevant': ['L1.1.lead']}
+
+
 
 
 @pytest.mark.parametrize('has_lead', [True, False])

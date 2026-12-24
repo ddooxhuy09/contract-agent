@@ -39,13 +39,26 @@ async function handleResponse(res) {
       window.location.reload();
     }
     let detail = res.statusText;
+    let code;
     try {
       const data = await res.json();
-      detail = data.detail || detail;
+      if (Array.isArray(data.detail)) {
+        detail = data.detail.map((item) => {
+          if (item?.type === "string_too_long" && item.loc?.includes("question") && Number.isInteger(item.ctx?.max_length)) {
+            return `Câu hỏi và trích đoạn đính kèm quá dài (tối đa ${item.ctx.max_length.toLocaleString("vi-VN")} ký tự).`;
+          }
+          return typeof item?.msg === "string" ? item.msg : "Thông tin gửi lên chưa hợp lệ.";
+        }).join("\n") || detail;
+      } else if (typeof data.detail === "string") {
+        detail = data.detail || detail;
+      }
+      code = data.code;
     } catch {
       // ignore
     }
-    throw new Error(detail);
+    const error = new Error(detail);
+    error.code = code;
+    throw error;
   }
   return res.json();
 }
@@ -61,11 +74,20 @@ export async function uploadContract(file) {
   return handleResponse(res);
 }
 
-export async function analyzeContract(contractId, provider, force = false) {
+export async function analyzeContract(contractId, provider, force = false, processId) {
   const res = await apiFetch(`${API_BASE}/api/v1/analyze`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...(await authHeaders()) },
-    body: JSON.stringify({ contract_id: contractId, provider, force }),
+    body: JSON.stringify({ contract_id: contractId, provider, force, process_id: processId }),
+  });
+  return handleResponse(res);
+}
+
+export async function controlAnalysis(contractId, processId, action) {
+  const res = await apiFetch(`${API_BASE}/api/v1/analyze/control`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...(await authHeaders()) },
+    body: JSON.stringify({ contract_id: contractId, process_id: processId, action }),
   });
   return handleResponse(res);
 }
@@ -216,7 +238,7 @@ async function collaborationApi(contractId, path, body) {
 }
 export const fetchVersions = (id) => collaborationApi(id, "versions");
 export async function fetchOriginalContract(id, signal) {
-  const res = await apiFetch(`${API_BASE}/api/v1/contracts/${encodeURIComponent(id)}/original`, {
+  const res = await apiFetch(`${API_BASE}/api/v1/contracts/${encodeURIComponent(id)}/original?preview=true`, {
     headers: await authHeaders(), signal,
   });
   if (!res.ok) await handleResponse(res);

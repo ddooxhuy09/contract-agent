@@ -17,6 +17,7 @@ from app.core.settings import get_settings
 from app.infrastructure.agents.pipelines import LangGraphAnalyzePipeline, LangGraphQaPipeline
 from app.infrastructure.container import build_container
 from app.infrastructure.db.schema_loader import apply_postgres_schema
+from app.infrastructure.embeddings.tokens import count_tokens
 from app.infrastructure.retrieval.context import bind_retrieval
 
 _DEFAULT_JWT_SECRET = "change-me-in-production"
@@ -56,6 +57,7 @@ async def lifespan(app: FastAPI):
     # Warm embeddings once at startup so upload/analyze don't race HF downloads.
     try:
         await asyncio.to_thread(container.embedder.embed_query, "warmup")
+        await asyncio.to_thread(count_tokens, "warmup")  # the chunker's tokenizer loads separately
         logger.info("Embeddings model warmed up")
     except Exception as e:
         logger.warning("Embeddings warmup failed (first request will retry): %s", e)

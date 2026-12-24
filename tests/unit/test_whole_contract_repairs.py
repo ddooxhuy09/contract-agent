@@ -137,7 +137,7 @@ def test_judge_context_displays_effectivity_at_signing_not_todays_expired_label(
         "path": "old.D62", "doc_number": "10/2012/QH13", "title": "Bộ luật Lao động 2012",
         "status_flag": 2, "eff_flag": "Hết hiệu lực toàn bộ", "eff_from": "2013-05-01", "eff_to": "2021-01-01",
     })
-    monkeypatch.setattr(risk_flagger, "_retrieve_legal_raw", lambda *a: ([doc], ""))
+    monkeypatch.setattr(risk_flagger, "_retrieve_legal_raw", lambda *a: [doc])
     monkeypatch.setattr(risk_flagger, "augment_legal_evidence", lambda docs, *a, **k: docs)
     seen = []
     monkeypatch.setattr(risk_flagger, "format_legal_context", lambda docs, **kw: seen.extend(docs) or "context")

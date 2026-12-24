@@ -22,8 +22,8 @@ _TOPICS = (
     (r"giấy\s*tờ|căn\s*cước|CCCD|CMND|hộ\s*chiếu|văn\s*bằng|bằng\s*cấp|chứng\s*chỉ|đặt\s*cọc", (17,)),
     (r"kỷ\s*luật|phạt\s*tiền|khấu\s*trừ|trừ\s*(?:\d[\d.,]*\s*đồng|lương)|chấm\s*công|đi\s*muộn", (127, 124, 102, 122, 129, 125)),
     (r"đào\s*tạo|học\s*nghề|hoàn\s*trả.{0,30}học\s*phí", (62, 40)),
-    (r"thời\s*giờ\s*làm\s*việc|giờ\s*làm\s*việc|ca\s*làm\s*việc", (105,)),
-    (r"làm\s*thêm|tăng\s*ca|overtime|\bOT\b", (98, 107)),
+    (r"thời\s*giờ\s*làm\s*việc|giờ\s*làm\s*việc|ca\s*làm\s*việc|lịch\s*làm\s*việc", (105, 111)),
+    (r"làm\s*thêm|tăng\s*ca|overtime|\bOT\b", (98, 107, 108)),
     (r"bảo\s*hiểm|BHXH|BHYT", (168,)),
     (r"đám\s*cưới|phép\s*năm|(?:dùng|trừ|sử\s*dụng)\s*phép\b|nghỉ\s*việc\s*riêng|nghỉ[^.\n]{0,40}kết\s*hôn", (115, 113)),
     (r"thai\s*sản|mang\s*thai|lao\s*động\s*nữ|kết\s*hôn|sinh\s*con", (137, 138, 34)),
@@ -39,46 +39,94 @@ _TOPICS = (
 )
 
 
-def topic_articles(text: str, *, all_topics: bool = False) -> tuple[int, ...]:
+def retrieval_matches(pattern: str, text: str) -> bool:
+    """Ignore Vietnamese diacritic/d-đ noise only when selecting retrieval evidence."""
+    def fold(value: str) -> str:
+        value = unicodedata.normalize("NFD", value)
+        return "".join(c for c in value if not unicodedata.combining(c)).replace("đ", "d").replace("Đ", "D")
+
+    # Keep regex escapes/case intact (e.g. \D); callers still validate original quotes.
+    return re.search(fold(pattern), fold(text), re.I) is not None
+
+
+def topic_articles(text: str, *, all_topics: bool = False, general_question: bool = False) -> tuple[int, ...]:
     """Keep QA focused by default; full clause review needs every topic in the body."""
     text = unicodedata.normalize("NFC", text)
+    if general_question:
+        # An incidental labor-law search hit does not establish the user's employment regime.
+        if (retrieval_matches(r"\b(?:viên|công)\s*chức\b", text)
+                and not retrieval_matches(r"lao\s*động|\bHĐLĐ\b|\bNLĐ\b|\bNSDLĐ\b", text)):
+            return ()
+        if (retrieval_matches(r"hôn\s*nhân|ly\s*hôn|(?:quyền|trực\s*tiếp)\s*nuôi\s*con|tài\s*sản\s*chung\s*của\s*vợ\s*chồng", text)
+                and not retrieval_matches(r"lao\s*động|\bHĐLĐ\b|\bNLĐ\b|\bNSDLĐ\b|nhân\s*viên|công\s*ty|doanh\s*nghiệp", text)):
+            return ()
+        # Leave to receive an insurance benefit is not necessarily termination of employment.
+        if (retrieval_matches(r"bảo\s*hiểm|BHXH|BHYT|BHTN", text)
+                and retrieval_matches(r"\b(?:hưởng|chế\s*độ|trợ\s*cấp|chăm\s*con|ốm\s*đau|khám\s*chữa)\b", text)
+                and not retrieval_matches(
+                    r"chấm\s*dứt|sa\s*thải|bàn\s*giao|kỷ\s*luật|thử\s*việc|nghỉ\s*phép|phép\s*năm|"
+                    r"(?:giữ|trừ|trả)\s*lương|khấu\s*trừ|bồi\s*thường|thời\s*giờ\s*làm|"
+                    r"(?:mức|tỷ\s*lệ|phần)\s*đóng|"
+                    r"(?:phải|bắt\s*buộc)[^.\n]{0,25}(?:tham\s*gia|đóng)", text)):
+            return ()
     heading = text.splitlines()[0] if text else ""
     # A heading names the main issue(s), possibly several ("Thời giờ làm việc và làm thêm giờ");
     # incidental words in the body do not, so the body decides only when the heading matches nothing.
-    hits = [articles for pattern, articles in _TOPICS if re.search(pattern, text if all_topics else heading, re.I)]
+    hits = [articles for pattern, articles in _TOPICS if retrieval_matches(pattern, text if all_topics else heading)]
     if not hits:
-        hits = [next((articles for pattern, articles in _TOPICS if re.search(pattern, text, re.I)), ())]
+        hits = [next((articles for pattern, articles in _TOPICS if retrieval_matches(pattern, text)), ())]
     intent = []
-    if re.search(r"thử\s*việc", text, re.I):
+    if (general_question and retrieval_matches(r"hợp\s*đồng[^.\n]{0,60}hết\s*hạn", text)
+            and retrieval_matches(r"nhân\s*viên|lao\s*động|\bHĐLĐ\b", text)):
+        intent.append(20)
+    if retrieval_matches(r"thử\s*việc", text):
         intent.extend((24, 25, 26))
-    if re.search(r"thời\s*(?:giờ|gian)\s*làm\s*việc(?:\s*bình\s*thường)?|\d+\s*giờ\s*/\s*ngày", text, re.I):
-        intent.append(105)
-    if re.search(r"(?:cắt|trừ)[^.\n]{0,35}(?:lương|khiển\s*trách)|(?:lương)[^.\n]{0,35}(?:kỷ\s*luật|khiển\s*trách)", text, re.I):
+    if retrieval_matches(r"thời\s*(?:giờ|gian)\s*làm\s*việc(?:\s*bình\s*thường)?|\d+\s*giờ\s*/\s*ngày", text):
+        intent.extend((105, 111))
+    if retrieval_matches(r"(?:cắt|trừ)[^.\n]{0,35}(?:lương|khiển\s*trách)|(?:lương)[^.\n]{0,35}(?:kỷ\s*luật|khiển\s*trách)", text):
         intent.extend((127, 102, 124))
-    if any(a in (98, 107) for group in hits for a in group) and re.search(r"mang\s*thai|thai\s*sản", text, re.I):
+    if any(a in (98, 107) for group in hits for a in group) and retrieval_matches(r"mang\s*thai|thai\s*sản", text):
         # A protected worker's overtime needs the special protection before the general overtime rule.
         intent.extend((137, 138))
-    if re.search(r"bắt\s*buộc[^.\n]{0,40}(?:ghi|chép|nêu)|phải[^.\n]{0,20}(?:ghi|chép)|nghĩa\s*vụ\s*ghi|không\s*(?:ghi|chép)[^.\n]{0,25}(?:thủ\s*tục|hòa\s*giải|chi\s*tiết|lại)|nội\s*dung[^.\n]{0,15}bắt\s*buộc", text, re.I):
+    if retrieval_matches(r"bắt\s*buộc[^.\n]{0,40}(?:ghi|chép|nêu)|phải[^.\n]{0,20}(?:ghi|chép)|nghĩa\s*vụ\s*ghi|không\s*(?:ghi|chép)[^.\n]{0,25}(?:thủ\s*tục|hòa\s*giải|chi\s*tiết|lại)|nội\s*dung[^.\n]{0,15}bắt\s*buộc", text):
         intent.append(21)
-    if 21 in intent and re.search(r"kỷ\s*luật", text, re.I):
+    if 21 in intent and retrieval_matches(r"kỷ\s*luật", text):
         intent.append(122)
-        if re.search(r"khiếu\s*nại", text, re.I):
+        if retrieval_matches(r"khiếu\s*nại", text):
             intent.append(131)
-    if re.search(r"hòa\s*giải", text, re.I):
+    if retrieval_matches(r"hòa\s*giải", text):
         intent.append(188)
-    if re.search(r"kỷ\s*luật|sa\s*thải", text, re.I) and re.search(r"căn\s*cứ|điều\s*kiện", text, re.I):
+    if retrieval_matches(r"kỷ\s*luật|sa\s*thải", text) and retrieval_matches(r"căn\s*cứ|điều\s*kiện", text):
         intent.append(125)
-    if re.search(r"báo\s*trước|thông\s*báo[^.\n]{0,20}chấm\s*dứt", text, re.I) and re.search(r"chấm\s*dứt|nghỉ\s*việc", text, re.I):
+    if retrieval_matches(r"báo\s*trước|thông\s*báo[^.\n]{0,20}chấm\s*dứt", text) and retrieval_matches(r"chấm\s*dứt|nghỉ\s*việc", text):
         intent.extend((35,36))
-        if re.search(r"thỏa\s*thuận", text, re.I):
+        if retrieval_matches(r"thỏa\s*thuận", text):
             intent.append(34)
-    if re.search(r"bàn\s*giao", text, re.I) and re.search(r"báo\s*trước", text, re.I):
+    if retrieval_matches(r"loại\s*trừ[^.\n]{0,40}quyền|thỏa\s*thuận[^.\n]{0,50}trái\s*(?:quy\s*định|pháp\s*luật)", text):
+        intent.append(15)
+    if retrieval_matches(r"bàn\s*giao", text) and retrieval_matches(r"báo\s*trước", text):
         intent.extend((35, 48, 5))
-    if re.search(r"chấm\s*dứt|thôi\s*việc|nghỉ\s*việc(?!\s*riêng)", text, re.I):
+    if retrieval_matches(r"chấm\s*dứt|thôi\s*việc|nghỉ\s*việc(?!\s*riêng)", text):
         intent.extend((35, 48))
-        if re.search(r"bàn\s*giao", text, re.I):
+        if retrieval_matches(r"bàn\s*giao", text):
             intent.append(5)
     return tuple(dict.fromkeys([*intent, *(a for articles in hits for a in articles)]))
+
+
+def provision_chunks(text: str, path: str) -> list[tuple[str, str]]:
+    """Keep every clause actually present in a retrieved chunk for verification."""
+    text = trim_to_provision(text, max_chars=12000)
+    clauses = list(re.finditer(r"(?m)^\s*(\d+)\.\s+", text))
+    if len(clauses) < 2:
+        return [(text, path)]
+    base = re.split(r"\.K\d+(?:\.|$)", path, maxsplit=1)[0]
+    return [
+        (
+            text[0 if i == 0 else clause.start() : clauses[i + 1].start() if i + 1 < len(clauses) else len(text)].strip(),
+            base + ".K" + clause[1],
+        )
+        for i, clause in enumerate(clauses)
+    ]
 
 
 def _article_text(rows: list[tuple]) -> str:
@@ -253,7 +301,14 @@ def augment_legal_evidence(docs: list[Document], focus: str, as_of_date: str | N
         return docs
     articles = articles if articles is not None else topic_articles(focus)
     if not articles and not native_articles:
-        return docs
+        # An insurance-only question can still retrieve a dated labor-code provision.
+        articles = tuple(dict.fromkeys(
+            int(match[1]) for doc in docs
+            if doc.metadata.get('doc_number') == '45/2019/QH14'
+            and (match := re.search(r'\.D(\d+)(?:\.|$)', doc.metadata.get('path') or ''))
+        ))
+        if not articles:
+            return docs
     law = resolve_labor_code_document(as_of_date)
     if not law or not law.get("doc_id") or not evaluate_document_effectivity(law, as_of_date).ok_to_cite:
         return docs
@@ -273,6 +328,21 @@ def augment_legal_evidence(docs: list[Document], focus: str, as_of_date: str | N
                     and evaluate_document_effectivity(meta, as_of_date).ok_to_cite):
                 law = {**meta, 'doc_num': meta.get('doc_number') or meta.get('doc_num')}
                 break
+    if not historical:
+        # Planner fallback must use the same dated consolidated law as a successful plan.
+        documents = get_legal_docs()
+        rows = documents.find_rows_by_title("Bộ luật Lao động", parse_as_of(as_of_date), limit=1) if documents else []
+        if rows and rows[0][3] == 'Văn bản hợp nhất':
+            candidate = dict(zip(("doc_id", "doc_num", "title", "doc_type", "status_flag", "eff_flag", "eff_from", "eff_to", "issue_date", "source_url"), rows[0]))
+            if evaluate_document_effectivity(candidate, as_of_date).ok_to_cite:
+                law = candidate
+        if law.get('doc_type') == 'Văn bản hợp nhất':
+            # Rehydrate articles already found in the base law, not only topic anchors.
+            articles = tuple(dict.fromkeys([*articles, *(
+                int(match[1]) for doc in docs
+                if doc.metadata.get('doc_number') == '45/2019/QH14'
+                and (match := re.search(r'\.D(\d+)(?:\.|$)', doc.metadata.get('path') or ''))
+            )]))
     # Explicit references use the instrument's own numbering; only topic intents are translated.
     articles = tuple(dict.fromkeys([*native_articles, *articles]))
     repo = get_legal_chunks()
@@ -298,9 +368,15 @@ def augment_legal_evidence(docs: list[Document], focus: str, as_of_date: str | N
                 exact = exact + civil_docs if 21 in articles else civil_docs + exact
     elif not historical and (62 in articles or 113 in articles):
         exact += _exact_documents(repo, law, (4, 15))
+    if not historical and re.search(r'bàn\s*giao', focus, re.I):
+        existing = {doc.metadata.get('article') for doc in exact}
+        exact += _exact_documents(repo, law, tuple(number for number in (5, 15) if number not in existing))
     if preserve_retrieved:
         # Clause review can cover several legal instruments; BLLĐ anchors cannot replace them.
         keys = {(d.metadata.get("doc_number"), d.metadata.get("article")) for d in exact}
+        if law.get('doc_type') == 'Văn bản hợp nhất':
+            keys.update(('45/2019/QH14', d.metadata.get('article')) for d in exact
+                        if d.metadata.get('doc_number') == law.get('doc_num'))
         return exact + [d for d in docs if (
             d.metadata.get("doc_number"),
             int(m[1]) if (m := re.search(r"\.D(\d+)(?:\.|$)", d.metadata.get("path") or "")) else None,

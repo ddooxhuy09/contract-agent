@@ -286,16 +286,16 @@ def test_bound_review_skips_unused_planner_but_keeps_revision_sources(monkeypatc
         assert outputs[0][key] == outputs[1][key]
 
 
-def test_bound_review_requests_actionable_sections_and_still_runs_checker(monkeypatch):
+def test_bound_review_requests_actionable_sections_and_still_runs_checker(monkeypatch, checker_review):
     seen = {}
 
     class Model:
         async def ainvoke(self, messages):
             seen['prompt'] = '\n'.join(message.content for message in messages)
-            return type('Response', (), {'content': json.dumps({
+            return type('Response', (), {'content': json.dumps(checker_review({
                 'answer': '## Kết luận kiểm tra\nCần đối chiếu thêm dữ kiện áp dụng.',
                 'needs_clarification': False, 'cited_clauses': [], 'cited_legal_sources': [], 'proposals': [],
-            })})()
+            }, messages))})()
 
     async def checker(result, state, require_coverage):
         seen['checked'] = result['answer']

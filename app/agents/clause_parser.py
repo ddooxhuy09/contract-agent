@@ -10,6 +10,7 @@ from app.core.dates import parse_vn_date
 from app.core.masking import mask_for_log
 from app.core.prompt_guard import fence
 from app.core.prompts import EXTRACTION_PROMPT
+from app.core.settings import get_settings
 from app.agents.llm_client import chat_completion, DEFAULT_PROVIDER
 from app.agents.json_parsing import parse_json_object
 from app.document.chunker import annex_units, find_headings, last_clause_body
@@ -479,11 +480,18 @@ def _extract_with_llm(text: str, contract_id: str, provider: str) -> dict | None
             "(regex clause splitting still covers the whole text)"
         )
     prompt = EXTRACTION_PROMPT.format(contract_text=fence(text[:_LLM_GAPFILL_CHAR_LIMIT]))
-    raw = chat_completion(prompt, provider=provider)
+    options = {}
+    settings = get_settings()
+    if settings.llm_provider == 'vilao':
+        if settings.vilao_extraction_reasoning_effort != 'provider_default':
+            options['reasoning_effort'] = settings.vilao_extraction_reasoning_effort
+        if settings.vilao_extraction_max_tokens:
+            options['max_completion_tokens'] = settings.vilao_extraction_max_tokens
+    raw = chat_completion(prompt, provider=provider, **options)
     result = parse_json_object(raw)
     if result is None:
         logger.error(f"Failed to parse LLM extraction output for contract {contract_id}, retrying once")
-        raw = chat_completion(prompt, provider=provider)
+        raw = chat_completion(prompt, provider=provider, **options)
         result = parse_json_object(raw)
         if result is None:
             logger.error(f"Contract {contract_id}: LLM extraction fallback unparsable after retry, skipping")

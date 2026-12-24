@@ -161,9 +161,10 @@ def test_valid_quotes_and_clean_verdicts_still_receive_semantic_review(monkeypat
         **verdict(),'actions':['Đối trừ vào lương theo mức do công ty lựa chọn.']}
     corrected = {**verdict(),'revised_clause':'Công ty thanh toán đầy đủ đúng hạn; bàn giao không làm đình chỉ thanh toán.'}
     outputs = iter([first,corrected])
-    prompts = []
+    prompts, efforts = [], []
     def chat(prompt, **kwargs):
         prompts.append(prompt)
+        efforts.append(kwargs.get('reasoning_effort'))
         return json.dumps(next(outputs))
     monkeypatch.setattr(rf,'chat_completion',chat)
     docs = [Document(page_content='Điều 94. Nguyên tắc trả lương\n1. '+LAW,
@@ -177,6 +178,7 @@ def test_valid_quotes_and_clean_verdicts_still_receive_semantic_review(monkeypat
     assert 'Mọi điều kiện/giới hạn trong khuyến nghị cũng phải có căn cứ' in prompts[1]
     assert '_compact_retry' not in result
     assert prompts[1].count(rf.CLAUSE_RISK_SEMANTIC_REVIEW) == 1
+    assert efforts == ['none', 'none']
     assert result['revised_clause']==corrected['revised_clause']
     assert 'full_original_verdict_schema' in prompts[1]
     assert 'Khung JSON phần nội dung dưới đây chưa có kết luận' not in prompts[1]
@@ -257,7 +259,7 @@ def test_main_salary_article_fetches_annex_priority_when_reading_its_annex(monke
     from app.schemas.contract import Clause
 
     seen = []
-    monkeypatch.setattr(rf,'_retrieve_legal_raw',lambda *a:([],''))
+    monkeypatch.setattr(rf,'_retrieve_legal_raw',lambda *a:[])
     monkeypatch.setattr(rf,'augment_legal_evidence',lambda docs,*a,**kw:seen.append(kw) or [])
     rf._retrieve_legal(Clause(clause_number='2',title='Lương',summary='Lương công việc.'),
         'Lương công việc.','HĐLĐ','2026-01-15',clause_text='Lương công việc.',
@@ -330,3 +332,21 @@ def test_monthly_schedule_does_not_prove_a_weekly_violation_without_weekly_facts
     assert not rf._judgement_feedback({**result, "contract_quote": weekly}, weekly)
     safe = {**result, "loai": "gop_y", "severity": "info", "issue": "Cần đối chiếu lịch từng tuần, chưa xác định đã vượt.", "title": "Cần xác minh lịch"}
     assert not rf._judgement_feedback(safe, monthly)
+@pytest.mark.parametrize('main,title,caveat,accepted', [
+    ('Mức 60% thấp hơn tối thiểu 85%. ', 'Tiền lương thử việc', None, True),
+    ('', 'Thời gian thử việc', None, False),
+    ('Mức 60% có thể thấp hơn 85%. ', 'Tiền lương thử việc', None, False),
+    ('Mức 60% không thấp hơn 85%. ', 'Tiền lương thử việc', None, False),
+    ('Mức 60% thấp hơn tối thiểu 85%. ', 'Thiếu thông tin trình độ', None, False),
+    ('Mức 60% thấp hơn tối thiểu 85%. ', 'Tiền lương thử việc',
+     'HĐ không nêu trình độ chuyên môn nên vi phạm yêu cầu ghi nội dung hợp đồng.', False),
+])
+def test_factual_caveat_is_separate_from_a_proven_rate_conflict(main, title, caveat, accepted):
+    body = 'Thời gian thử việc 90 ngày, tiền lương thử việc bằng 60% mức lương công việc.'
+    law = 'Tiền lương thử việc ít nhất phải bằng 85% mức lương của công việc đó.'
+    caveat = caveat or ('HĐ chỉ nêu vị trí Điều dưỡng, không nêu trình độ chuyên môn, '
+                        'nên chưa đủ dữ kiện để khẳng định vượt mức 60 ngày; cần xác minh trình độ công việc.')
+    result = {'severity': 'critical', 'loai': 'vi_pham', 'title': title,
+              'issue': main + caveat, 'contract_quote': body, 'missing_content': []}
+    message = rf._judgement_feedback(result, body, law)
+    assert (not bool(message)) == accepted

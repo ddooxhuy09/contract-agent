@@ -18,9 +18,9 @@ def _repair_json(text: str) -> str:
     return text
 
 
-def parse_json_object(raw: str, *, required_keys: tuple[str, ...] = ()) -> dict | None:
+def parse_json_object(raw: str, *, required_keys: tuple[str, ...] = (), outer_only: bool = False) -> dict | None:
     text = raw.strip()
-    if required_keys:
+    if required_keys or outer_only:
         # Recover complete outer objects only; a truncated verdict must not yield an inner finding.
         matches = []
         depth, start, quoted, escaped = 0, 0, False, False

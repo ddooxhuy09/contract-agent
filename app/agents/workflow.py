@@ -1,4 +1,5 @@
 from app.domain.revisions import revision_scope, selected_revision
+from app.domain.analysis_control import analysis_checkpoint
 
 import asyncio
 import operator
@@ -21,9 +22,8 @@ from app.agents.risk_flagger import JudgeUnparsable, evaluate_clause
 from app.agents.llm_client import DEFAULT_PROVIDER
 from app.core.settings import get_settings
 
-# Caps concurrent LLM calls per analysis run so a large contract doesn't fan out
-# dozens of simultaneous requests and hit provider rate limits (free tier ~5 RPM).
-_MAX_CONCURRENT_CLAUSE_CHECKS = 2
+# Bound the concurrent clause checks in each run to limit bursts to the provider.
+_MAX_CONCURRENT_CLAUSE_CHECKS = 4
 # Graph-level retry budgets. `extract` loops back onto itself on *exception*
 # (transient network / rate-limit errors the inline code does not retry), then gives
 # up gracefully. judge_clause retries internally because Send-spawned branches lose
@@ -94,12 +94,15 @@ class _ReviewOutput(TypedDict):
 
 @diagnostic_step('analysis.extract')
 async def _extract_node(state: AnalysisState) -> dict:
+    await analysis_checkpoint()
     attempts = state.get("attempts", 0) + 1
     try:
         analysis = await asyncio.to_thread(parse_contract, state["contract_text"], state["contract_id"], state["provider"])
+        await analysis_checkpoint()
         logger.info(f"Extract done: contract_id={state['contract_id']} clause_count={len(analysis.clauses)}")
         return {"analysis": analysis, "attempts": attempts, "_extract_failed": False}
     except Exception as e:
+        await analysis_checkpoint()
         diagnostic_event('analysis_extract_failed', status='failed', attempt=attempts, **error_metadata(e))
         logger.error("Extract failed: contract_id=%s error_type=%s attempt=%s", state['contract_id'], type(e).__name__, attempts)
         return {"analysis": None, "attempts": attempts, "_extract_failed": True}
@@ -115,6 +118,7 @@ async def _judge_clause_node(state: ClauseState) -> dict:
         # + up to _MAX_JUDGE_RETRIES), so transient network/rate-limit errors don't
         # silently drop the clause.
         for attempt in range(1, _MAX_JUDGE_RETRIES + 2):
+            await analysis_checkpoint()
             try:
                 risk = await asyncio.to_thread(
                     evaluate_clause,
@@ -127,6 +131,7 @@ async def _judge_clause_node(state: ClauseState) -> dict:
                     **({"rule_hint": hint} if hint else {}),
                     **({"declared_basis": state["declared_basis"]} if state.get("declared_basis") else {}),
                 )
+                await analysis_checkpoint()
                 if hint:
                     return _rule_verdict(clause, risk)
                 if risk:
@@ -137,12 +142,14 @@ async def _judge_clause_node(state: ClauseState) -> dict:
                         state["contract_id"], clause.clause_number)
                 return {"risks": [risk] if risk else []}
             except JudgeUnparsable as e:
+                await analysis_checkpoint()
                 diagnostic_event('analysis_clause_unchecked', status='rejected', error_code='judge_unparsable',
                                  clause_number=clause.clause_number, attempt=attempt)
                 # The judge already retried its own output once; do not burn more calls.
                 logger.error("Judge output unusable: contract_id=%s clause_number=%s error_type=%s", state['contract_id'], clause.clause_number, type(e).__name__)
                 return {"risks": [], "unchecked": [_unchecked(clause, "unparsable")]}
             except Exception as e:
+                await analysis_checkpoint()
                 diagnostic_event('analysis_judge_failed', status='failed', clause_number=clause.clause_number,
                                  attempt=attempt, **error_metadata(e))
                 logger.error(

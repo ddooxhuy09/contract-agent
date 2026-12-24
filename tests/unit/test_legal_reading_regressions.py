@@ -76,7 +76,8 @@ def test_unverified_primary_does_not_silently_become_secondary_law(monkeypatch):
     monkeypatch.setattr(retriever,'get_legal_chunks',lambda:None)
     docs=retriever.retrieve_general_legal('original facts',['Luật Tên gợi ý sai','Luật Liên quan'],'2026-01-15')
     assert docs[0].metadata['doc_id']=='real-primary'
-    assert calls[0]['doc_ids']==['secondary'] and calls[1]['doc_type_hint']=='Luật'
+    assert calls[0]['doc_ids']==['secondary']
+    assert any(call.get('doc_type_hint') == 'Luật' for call in calls)
 
 
 def test_root_instrument_hint_excludes_guiding_documents(monkeypatch):

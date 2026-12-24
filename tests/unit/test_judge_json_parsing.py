@@ -18,3 +18,14 @@ def test_ambiguous_or_truncated_verdict_never_uses_an_inner_finding():
 
 def test_existing_default_parser_remains_compatible():
     assert parse_json_object('```json\n{"answer":"Có",}\n```') == {"answer": "Có"}
+
+
+def test_outer_only_never_extracts_a_child_from_an_incomplete_verdict():
+    raw = '{"in_scope":true,"legal_claims":[{"comparison":"đủ dữ kiện"}]'
+    assert parse_json_object(raw, outer_only=True) is None
+    assert parse_json_object(raw + '}', outer_only=True)['in_scope'] is True
+
+
+def test_outer_only_preserves_complete_invalid_schema_for_diagnostics():
+    assert parse_json_object('{"type":"json_object"}', outer_only=True) == {'type': 'json_object'}
+    assert parse_json_object('{"in_scope":true}\n{"in_scope":false}', outer_only=True) is None

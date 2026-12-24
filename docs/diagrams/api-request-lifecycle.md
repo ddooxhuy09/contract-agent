@@ -2,6 +2,8 @@
 
 Hai luồng đại diện: phân tích hợp đồng và chat streaming. Các route còn lại theo cùng khuôn (JWT → use case → repository). Ánh xạ route: [`../CODEBASE_MAP.md`](../CODEBASE_MAP.md).
 
+Trong luồng phân tích, route bọc `AnalyzeContract.execute` bằng `AppContainer.analysis_processes.run`; use case này kiểm sở hữu rồi đăng ký UUID `process_id` và cổng điều khiển trước khi chạy pipeline. Client giữ request `/analyze` mở và gọi riêng `POST /api/v1/analyze/control` với `contract_id`, `process_id`, `action=pause|continue|cancel`. Lệnh đi qua JWT → `AnalysisProcesses.execute` → `contracts.get_owned` → đối chiếu người dùng/lượt → cổng. Pause chặn ở ranh giới bước và trước khi lưu; continue giữ kết quả đã làm; cancel trả `/analyze` HTTP 409 (`code=analysis_cancelled`) mà không lưu. Sai chủ/lượt hoặc đã hoàn tất trả 404; trùng lượt đang chạy trả 409. Không đổi SSE, `/analyze/resume` hoặc checkpointer; trạng thái chỉ có trong một API process.
+
 
 ```mermaid
 sequenceDiagram
@@ -80,4 +82,4 @@ flowchart LR
 - Khuôn frame SSE nằm trong `stream_answer_events`, không vẽ ở đây.
 - Trong luồng stream, tại route 404 xảy ra trước khi mở stream (đúng theo comment trong `chat_stream`).
 
-File gốc: `GET /api/v1/contracts/{contract_id}/original` → JWT → `GetOriginalContract` → `contracts.get_owned` → `ObjectStorage.resolve_path` → `FileResponse`, giữ nguyên byte upload, MIME whitelist, private/no-store và nosniff. `DocumentPreview` tải bằng Bearer rồi tạo blob URL (thu hồi khi đóng/chuyển bản): PDF/ảnh xem trực tiếp, DOCX hiện thông báo chưa hỗ trợ xem trực tiếp. Không lấy text để giả lập bản upload. Test: `tests/unit/test_original_contract.py`.
+`GET /api/v1/contracts/{contract_id}/original` → JWT → `GetOriginalContract` → `contracts.get_owned` → `ObjectStorage.resolve_path`. Mặc định `FileResponse` trả đúng byte đã tải lên. `DocumentPreview` gọi `?preview=true` bằng Bearer. PDF và ảnh vẫn dùng file gốc. Riêng DOCX, `app/document/docx_preview.py` dựng HTML từ đoạn văn, bảng và ảnh nhúng trong tệp, không tải ảnh từ URL ngoài. Trình duyệt mở HTML trong iframe sandbox và thu hồi blob URL khi đóng hoặc chuyển bản. Cả hai chế độ giữ private/no-store và nosniff. Kiểm thử tại `tests/unit/test_original_contract.py`.

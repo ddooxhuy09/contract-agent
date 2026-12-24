@@ -16,7 +16,7 @@ _real_checker = qa._grounding_feedback
     'đóng tối ta bao nhiêu phần trăm',
     'đóng tối đa bao nhiêu phần trăm',
 ])
-def test_insurance_followup_keeps_context_through_graph_and_rewrite(monkeypatch, streaming, question):
+def test_insurance_followup_keeps_context_through_graph_and_rewrite(coverage_partition, monkeypatch, streaming, question, checker_review):
     thread = 'synthetic-insurance'
     previous = 'công ty phải đóng bảo hiểm bao nhiêu'
     # Synthetic source: this test checks context flow, not a real contribution rate.
@@ -46,22 +46,22 @@ def test_insurance_followup_keeps_context_through_graph_and_rewrite(monkeypatch,
         return 'SYNTHETIC_MEMORY'
 
     async def model(_model, messages, **kwargs):
-        if messages[0].content == qa.QA_GROUNDING_CHECK_PROMPT:
+        if messages[0].content.startswith(qa.QA_GROUNDING_CHECK_PROMPT):
             payload = json.loads(messages[-1].content.split('>', 1)[1].rsplit('<', 1)[0])
             assert payload['question'] == question
             assert payload['followup_context'] == previous
             assert payload['answer'] == good
             checked.append(payload)
-            return json.dumps({'in_scope': True, 'supported': True, 'issues': [],
+            return json.dumps(checker_review({'in_scope': True, 'supported': True, 'issues': [],
                 'contract_facts_supported': True,
                 'legal_claims': [{'claim_id': 'A1', 'source_id': 'L1',
                                   'provision_ids': ['L1.1'], 'comparison': 'Đúng chủ thể và mức đóng thử nghiệm.'}],
-                'provision_checks': [{'provision_id': 'L1.1', 'relevant': True, 'covered': True}]})
+                'provision_checks': coverage_partition([{'provision_id': 'L1.1', 'relevant': True, 'covered': True}])}, messages))
         assert previous in messages[-1].content
         assert 'SYNTHETIC_MEMORY' in messages[-1].content
         assert any(isinstance(m, HumanMessage) and m.content == previous for m in messages[:-1])
-        return json.dumps({'answer': good, 'needs_clarification': False,
-                           'cited_legal_sources': ['L1'], 'proposals': []})
+        return json.dumps(checker_review({'answer': good, 'needs_clarification': False,
+                           'cited_legal_sources': ['L1'], 'proposals': []}, messages))
 
     async def remember(_id, request, answer, _clauses):
         saved.append((request, answer))

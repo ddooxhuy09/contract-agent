@@ -2,6 +2,7 @@ from app.domain.revisions import selected_revision
 
 import re
 import threading
+import time
 
 from app.core.logging import logger
 from app.core.settings import get_settings
@@ -12,6 +13,16 @@ from app.infrastructure.db.connection import get_db
 from app.infrastructure.vector.rrf import rrf_fuse
 
 _EXCLUDE_TYPES = ("signature",)
+_DATED_PROVISIONS_SQL = '''NOT EXISTS (
+    SELECT 1 FROM (
+        SELECT path, eff_from, eff_to FROM legal_articles WHERE c.path <@ path
+        UNION ALL
+        SELECT path, eff_from, eff_to FROM legal_clauses WHERE c.path <@ path
+        UNION ALL
+        SELECT path, eff_from, eff_to FROM legal_points WHERE c.path <@ path
+    ) node
+    WHERE node.eff_from > %s OR node.eff_to <= %s
+)'''
 
 
 def _chunk_key(meta: dict) -> str:
@@ -178,6 +189,7 @@ class PgLegalVectorSearch:
     def _base_where(
         self, doc_type_hint: str | None, doc_ids: list[str] | None, doc_nums: list[str] | None = None,
         as_of_date: str | None = None,
+        *, check_provisions: bool = True,
     ) -> tuple[str, list]:
         # Chunk still effective (hierarchy cache) + document not fully expired.
         clauses = [
@@ -190,13 +202,17 @@ class PgLegalVectorSearch:
         if as_of_date:
             ref = parse_as_of(as_of_date)
             # The cache describes today. A bounded expired document can still be used historically.
-            clauses[0] = '(c.is_effective OR (d.status_flag = 2 AND d.eff_to > %s))'
+            # A partial document expiry does not repeal every provision; check the dated hierarchy below.
+            clauses[0] = '(c.is_effective OR d.status_flag = 4 OR (d.status_flag = 2 AND d.eff_to > %s))'
             clauses[3] = '(d.status_flag IS DISTINCT FROM 2 OR d.eff_to > %s)'
             params = [ref, list(_EXCLUDE_TYPES), ref]
             clauses.extend(['(d.eff_from IS NULL OR d.eff_from <= %s)',
                             '(d.eff_to IS NULL OR d.eff_to > %s)',
                             '(d.status_flag IS DISTINCT FROM 3 OR d.eff_from <= %s)'])
             params.extend([ref, ref, ref])
+            if check_provisions:
+                clauses.append(_DATED_PROVISIONS_SQL)
+                params.extend([ref, ref])
         if get_settings().legal_article_chunks_only:
             clauses.append("c.path::text ~ '(^|[.])[Dd][0-9]+([.]|$)'")
         if doc_ids:
@@ -224,25 +240,45 @@ class PgLegalVectorSearch:
         as_of_date: str | None = None,
     ) -> list[RetrievedChunk]:
         vector = self._embed_query(query)
-        where_sql, params = self._base_where(doc_type_hint, doc_ids, doc_nums, as_of_date)
+        where_sql, params = self._base_where(doc_type_hint, doc_ids, doc_nums, as_of_date, check_provisions=False)
+        provision_sql, provision_params = 'TRUE', []
+        if as_of_date:
+            provision_sql = _DATED_PROVISIONS_SQL
+            ref = parse_as_of(as_of_date)
+            provision_params = [ref, ref]
+        candidate_limit = max(n * 4, 32)
+        started = time.perf_counter()
         with get_db() as conn:
             with conn.cursor() as cur:
+                # The gist <@ estimates cross jit_above_cost; compiling costs more than it saves here.
+                cur.execute("SET LOCAL jit = off")
                 cur.execute(
                     f"""
+                    WITH candidates AS MATERIALIZED (
+                        SELECT c.* FROM legal_embeddings c
+                        JOIN legal_documents d ON d.doc_id = c.doc_id
+                        WHERE {where_sql}
+                        ORDER BY c.embedding <=> %s::vector
+                        LIMIT %s
+                    )
                     SELECT c.chunk_text, c.path::text, c.doc_id, c.chunk_type, d.doc_num, d.title,
                            1 - (c.embedding <=> %s::vector) AS score,
                            d.eff_from, d.eff_to, d.status_flag, d.eff_flag,
                             c.root_path::text,
                             d.doc_type, d.issue_date, c.source_element_id, d.source_url
-                    FROM legal_embeddings c
+                    FROM candidates c
                     JOIN legal_documents d ON d.doc_id = c.doc_id
-                    WHERE {where_sql}
+                    WHERE {provision_sql}
                     ORDER BY c.embedding <=> %s::vector
                     LIMIT %s
                     """,
-                    [vector, *params, vector, n],
+                    [*params, vector, candidate_limit, vector, *provision_params, vector, n],
                 )
                 rows = cur.fetchall()
+        elapsed = time.perf_counter() - started
+        if elapsed >= 2:
+            logger.warning("Slow legal vector search: %.1fs hint=%s doc_ids=%s doc_nums=%s as_of=%s",
+                           elapsed, doc_type_hint, len(doc_ids or []), len(doc_nums or []), as_of_date)
         return [_row_to_chunk(r) for r in rows]
 
     def _fts_search(

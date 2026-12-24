@@ -12,13 +12,14 @@ function formatElapsed(seconds) {
 }
 
 /** Overlay shown while a contract is uploaded and analysed: which step, and how long it has run. */
-export default function AnalysisProgress({ phase }) {
+export default function AnalysisProgress({ phase, paused = false }) {
   const [elapsed, setElapsed] = useState(0);
 
   useEffect(() => {
+    if (paused) return;
     const id = setInterval(() => setElapsed((s) => s + 1), 1000);
     return () => clearInterval(id);
-  }, []);
+  }, [paused]);
 
   const current = Math.max(
     0,
@@ -32,7 +33,7 @@ export default function AnalysisProgress({ phase }) {
       className="absolute inset-0 bg-paper-raised/95 rounded-2xl flex flex-col items-center justify-center z-20 px-4"
     >
       <div className="w-full max-w-[18rem] h-1.5 bg-rule overflow-hidden rounded-full">
-        <div className="h-full w-1/3 bg-quiet animate-progress-sweep" />
+        <div className={`h-full w-1/3 bg-quiet ${paused ? "" : "animate-progress-sweep"}`} />
       </div>
       <ol className="mt-4 space-y-2 text-ui">
         {STEPS.map((step, i) => (
@@ -50,7 +51,7 @@ export default function AnalysisProgress({ phase }) {
         ))}
       </ol>
       <p className="mt-4 text-ui text-ink-muted text-center">
-        Đã chạy {formatElapsed(elapsed)}. Thường mất 30–90 giây, vui lòng giữ trang này mở.
+        Thời gian hoạt động: {formatElapsed(elapsed)}. {paused ? "Tiến trình sẽ dừng sau bước đang chạy." : "Vui lòng giữ trang này mở."}
       </p>
     </div>
   );

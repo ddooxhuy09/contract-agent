@@ -4,7 +4,10 @@
 
 | Bạn muốn | Mở |
 |---|---|
-| Bộ **100 câu hỏi thực tế lao động–bảo hiểm, đúng định dạng ALQAC** | [`labor_qa_alqac_20261215/PREVIEW.md`](labor_qa_alqac_20261215/PREVIEW.md): 48 Đúng/Sai, 43 trắc nghiệm, 9 tự luận; luật tại 15/12/2026, đề/gold/rubric tách riêng, tái sử dụng 35 tình huống và soạn mới 65 câu. Bộ tự xây, chưa có gold chuyên gia hoặc inference; [hướng dẫn](labor_qa_alqac_20261215/README.md) |
+| Chuẩn bị chỉ 19 câu lỗi, xem dự toán trước trả phí | [Dự toán và cơ chế duyệt](../outputs/qa_failed_budget_20261222/COST_PROPOSAL.md) · python -m evaluation.qa_failed_budget prepare không gọi API; chạy thật cần duyệt đúng hash PLAN, ghi token/cost theo bước và chặn ngân sách |
+| Đánh giá QA đủ 200 câu | [Kết quả hiện tại](../outputs/qa200_final/README.md): **180/200 (90%)**, ALQAC 84/100, lao động 96/100; cả 8 precision nguồn ≥83,33%. BERTScore F1 còn 69,81% / 73,10%. Tổng chi phí 3.950,58đ / 5.000đ; code snapshot 09:21 ngày 24/12/2026, các thay đổi sau đó ghi rõ trong báo cáo. [HF](https://huggingface.co/datasets/jamus0702/contractlens-vietnamese-labor-qa) |
+| Chấm lại hai lượt lịch sử | [Kết quả, công thức và bảng từng câu](../outputs/qa_metrics_20261221/README.md) · `python -m evaluation.qa_metrics` đọc v6 và run05, không gọi model |
+| Bộ **100 câu lao động–bảo hiểm theo định dạng ALQAC** | [Đề](labor_qa_alqac_20261215/PREVIEW.md) · [Hugging Face](https://huggingface.co/datasets/jamus0702/contractlens-vietnamese-labor-qa) · [Tài liệu lúc khóa đề](labor_qa_alqac_20261215/README.md). Mốc 15/12/2026, 35 tình huống chuyển thể, 65 câu mới. Kết quả hiện tại xem báo cáo QA 200 câu; review AI, chưa có chuyên gia độc lập |
 | Đánh giá **phân tích toàn hợp đồng**, không chạy lại luật chung | [`whole_contract_20261214/README.md`](whole_contract_20261214/README.md): 12 DOCX + 5 scan đã ẩn danh, 213 Điều/mục có nhãn AI, checklist, đối chứng đọc file và công cụ kiểm/chấm; chưa có điểm inference mới |
 | Xem bộ ứng viên mới để duyệt **trước khi chạy hệ thống** | [`defense_candidate_20261203/PREVIEW.md`](defense_candidate_20261203/PREVIEW.md): 54 tình huống, 108 câu; nhãn đề xuất, chưa có gold cuối. Phạm vi và điều kiện kiểm định: [`README`](defense_candidate_20261203/README.md) |
 | Xem **câu hỏi** của 34 case | [`benchmark/v04/PREVIEW_34_MIXED_TEMPORAL_CASES.md`](benchmark/v04/PREVIEW_34_MIXED_TEMPORAL_CASES.md) (bảng dễ đọc) hoặc `benchmark/v04/QUESTIONS_ONLY_NO_GOLD.json` (đầu vào runner) |
@@ -131,3 +134,4 @@ python -m evaluation.gold.draw_citations --result evaluation_results/<date>_test
 ```
 
 Run the `rule_only` and `full` configs inside the api container (the host cannot reach the database with the default settings), with `evaluation/` mounted and `EVAL_COMMIT` set. Give contracts as `.docx`; markdown files must have `#` and `**` stripped or clause extraction finds no Điều. The `full` config caches finished contracts and never caches a contract with unchecked clauses, so a quota-limited run can be repeated the next day.
+

@@ -1,10 +1,74 @@
 # QA workflow (LangGraph)
 
-Vilao generation bind `reasoning_effort=low`, `stream=True` riêng để đo token đầu. Luồng nội bộ: token provider → ainvoke ghép đủ JSON → code validators → checker → remember → END → done; token/reasoning không phát ra SSE user. Checker vẫn chạy cấu hình/schema/validation cũ. Không cắt nguồn, giảm cap, bỏ checker hoặc đổi node/cạnh/retry. Provider khác và mặc định cache không đổi. Chi tiết checker ở `../QA_CHECKER_REVIEW_20261216.md`, đối chứng ở `outputs/draft-performance-20261216/`.
+Nguồn theo ngày được kiểm tra cả cửa sổ văn bản và Điều/khoản/điểm: hết hiệu lực một phần không đồng nghĩa mọi Điều bị loại. Vector search giới hạn ứng viên trước khi kiểm tra cây hiệu lực; augmentation thay nguồn BLLĐ gốc đã tìm được bằng phần tương ứng trong bản hợp nhất theo ngày. Câu thẩm quyền có thể cần nghị định hướng dẫn bên cạnh luật khung; số Điều được đọc từ tiêu đề trong văn bản đã xác minh. Không đổi node, retry, model hoặc tiêu chí chấm.
+
+Feedback lượt sửa gộp đủ lỗi từ hai checker; lỗi nội dung được ưu tiên hơn lỗi schema để không tái dùng nháp sai. Mọi mã `uncovered` đều kèm nguyên văn trong feedback, không chỉ phần đầu; chỉ dẫn sửa đặt sau toàn bộ phụ lục nguồn. Không tăng số lượt hoặc bỏ validation.
+
+QA độc lập có I/O chọn nguồn trong node `retrieve`, sau augmentation và trước tạo `_legal_context`/`_legal_provisions`. Model cấu hình chỉ chọn/xếp hạng ID nguồn có thật; giữ nguồn phụ thuộc, Điều yêu cầu và quy tắc tính hạn. Kết quả chọn sai định dạng giữ cả tập ứng viên; lỗi API/ngân sách truyền ra ngoài. Các nguồn được giữ nguyên toàn văn và đánh lại Lx trước generation/checker; không thêm blurb ngoài tập nguồn đã chọn. Không thêm node/cạnh LangGraph, không đổi model/checker/retry. Planner trả thêm `requests_draft` boolean: hỏi về việc sửa đổi không tự chuyển sang soạn proposal; không thêm lời gọi LLM. Diagnostic stage: `qa.rerank`; kiểm thử nguồn đã lưu dùng `qa.rerank.screen`. Khi planner không có kế hoạch hợp lệ, QA độc lập vẫn dùng nhánh tìm luật độc lập theo câu gốc trước fallback chung; không thay retry hoặc thêm lời gọi model.
+
+Trong `retrieve`, câu hỏi độc lập chỉ dùng phần đề A–D để chọn topic bổ sung và số Điều yêu cầu; planner/generation vẫn nhận đủ phương án. Phạm vi viên chức/công chức và chế độ bảo hiểm không tự kích hoạt nhóm Điều về chấm dứt HĐLĐ. Tìm kiếm phục hồi giữ đúng chế độ trong đề, vẫn giữ nguồn áp dụng chung/văn bản hỗn hợp. Mỗi nguồn được giữ nguyên toàn văn; không đổi node/cạnh, model hoặc checker. Hồi quy: `test_qa_retrieval_precision.py`.
+
+Checker hiện tách kiểm dữ kiện/phạm vi khỏi khối nguồn luật dài. Hai task độc lập dùng cùng model
+và effort đang cấu hình, chạy song song trong node hiện có, đợi đủ trước khi chấp nhận. Mỗi câu
+được kiểm riêng; coverage gồm cả nguồn ngoại lệ nháp không viện dẫn. Câu hỏi hẹp không lấy thêm
+chủ đề luật từ các phần không được hỏi của cùng Điều hợp đồng; nguyên văn Điều vẫn giữ làm dữ kiện.
+Nhánh dữ kiện/phạm vi luôn bắt buộc cho từng câu A. Cờ `contract_facts_supported` của nhánh luật chỉ dùng khi kiểm proposal P; QA thường không có field trùng này. Hướng dẫn phạm vi được đặt sau toàn bộ phụ lục nguồn của generation, vẫn giữ đầy đủ lời dẫn/điều kiện.
+
+Calendar facts có thể bổ sung phép cộng ngày/tháng thiếu năm từ thời lượng trong nguồn. Không suy ngày nhận từ ngày gửi hoặc đoán thứ/ngày nghỉ; không thêm cạnh/node hoặc làm lỏng checker. Hướng dẫn theo câu hỏi nằm trước generation, kết quả vẫn qua các validator hiện có.
+
+Theo dõi chi phí của benchmark câu lỗi lấy usage qua callback ở planner/generation/checker. Bộ điều khiển ngoài đồ thị kiểm phê duyệt và dự phòng trước HTTP, ghi usage theo từng request và dừng lượt đánh giá nếu không đủ ngân sách hoặc thiếu usage. Model, prompt, schema và các cạnh kiểm chứng trong snapshot không đổi. Xem [log chi phí](../QA_DIAGNOSTICS.md#log-token-và-chi-phí-cho-lượt-kiểm-tra-câu-lỗi).
+
+Trong cạnh retry `generate → generate` hiện có, nếu lỗi do định dạng checker thì tái dùng nháp đã được kiểm tra cấu trúc, rồi kiểm lại toàn bộ validator/checker cùng nguồn. Nếu lỗi nội dung thì gọi sinh nháp như trước. Ngân sách vẫn tối đa 2 lượt; không thêm node/cạnh hoặc chấp nhận JSON thiếu.
+
+Checker vẫn đọc đủ nguồn và phân loại từng mã vào đúng một trong ba nhóm `covered` / `uncovered` / `irrelevant` trong object `provision_checks`. Backend giữ guard đầy đủ, không đổi input, node/cạnh, retry, budget hoặc model.
+
+Coverage trả trực tiếp mọi mã phần nguồn làm khóa bắt buộc, giá trị covered/uncovered/irrelevant.
+Backend kiểm đủ toàn bộ tập mã; không tự phân loại phần thiếu, không dùng dãy/range. `.lead` vẫn
+được kiểm riêng như mọi phần khác. Chấp nhận kết quả dài hơn để tránh lỗi bỏ mã khi nén dãy.
+`text_ref` là mảng đoạn nguồn khớp duy nhất, nối lại được đúng từng ký tự của phần gốc. Đây chỉ
+là đổi biểu diễn lặp; toàn văn, mọi điều kiện/ngoại lệ và hai nhánh kiểm vẫn được giữ đầy đủ.
+
+Trong contract IO, dữ kiện công việc/thời hạn được nhận diện theo tiêu đề và giữ qua bước lọc planner. Planner chọn tối đa 4 luật; legal IO bổ sung nguồn cho luật bị shared top-k bỏ sót, vẫn xác minh hiệu lực và giữ nguyên văn. Validator citation nhận dẫn chiếu nội bộ chỉ khi khớp đúng nguồn; checker vẫn kiểm toàn bộ nhận định sau đó. Không thêm node/cạnh hoặc thay model.
+
+Planner/generation dùng effort cấu hình riêng (mặc định `none`, `provider_default` bỏ override), không đổi model hoặc node/cạnh. Nháp chưa áp dụng được checker đối chiếu nội dung; hướng dẫn thủ tục thực sự vẫn cần đủ điều kiện. Xem [cấu hình](../QA_DIAGNOSTICS.md) và [10 HTTP/SSE](../../outputs/qa-flow-fix-20261221/REPORT.md).
+
+Nội bộ `retrieve` có hai task độc lập; không thêm node/cạnh LangGraph. Nguồn và memory chỉ được đưa sang generation sau fan-in. I/O/embedding đồng bộ của nguồn chạy worker với revision/diagnostic ContextVar; lỗi hoặc cancel hủy/drain peer trước khi thoát.
+
+Hủy task không cưỡng bức dừng được worker đồng bộ đã chạy: truy vấn đọc đó có thể hoàn tất trong nền, kết quả không được publish sau hủy. Audit cap/fan-out/reducer của analysis và phép đo HTTP/SSE thật: [báo cáo 21/12](../../outputs/qa-http-under30-20261221/REPORT.md).
+
+```mermaid
+flowchart LR
+  R[retrieve] --> C[contract IO]
+  R --> M[memory async]
+  C --> P[planner]
+  P --> L[legal IO]
+  L --> A[augmentation IO]
+  A -->|independent QA| S[source selection IO]
+  A -->|contract QA| J[fan-in]
+  S --> J
+  M --> J
+  J --> G[generate]
+  G --> F[fact and scope checker]
+  G --> K[full legal checker]
+  F --> B[both must pass]
+  K --> B
+  B --> V[validators / remember / persistence]
+  V --> D[SSE done]
+```
+
+Thảo luận sửa hợp đồng dùng `require_coverage=True` cùng `proposal_claims`: mọi khoản/điểm của nguồn đã truy hồi phải được phân loại, mọi P vẫn phải kiểm riêng. Khung proposal không loại bảng coverage. Checker Vilao stream nội bộ và ghép đủ verdict trước validator; không phát token nháp ra API.
+
+Checker đối chiếu đầy đủ điều kiện bắt đầu, thời hạn thông báo và nhánh không đủ điều kiện/không đạt thỏa thuận của chính thủ tục mà answer đã hướng dẫn, kể cả khi `check_source_coverage=false`. Thiếu điều kiện bắt buộc vẫn bác; không yêu cầu soạn mọi thủ tục vào hợp đồng hoặc mở rộng ngoài câu hỏi. Tùy chọn effort không thay validator, nguồn hay graph.
+
+Nháp thảo luận được nhắc đối chiếu các điều kiện đó ngay lượt đầu, trước checker độc lập. Không đổi output budget generation hay tự chấp nhận nháp; khi chưa đạt vẫn đi cạnh retry hiện có. Số đo HTTP/SSE tính tới `done`, bao gồm planner/retrieval và persistence/nhả khóa; checkpoint RAM chỉ dùng trong nhóm benchmark pipeline riêng.
+
+Trong checker của `generate`, `_checker_evidence` gắn mã phần kiểm chứng vào toàn văn nguồn và dùng `text_ref` thay đoạn lặp chỉ khi khớp nguyên văn duy nhất trong đúng Lx; phần không khớp vẫn giữ toàn văn riêng. Các nguồn, mã khoản/điểm, schema, coverage, validator, hai lượt sinh và model cấu hình giữ nguyên; không thêm node hoặc cạnh.
+
+Vilao generation bind effort generation đã cấu hình và `stream=True` riêng để đo token đầu. Checker cũng stream nội bộ, vẫn ghép đủ JSON trước validator; nhánh thảo luận kiểm thêm coverage cùng proposal. Luồng nội bộ: token provider → ainvoke ghép đủ JSON → code validators → checker → remember → END → done; token/reasoning không phát ra SSE user. Không cắt nguồn, giảm cap, bỏ checker hoặc đổi node/cạnh/retry. Provider khác và mặc định cache không đổi. Chi tiết checker lịch sử ở `../QA_CHECKER_REVIEW_20261216.md`, đối chứng generation cũ ở `outputs/draft-performance-20261216/`.
 
 Trong nhánh toàn hợp đồng, `retrieve` lấy chủ đề từ toàn thân mỗi Điều (`topic_articles(..., all_topics=True)`), ghép đủ Điều luật không có cap rồi truyền vào `generate`. Không đổi node/cạnh hoặc checker. Mỗi vế kết luận phải có nguồn trực tiếp, không dùng nguồn của vế trước để kết luận thêm nội dung khác. Hồi quy: `test_qa_whole_contract.py`; đối chứng nháp/checker và bảo toàn nguồn ở `outputs/qa-retry-root-cause-20261216/`.
 
-Checker giữ nguyên vị trí trong `generate`, model, `reasoning_effort=low`, output budget, nguồn và điều kiện bác. Payload bổ sung bảng tra mã dòng → mã nguồn và mã nguồn → mã khoản/điểm, không chứng nhận nội dung hoặc loại dòng trống chỉ mục. Metadata token và thời điểm token đầu giúp tách độ trễ provider khỏi validation Python; không phát nháp/reasoning đến client. Đối chứng cùng nháp ở `outputs/checker-performance-20261216/`.
+Checker giữ nguyên vị trí trong `generate`, model, output budget, nguồn và điều kiện bác. Effort Vilao lấy riêng từ `VILAO_QA_CHECKER_REASONING_EFFORT` (`none` mặc định; `provider_default` bỏ tham số), độc lập với policy planner/generation/analysis/provider khác. Payload bổ sung bảng tra mã dòng → mã nguồn và mã nguồn → mã khoản/điểm, không chứng nhận nội dung hoặc loại dòng trống chỉ mục. Metadata token và thời điểm token đầu giúp tách độ trễ provider khỏi validation Python; không phát nháp/reasoning đến client. Đối chứng cũ ở `outputs/checker-performance-20261216/`, toàn pipeline ở `outputs/qa-latency-20261221/`.
 
 Đồ thị hỏi đáp trong `app/agents/qa_agent.py`.
 
@@ -18,7 +82,7 @@ Planner nhận câu hỏi gốc cùng ngữ cảnh follow-up, không nhận keyw
 
 Chẩn đoán giữ nguyên node/cạnh: `qa.request` bao JSON/SSE, các stage `qa.retrieve` (contract/legal/augment/memory), `qa.plan`, `qa.rewrite`, `qa.generate`, `qa.checker`, `qa.remember`, `qa.refusal`, `qa.finalize` dùng cùng `trace_id`. `llm.invoke`/`llm.invoke.sync` giữ `parent_stage` để biết lời gọi thuộc planner, sinh nháp hay checker. Các sự kiện `draft_rejected`/`checker_rejected` ghi mã lý do; `contract_citations` và `response_ready` ghi số nguồn trước/sau xác minh và trạng thái trả ra. `stage_end=ok` chỉ nghĩa hàm chạy xong, không thay kết luận kiểm chứng. Không ghi prompt/raw response/feedback/token. Xem [QA_DIAGNOSTICS.md](../QA_DIAGNOSTICS.md).
 
-Transport Vilao dùng chỉ dẫn JSON chống phản chiếu cấu hình; schema nhiệm vụ vẫn nằm trong payload để backend kiểm đầy đủ. Checker bind riêng `reasoning_effort=low`, giữ 32.768 token đầu ra và read timeout 300 giây; Groq giữ cap 8.192 và structured schema hiện có. Không đổi prompt/logic chấp nhận, nguồn/khoản/điểm, node/cạnh hoặc hai lượt sinh. Phép thử HTTP thật đạt 21/21; endpoint duyệt câu chữ giảm 357 → 75 giây, riêng checker 40 giây với 45 phần nguồn. Chi tiết đối chứng và giới hạn: [CHECKER_OPTIMIZATION_20261215.md](../CHECKER_OPTIMIZATION_20261215.md).
+Transport Vilao dùng chỉ dẫn JSON chống phản chiếu cấu hình; schema nhiệm vụ vẫn nằm trong payload để backend kiểm đầy đủ. Checker bind effort theo cấu hình riêng, giữ 32.768 token đầu ra và read timeout 300 giây; Groq giữ cap 8.192 và structured schema hiện có. Giữ logic chấp nhận, nguồn/khoản/điểm, node/cạnh và hai lượt sinh. Phép thử HTTP lịch sử đạt 21/21; endpoint duyệt câu chữ giảm 357 → 75 giây, riêng checker 40 giây với 45 phần nguồn. Chi tiết đối chứng cũ và giới hạn: [CHECKER_OPTIMIZATION_20261215.md](../CHECKER_OPTIMIZATION_20261215.md).
 
 Nhánh trả lời trực tiếp phân biệt bảng nguồn có sẵn với các nguồn thực sự dùng trong `answer`: không khai báo nguồn chỉ tham khảo/ngoài phạm vi. Prompt yêu cầu tự đối chiếu đủ các nhóm quyền, nghĩa vụ, điều kiện và ngoại lệ của nguồn được viện dẫn; định nghĩa phải giữ tiêu chí và hệ quả. Không suy hành vi bị cấm chỉ vì vắng trong danh sách quyền. Không lọc bớt nguồn sau khi sinh hoặc nới checker; `test_qa_explanation_scope.py` vẫn xác nhận nguồn Điều 13 đã khai báo phải qua kiểm đủ trước khi chấp nhận.
 
@@ -131,3 +195,5 @@ Hồi quy sau lượt chốt: cùng cạnh retry `generate` kiểm tra kết lu�
 Ảnh PNG/JPEG → kiểm giới hạn và nội dung → OCR từng ảnh local → tài liệu tham khảo chưa xác minh → prompt đã che PII → luồng QA/kiểm chứng hiện có. Metadata HumanMessage giữ preview/câu hỏi gốc; history trả đủ ảnh của từng câu hỏi. Không thêm node/cạnh đồ thị hoặc đổi retry/checkpointer.
 
 Client lấy giới hạn từ `/chat/image-limits`, khóa gửi đồng bộ và chỉ nhận callback của request còn hiệu lực. Trong lúc phản hồi vẫn có thể soạn/chọn ảnh; không gửi, chuyển hoặc xóa hội thoại đang chạy. Chưa hỗ trợ dừng bản trả lời giữa chừng. Xóa hội thoại đánh dấu `deleted_at` sau kiểm quyền và khóa hàng, không thay đổi các snapshot đã áp dụng.
+
+Checklist suy từ câu hỏi được gửi cả generation và checker để kiểm thiếu ý và hành vi/mục đích; không đổi node/cạnh/schema hoặc dùng nhãn chuẩn. Các nguồn hướng dẫn được truy xuất theo ngày tại legal IO, giữ validator độc lập.

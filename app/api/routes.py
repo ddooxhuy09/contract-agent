@@ -26,11 +26,13 @@ from app.application.use_cases.contracts import (
     GetOriginalContract,
 )
 from app.application.use_cases.report import BuildContractReport, BuildRevisedContract, BuildWorkingContract, render_markdown
+from app.document.docx_preview import docx_preview
 from app.document.export import contract_blocks, markdown_blocks, to_docx, to_html
 from app.application.use_cases.legal_graph import BrowseLegalGraph
 from app.core.logging import logger
 from app.core.settings import get_settings
 from app.domain.errors import AnalysisFailedError, AuthError, ConflictError, NotFoundError, ValidationError
+from app.domain.analysis_control import AnalysisCancelled
 from app.domain.chat_images import MAX_IMAGES, MAX_IMAGE_BYTES, image_limits
 from app.infrastructure.container import AppContainer
 from app.schemas.contract import (
@@ -94,6 +96,13 @@ class AnalyzeRequest(BaseModel):
     provider: str = DEFAULT_PROVIDER
     force: bool = False
     review_mode: bool = False
+    process_id: UUID | None = None
+
+
+class AnalysisControlRequest(BaseModel):
+    contract_id: str
+    process_id: UUID
+    action: Literal["pause", "continue", "cancel"]
 
 
 class ChatImageRequest(BaseModel):
@@ -200,23 +209,45 @@ async def upload(
 @router.post("/analyze", response_model=AnalyzeResponse | AnalyzeReviewResponse)
 async def analyze(
     req: AnalyzeRequest,
+    request: Request,
     user_id: UUID = Depends(get_current_user_id),
     container: AppContainer = Depends(get_container_dep),
 ):
     try:
         assert container.analyze_pipeline is not None
-        result = await AnalyzeContract(
+        use_case = AnalyzeContract(
             container.contracts,
             container.contract_chunks,
             container.analyze_pipeline,
-        ).execute(req.contract_id, user_id, resolve_provider(req.provider), req.force, req.review_mode)
+        )
+        result = await container.analysis_processes.run(
+            container.contracts, req.contract_id, user_id, req.process_id,
+            lambda: use_case.execute(req.contract_id, user_id, resolve_provider(req.provider), req.force, req.review_mode),
+            is_disconnected=request.is_disconnected,
+        )
         if result.get("status") == "awaiting_review":
             return AnalyzeReviewResponse(**result)
         return AnalyzeResponse(**result)
+    except AnalysisCancelled:
+        return JSONResponse(status_code=409, content={"detail": "Đã hủy phân tích hợp đồng.", "code": "analysis_cancelled"})
     except NotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e)) from e
     except AnalysisFailedError as e:
         raise _analysis_failed(e) from e
+    except Exception as e:
+        raise _http_error(e) from e
+
+
+@router.post("/analyze/control")
+async def control_analysis(
+    req: AnalysisControlRequest,
+    user_id: UUID = Depends(get_current_user_id),
+    container: AppContainer = Depends(get_container_dep),
+):
+    try:
+        return container.analysis_processes.execute(
+            container.contracts, req.contract_id, user_id, req.process_id, req.action,
+        )
     except Exception as e:
         raise _http_error(e) from e
 
@@ -261,13 +292,17 @@ def original_contract(
     contract_id: str,
     user_id: UUID = Depends(get_current_user_id),
     container: AppContainer = Depends(get_container_dep),
+    preview: bool = False,
 ):
     try:
         original = GetOriginalContract(container.contracts, container.storage).execute(contract_id, user_id)
+        headers = {"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"}
+        if preview and original["media_type"] == _DOCX_TYPE:
+            return Response(docx_preview(original["path"]), media_type="text/html", headers=headers)
         return FileResponse(
             **original,
             content_disposition_type="attachment" if original["media_type"] == _DOCX_TYPE else "inline",
-            headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"},
+            headers=headers,
         )
     except Exception as e:
         raise _http_error(e) from e

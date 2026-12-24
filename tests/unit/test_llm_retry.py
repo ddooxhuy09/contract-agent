@@ -103,9 +103,10 @@ def test_vilao_requires_its_own_key(monkeypatch):
 
 
 @pytest.mark.parametrize('json_mode', [False, True])
-def test_vilao_sync_completion_uses_configured_endpoint(monkeypatch, json_mode):
+@pytest.mark.parametrize('reasoning_effort', [None, 'low'])
+def test_vilao_sync_completion_uses_configured_endpoint(monkeypatch, json_mode, reasoning_effort):
     settings = SimpleNamespace(llm_provider='vilao', vilao_api_key='synthetic-vilao-key',
-                               vilao_model='chib/deepseek-v4.1-flash', gemini_api_keys=[])
+                               vilao_model='configured-judge-model', gemini_api_keys=[])
     monkeypatch.setattr(llm, '_vilao_chats', {})
     monkeypatch.setattr(llm, 'get_settings', lambda: settings)
 
@@ -114,6 +115,7 @@ def test_vilao_sync_completion_uses_configured_endpoint(monkeypatch, json_mode):
         assert request.headers['Authorization'] == 'Bearer synthetic-vilao-key'
         payload = json.loads(request.content)
         assert payload['model'] == settings.vilao_model
+        assert payload.get('reasoning_effort') == reasoning_effort
         assert payload['messages'][-1] == {'role': 'user', 'content': 'Return JSON.'}
         if json_mode:
             assert len(payload['messages']) == 2
@@ -130,7 +132,8 @@ def test_vilao_sync_completion_uses_configured_endpoint(monkeypatch, json_mode):
     monkeypatch.setattr(httpx, 'Client', lambda **kwargs: client_factory(transport=httpx.MockTransport(handler)))
     base = llm.get_chat_model(json_mode=json_mode)
     base.callbacks = []
-    assert llm.chat_completion('Return JSON.', json_mode=json_mode) == '{"ok":true}'
+    assert llm.chat_completion('Return JSON.', json_mode=json_mode, reasoning_effort=reasoning_effort) == '{"ok":true}'
+    assert llm.get_chat_model(json_mode=json_mode) is base
     assert llm.get_providers()['gemini']['label'] == f'Vilao {settings.vilao_model}'
     assert llm.get_providers()['gemini']['model'] == settings.vilao_model
     assert llm.rotate_api_key_on_key_failure(Exception('429 requests per day limit exceeded')) is False
@@ -159,9 +162,11 @@ def test_vilao_http_errors_keep_existing_retry_limit(monkeypatch, status, expect
 
 
 @pytest.mark.parametrize("json_mode", [False, True])
-def test_chat_completion_preserves_json_mode_on_key_rotation(monkeypatch, json_mode):
+@pytest.mark.parametrize('reasoning_effort', [None, 'low'])
+def test_chat_completion_preserves_json_mode_on_key_rotation(monkeypatch, json_mode, reasoning_effort):
     modes = []
     invocations = []
+    options = []
 
     class Model:
         def invoke(self, prompt):
@@ -172,13 +177,27 @@ def test_chat_completion_preserves_json_mode_on_key_rotation(monkeypatch, json_m
 
     def get_model(provider, **kwargs):
         modes.append(kwargs["json_mode"])
+        options.append(kwargs)
         return Model()
 
     monkeypatch.setattr(llm, "get_chat_model", get_model)
     monkeypatch.setattr(llm, "active_api_key", lambda: "test-key")
     monkeypatch.setattr(llm, "rotate_api_key_on_key_failure", lambda *args: True)
-    assert llm.chat_completion("Return JSON", json_mode=json_mode) == '{"severity":"ok"}'
+    assert llm.chat_completion("Return JSON", json_mode=json_mode, reasoning_effort=reasoning_effort) == '{"severity":"ok"}'
     assert modes == [json_mode, json_mode] and len(invocations) == 2
+    expected = {'json_mode': json_mode}
+    if reasoning_effort is not None:
+        expected['reasoning_effort'] = reasoning_effort
+    assert options == [expected, expected]
+
+
+@pytest.mark.parametrize('provider', ['groq', 'gemini'])
+def test_judge_reasoning_option_uses_existing_provider_capabilities(monkeypatch, provider):
+    base = object()
+    monkeypatch.setattr(llm, 'get_settings', lambda: SimpleNamespace(llm_provider=provider))
+    monkeypatch.setattr(llm, '_groq_model', lambda json_mode: base)
+    monkeypatch.setattr(llm, '_gemini_chat_json', base)
+    assert llm.get_chat_model(json_mode=True, reasoning_effort='low') is base
 
 
 def test_retry_delay_parses_seconds():

@@ -96,19 +96,19 @@ def test_grounding_sees_previous_user_question_without_ai_conclusion(monkeypatch
 
 
 @pytest.mark.parametrize('in_scope', [False, True])
-def test_clarification_is_checked_before_becoming_a_message(monkeypatch, in_scope):
+def test_clarification_is_checked_before_becoming_a_message(monkeypatch, in_scope, checker_review):
     state = followup_state()
     seen = []
     clarification = 'Bạn dự định nghỉ thêm bao nhiêu ngày?' if in_scope else 'Mức phạt tiền tối đa là bao nhiêu?'
 
     async def model(_model, messages, **kwargs):
-        if messages[0].content == qa.QA_GROUNDING_CHECK_PROMPT:
+        if messages[0].content.startswith(qa.QA_GROUNDING_CHECK_PROMPT):
             payload = json.loads(messages[-1].content.split('>', 1)[1].rsplit('<', 1)[0])
             assert payload['followup_context'] == PREVIOUS and payload['answer'] == clarification
             seen.append('check')
-            return json.dumps({'in_scope': in_scope, 'supported': True, 'issues': [], 'legal_claims': []})
+            return json.dumps(checker_review({'contract_facts_supported': True, 'in_scope': in_scope, 'supported': True, 'issues': [], 'legal_claims': []}, messages))
         assert PREVIOUS in messages[-1].content
-        return json.dumps({'needs_clarification': True, 'clarification_question': clarification})
+        return json.dumps(checker_review({'needs_clarification': True, 'clarification_question': clarification}, messages))
 
     monkeypatch.setattr(qa, 'get_chat_model', lambda *a, **k: object())
     monkeypatch.setattr(qa, 'ainvoke_masked', model)
@@ -122,7 +122,7 @@ def test_clarification_is_checked_before_becoming_a_message(monkeypatch, in_scop
 
 
 @pytest.mark.parametrize('streaming', [False, True])
-def test_followup_retries_wrong_clarification_before_history_and_memory(monkeypatch, streaming):
+def test_followup_retries_wrong_clarification_before_history_and_memory(monkeypatch, streaming, checker_review):
     from langgraph.checkpoint.memory import MemorySaver
 
     thread = 'synthetic-followup'
@@ -137,18 +137,18 @@ def test_followup_retries_wrong_clarification_before_history_and_memory(monkeypa
         return ''
 
     async def model(_model, messages, **kwargs):
-        if messages[0].content == qa.QA_GROUNDING_CHECK_PROMPT:
+        if messages[0].content.startswith(qa.QA_GROUNDING_CHECK_PROMPT):
             payload = json.loads(messages[-1].content.split('>', 1)[1].rsplit('<', 1)[0])
             assert payload['followup_context'] == PREVIOUS
             supported = payload['answer'] == good
-            return json.dumps({'in_scope': supported, 'supported': supported,
+            return json.dumps(checker_review({'contract_facts_supported': True, 'in_scope': supported, 'supported': supported,
                 'issues': [] if supported else ['Câu hỏi về mức phạt không liên quan nghỉ cưới.'],
                 'legal_claims': [{'claim_id': 'A1', 'source_id': 'L1', 'quote': LAW,
-                                  'comparison': 'Cùng sự kiện kết hôn và chế độ nghỉ.'}] if supported else []})
+                                  'comparison': 'Cùng sự kiện kết hôn và chế độ nghỉ.'}] if supported else []}, messages))
         attempts.append(1)
         if len(attempts) == 1:
-            return json.dumps({'needs_clarification': True, 'clarification_question': 'Mức phạt tiền tối đa là bao nhiêu?'})
-        return json.dumps({'answer': good, 'needs_clarification': False, 'cited_legal_sources': ['L1'], 'proposals': []})
+            return json.dumps(checker_review({'needs_clarification': True, 'clarification_question': 'Mức phạt tiền tối đa là bao nhiêu?'}, messages))
+        return json.dumps(checker_review({'answer': good, 'needs_clarification': False, 'cited_legal_sources': ['L1'], 'proposals': []}, messages))
 
     async def remember(_id, _question, answer, _clauses):
         saved.append(answer)

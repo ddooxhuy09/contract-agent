@@ -8,6 +8,7 @@ from uuid import UUID
 from app.core.logging import logger
 from app.core.usage import track_usage
 from app.domain.entities.contract import Contract, ContractChunk
+from app.domain.analysis_control import analysis_checkpoint
 from app.domain.errors import NotFoundError, ValidationError
 from app.domain.ports.repositories import ContractChunkRepository, ContractRepository
 from app.domain.ports.services import AnalyzePipeline, Embedder, ObjectStorage, QaPipeline
@@ -200,6 +201,7 @@ class AnalyzeContract:
             # Human-in-the-loop: run analysis but pause before persisting anything.
             with revision_scope(contract_id, (contract.analysis or {}).get("version_id") or contract_id + ":original"):
                 draft = await self._pipeline.run_review(full_text, contract_id, provider)
+            await analysis_checkpoint()
             return {
                 "contract_id": contract_id,
                 "status": "awaiting_review",
@@ -231,6 +233,7 @@ class AnalyzeContract:
             analysis_data["usage"]["duration_seconds"],
         )
         risk_data = [r.model_dump() if hasattr(r, "model_dump") else r for r in risks]
+        await analysis_checkpoint()
         self._contracts.save_analysis(contract_id, analysis_data, risk_data)
         return {"contract_id": contract_id, "analysis": analysis_data, "risks": risk_data}
 

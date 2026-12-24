@@ -44,7 +44,7 @@ def test_contract_article_number_is_not_a_statutory_citation(answer, has_issue):
 @pytest.mark.parametrize('checker_fails', [False, True])
 @pytest.mark.parametrize('user_request', [REQUEST, 'Tôi muốn sửa Điều 5 cụ thể hơn nữa.'])
 @pytest.mark.parametrize('proposal_number', ['5', 'Điều 5'])
-def test_report_discussion_scope_and_final_persistence(monkeypatch, streaming, checker_fails, user_request, proposal_number):
+def test_report_discussion_scope_and_final_persistence(coverage_partition, monkeypatch, streaming, checker_fails, user_request, proposal_number, checker_review):
     raw = user_request + '\n\nTrích đoạn đính kèm:\n' + REFERENCE
     context = {'thread_id': 'report-discussion-regression', 'version_id': 'c:original',
                'report_context': {'item': {'clause_ref': '5', 'issue': 'Cấm khởi kiện'}}}
@@ -65,26 +65,28 @@ def test_report_discussion_scope_and_final_persistence(monkeypatch, streaming, c
     async def model(_model, messages, **kwargs):
         text = '\n'.join(m.content for m in messages)
         assert 'OLD_REFERENCE' not in text
-        if messages[0].content == qa.QA_GROUNDING_CHECK_PROMPT:
+        if messages[0].content.startswith(qa.QA_GROUNDING_CHECK_PROMPT):
             payload = json.loads(messages[-1].content.split('>', 1)[1].rsplit('<', 1)[0].strip())
             assert payload['question'] == user_request
-            assert payload['check_source_coverage'] is False
+            assert payload['check_source_coverage'] is True
             if checker_fails:
                 raise RuntimeError('json_validate_failed')
-            return json.dumps({'in_scope': True, 'supported': True, 'contract_facts_supported': True, 'issues': [],
+            return json.dumps(checker_review({'in_scope': True, 'supported': True, 'contract_facts_supported': True, 'issues': [],
                 'legal_claims': [{'claim_id': 'A1', 'source_id': 'L1', 'provision_ids': ['L1.1'],
-                                 'comparison': 'Quyền yêu cầu Tòa án được nguồn trực tiếp quy định.'},
-                                {'claim_id': 'P1', 'source_id': 'L1', 'provision_ids': ['L1.1'],
-                                 'conditions_preserved': True, 'comparison': 'Dẫn chiếu chung, không tự đặt trình tự bắt buộc.'}]})
+                                 'comparison': 'Quyền yêu cầu Tòa án được nguồn trực tiếp quy định.'}],
+                'proposal_claims': {'P1': {'conditions_preserved': True, 'claims': [
+                    {'source_id': 'L1', 'provision_ids': ['L1.1'],
+                     'comparison': 'Dẫn chiếu chung, không tự đặt trình tự bắt buộc.'}]}},
+                'provision_checks': coverage_partition([{'provision_id': 'L1.1', 'relevant': True, 'covered': True}])}, messages))
         assert 'Đánh giá bản sửa' not in messages[0].content
         if 'cụ thể' in user_request:
             assert 'Người dùng yêu cầu câu chữ cụ thể' in text
             assert 'Phương án sửa chung:' not in messages[-1].content
         calls.append('generate')
-        return json.dumps({'answer': answer, 'needs_clarification': False, 'cited_clauses': ['5'],
+        return json.dumps(checker_review({'answer': answer, 'needs_clarification': False, 'cited_clauses': ['5'],
             'cited_legal_sources': ['L1'], 'proposals': [{'kind': 'replace', 'clause_number': proposal_number,
                 'revised_text': 'Điều 5. Các Bên giải quyết tranh chấp theo pháp luật Việt Nam.',
-                'after_clause': None, 'rationale': 'Bỏ hạn chế quyền khởi kiện.'}]})
+                'after_clause': None, 'rationale': 'Bỏ hạn chế quyền khởi kiện.'}]}, messages))
 
     async def save(*args):
         saved.append(args[2])
@@ -132,7 +134,7 @@ def test_report_discussion_scope_and_final_persistence(monkeypatch, streaming, c
 
 
 @pytest.mark.parametrize('proposal_review', [None, False, True])
-def test_draft_must_be_checked_separately_and_preserve_conditions(monkeypatch, proposal_review):
+def test_draft_must_be_checked_separately_and_preserve_conditions(monkeypatch, proposal_review, checker_review):
     state = qa._qa_input(REQUEST, 'c', 'groq')
     law = 'Điều 4. Quyền yêu cầu Tòa án bảo vệ quyền và lợi ích hợp pháp.'
     state['_legal_context'] = '[L1] ' + law
@@ -143,7 +145,7 @@ def test_draft_must_be_checked_separately_and_preserve_conditions(monkeypatch, p
         if proposal_review is not None:
             claims.append({'claim_id': 'P1', 'source_id': 'L1', 'provision_ids': ['L1.1'],
                            'conditions_preserved': proposal_review, 'comparison': 'Kiểm riêng câu chữ sửa.'})
-        return json.dumps({'supported': True, 'in_scope': True, 'contract_facts_supported': True, 'issues': [], 'legal_claims': claims})
+        return json.dumps(checker_review({'supported': True, 'in_scope': True, 'contract_facts_supported': True, 'issues': [], 'legal_claims': claims}, args[-1]))
 
     monkeypatch.setattr(qa, 'get_chat_model', lambda *a, **k: object())
     monkeypatch.setattr(qa, 'ainvoke_masked', check)

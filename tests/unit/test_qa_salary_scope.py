@@ -42,6 +42,8 @@ def test_wage_question_retrieves_dated_amounts_and_effectivity_from_corpus(monke
            "Còn hiệu lực", "2024-01-01", None, "2023-12-01", "https://example.org/wage")
 
     def title(name, as_of, limit):
+        if name == "Bộ luật Lao động":
+            return []
         assert name == "Nghị định quy định mức lương tối thiểu"
         assert as_of == Date.fromisoformat(date) and limit == 1
         return [row] if available else []
@@ -65,8 +67,8 @@ def test_wage_question_retrieves_dated_amounts_and_effectivity_from_corpus(monke
 
 @pytest.mark.parametrize("streaming", [False, True])
 @pytest.mark.parametrize("verdict", ["accepted", "repaired", "failed"])
-def test_report_salary_question_keeps_history_and_attachment_without_broadening_law(
-    monkeypatch, streaming, verdict,
+def test_report_salary_question_keeps_history_and_attachment_without_broadening_law(coverage_partition,
+    monkeypatch, streaming, verdict, checker_review,
 ):
     checked, generated, saved = [], [], []
     previous = [HumanMessage(content=RAW), AIMessage(content=qa._GENERATION_FAILED_ANSWER)]
@@ -84,23 +86,23 @@ def test_report_salary_question_keeps_history_and_attachment_without_broadening_
         return docs
 
     async def model(_model, messages, **kwargs):
-        if messages[0].content == qa.QA_GROUNDING_CHECK_PROMPT:
+        if messages[0].content.startswith(qa.QA_GROUNDING_CHECK_PROMPT):
             payload = json.loads(messages[-1].content.split('>', 1)[1].rsplit('<', 1)[0])
             checked.append(payload)
             supported = verdict == "accepted" or (verdict == "repaired" and len(checked) == 2)
-            return json.dumps({"supported": supported, "in_scope": True,
+            return json.dumps(checker_review({'contract_facts_supported': True, "supported": supported, "in_scope": True,
                                "issues": [] if supported else ["Kiểm lại mức lương theo nguồn."],
-                               "provision_checks": [{"provision_id": "L1.1", "relevant": True, "covered": supported}],
+                               "provision_checks": coverage_partition([{"provision_id": "L1.1", "relevant": True, "covered": supported}]),
                                "legal_claims": [{"claim_id": "A1", "source_id": "L1", "provision_ids": ["L1.1"],
-                                                 "comparison": "Giới hạn lương theo vùng khớp khoản 1."}]})
+                                                 "comparison": "Giới hạn lương theo vùng khớp khoản 1."}]}, messages))
         generated.append(messages)
         assert qa.QA_DIRECT_LEGAL_SYSTEM_PROMPT in messages[0].content
         assert "Chỉ giải thích giá trị/giới hạn" in messages[-1].content
         assert "không tự mở rộng câu trả lời" in messages[-1].content
         assert "Ngữ cảnh báo cáo và phiên bản hiện tại" not in messages[-1].content
         assert "Thử việc 90 ngày" in messages[-1].content
-        return json.dumps({"answer": ANSWER, "needs_clarification": False,
-                           "cited_clauses": ["2"], "cited_legal_sources": ["L1"], "proposals": []})
+        return json.dumps(checker_review({"answer": ANSWER, "needs_clarification": False,
+                           "cited_clauses": ["2"], "cited_legal_sources": ["L1"], "proposals": []}, messages))
 
     async def save(_id, question, answer, clauses):
         saved.append(answer)

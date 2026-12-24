@@ -30,16 +30,52 @@ def retrieve_general_legal(query: str, instrument_names: list[str], as_of_date: 
     """Resolve model-suggested names in the corpus; never accept invented article IDs."""
     dated = {"as_of_date": parse_as_of(as_of_date)} if as_of_date else {}
     repo = get_legal_docs()
-    resolved = [repo.find_rows_by_title(name, parse_as_of(as_of_date)) for name in instrument_names[:2]]
+    resolved = [repo.find_rows_by_title(name, parse_as_of(as_of_date)) for name in instrument_names[:4]]
     resolved = [group[:1] if group and len(group[0]) >= 4 and group[0][3] == 'Văn bản hợp nhất'
                 else group for group in resolved]
     instruments = [row for group in resolved for row in group]
     doc_ids = list(dict.fromkeys(row[0] for row in instruments))
     search = get_legal_search()
     hits = search.search(query, k=8, min_score=0.0, doc_ids=doc_ids, as_of_date=as_of_date) if doc_ids else []
+    # A shared top-k must not exclude an instrument requested for a separate right.
+    for group in resolved:
+        group_ids = list(dict.fromkeys(row[0] for row in group))
+        if group_ids and group_ids != doc_ids and not any(
+                (hit.metadata or {}).get('doc_id') in group_ids for hit in hits):
+            hits += search.search(query, k=1, min_score=0.0, doc_ids=group_ids, as_of_date=as_of_date)
+
     # A verified title can still be the planner's wrong choice of legal regime.
     # Keep an independent statutory search so that choice cannot exclude the governing law.
     recovered = search.search(query, k=4, min_score=0.0, doc_type_hint="Luật", as_of_date=as_of_date)
+    # A framework statute alone may omit coercive powers or implementation/transition rules.
+    if re.search(r'cưỡng\s*chế|áp\s*giải|thẩm\s*quyền|chuyển\s*tiếp|tên\s*gọi|thuật\s*ngữ', query, re.I):
+        for kind in ("Nghị định", "Thông tư"):
+            recovered += search.search(query, k=2, min_score=0.0, doc_type_hint=kind, as_of_date=as_of_date)
+    regimes = {re.sub(r'\s+', ' ', name.casefold()) for name in re.findall(r'\b(?:viên|công)\s*chức\b', query, re.I)}
+    authority_articles = []
+    if regimes and re.search(r'thẩm\s*quyền|thanh\s*tra|kiểm\s*tra', query, re.I):
+        # Framework statutes can leave management/inspection powers to implementing decrees.
+        for regime in sorted(regimes):
+            rows = repo.find_rows_by_title(
+                f'Nghị định quy định về tuyển dụng sử dụng và quản lý {regime}', parse_as_of(as_of_date))
+            ids = list(dict.fromkeys(row[0] for row in rows))
+            if ids:
+                recovered += search.search(query, k=4, min_score=0.0, doc_ids=ids, as_of_date=as_of_date)
+                for row in rows:
+                    stored = repo.get(row[0])
+                    # One similarity ranking can miss another authority's powers in the same decree.
+                    numbers = re.findall(
+                        r'(?im)^\s*(?:#{1,3}\s*)?(?:\*\*)?Điều\s+(\d+)\.\s*Nhiệm\s*vụ\s*và\s*quyền\s*hạn\b',
+                        (stored.full_text or '') if stored else '',
+                    )
+                    authority_articles.extend((row, int(number)) for number in dict.fromkeys(numbers))
+    if regimes:
+        # Independent recovery must not substitute a different public-service regime.
+        # Mixed amendment laws and cross-regime questions keep every matching regime.
+        recovered = [hit for hit in recovered if not (
+            source_regimes := {re.sub(r'\s+', ' ', name.casefold()) for name in re.findall(
+                r'\b(?:viên|công)\s*chức\b', (hit.metadata or {}).get('title') or '', re.I)}
+        ) or source_regimes & regimes]
     consolidated = [row for row in instruments if len(row) >= 4 and row[3] == 'Văn bản hợp nhất']
     if consolidated:
         def subject(title):
@@ -78,22 +114,22 @@ def retrieve_general_legal(query: str, instrument_names: list[str], as_of_date: 
         return docs
     expanded, seen = [], set()
     # A user's explicit article reference is looked up in a corpus-verified instrument, never from gold.
-    for row in instruments:
-        for number in requested_articles[:4]:
-            parts = chunks.find_article_chunks(row[0], rf"\.D{number}(\.|$)", 64, **dated)
-            if parts and len(row) >= 10:
-                key = (row[0], str(number))
-                if key in seen:
-                    continue
-                seen.add(key)
-                expanded.append(Document(page_content="\n".join(dict.fromkeys(t for t, _ in parts)), metadata={
-                    **dict(zip(("doc_id", "doc_num", "title", "doc_type", "status_flag", "eff_flag", "eff_from", "eff_to", "issue_date", "source_url"), row)),
-                    "doc_number": row[1], "path": parts[0][1], "article": number, "role": "requested_article",
-                    "evidence_paths": [p for _, p in parts], "evidence_chunks": parts,
-                }))
+    article_requests = [(row, number, 'requested_article') for row in instruments for number in requested_articles[:4]]
+    article_requests += [(row, number, 'implementation') for row, number in authority_articles]
+    for row, number, role in article_requests:
+        parts = chunks.find_article_chunks(row[0], rf"\.D{number}(\.|$)", 64, **dated)
+        if parts and len(row) >= 10:
+            key = (row[0], str(number))
+            if key in seen:
+                continue
+            seen.add(key)
+            expanded.append(Document(page_content="\n".join(dict.fromkeys(t for t, _ in parts)), metadata={
+                **dict(zip(("doc_id", "doc_num", "title", "doc_type", "status_flag", "eff_flag", "eff_from", "eff_to", "issue_date", "source_url"), row)),
+                "doc_number": row[1], "path": parts[0][1], "article": number, "role": role,
+                "evidence_paths": [p for _, p in parts], "evidence_chunks": parts,
+            }))
     # Calendar calculations need the general counting rule as well as the sector's duration.
-    if (re.search(r"thời\s*hạn", query, re.I) and re.search(r"\d{1,2}/\d{1,2}/\d{4}", query)
-            and re.search(r"Bộ\s*luật\s*Dân\s*sự|\bBLDS\b|(?:hợp\s*đồng|giao\s*dịch)\s*dân\s*sự", query, re.I)):
+    if (re.search('thời\\s*hạn', query, re.I) and re.search('Bộ\\s*luật\\s*Dân\\s*sự|\\bBLDS\\b|(?:hợp\\s*đồng|giao\\s*dịch)\\s*dân\\s*sự|thỏa\\s*thuận\\s+(?:có\\s+)?thời\\s*hạn', query, re.I)):
         for row in repo.find_rows_by_title("Bộ luật Dân sự", parse_as_of(as_of_date)):
             if len(row) < 10 or row[1] != "91/2015/QH13":
                 continue
@@ -178,7 +214,7 @@ def retrieve_legal(
     return _as_documents(hits)
 
 
-def format_legal_context(docs: list[Document], max_chars: int = 7000) -> str:
+def format_legal_context(docs: list[Document], max_chars: int | None = 7000) -> str:
     """Structured context when GraphRAG metadata roles are present."""
     from app.domain.entities.search import RetrievedChunk
     from app.infrastructure.retrieval.legal_graph_rag import LegalGraphRag

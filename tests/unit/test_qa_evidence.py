@@ -6,6 +6,11 @@ from app.agents.qa_agent import _verified_contract_citations
 from app.infrastructure.retrieval.query_rewrite import ground_qa_retrieval_query
 
 
+@pytest.fixture(autouse=True)
+def isolate_document_lookup(monkeypatch):
+    monkeypatch.setattr(evidence, "get_legal_docs", lambda: None)
+
+
 def test_topic_index_selects_same_evidence_for_prohibition_and_compliance():
     assert evidence.topic_articles("Điều 1. Thời hạn và công việc hợp đồng") == (20,)
     assert evidence.topic_articles("Thời hạn trả lương") == (97, 95, 94)
@@ -20,10 +25,48 @@ def test_topic_index_selects_same_evidence_for_prohibition_and_compliance():
 
 def test_topic_index_uses_every_heading_topic_and_ignores_incidental_body_words():
     # Heading with two issues gets both; body words ("kết hôn", "khấu trừ") no longer override the heading.
-    assert evidence.topic_articles("Điều 4. Thời giờ làm việc và làm thêm giờ") == (105, 98, 107)
+    assert evidence.topic_articles("Điều 4. Thời giờ làm việc và làm thêm giờ") == (105, 111, 98, 107, 108)
     assert evidence.topic_articles("Điều 7. Ngày nghỉ\nNghỉ kết hôn 03 ngày") == (113, 111, 115)
     assert evidence.topic_articles("Điều 7. Kỳ hạn trả lương\nKhấu trừ thuế TNCN") == (97, 95, 94)
     assert evidence.topic_articles("Điều 14. Chấm dứt hợp đồng")[0] == 35
+
+
+@pytest.mark.parametrize("text", [
+    "Thời hạn hợp đồng", "Giữ bản chính văn bằng", "Kỷ luật trừ lương",
+    "Đào tạo và hoàn trả học phí", "Thời giờ làm việc", "Làm thêm giờ",
+    "Bảo hiểm xã hội", "Nghỉ việc riêng", "Bảo vệ thai sản", "Tranh chấp",
+    "Chấm dứt hợp đồng", "Kỳ hạn trả lương", "Mức lương tối thiểu",
+    "Nội dung bắt buộc", "Thử việc", "Bảo mật", "Sửa đổi hợp đồng", "Nghỉ phép",
+])
+def test_all_topic_patterns_tolerate_ocr_diacritics_without_changing_text(text):
+    import unicodedata
+
+    plain = "".join(c for c in unicodedata.normalize("NFD", text) if not unicodedata.combining(c))
+    variants = [plain.replace("đ", "d").replace("Đ", "D"), plain.replace("d", "đ").replace("D", "Đ")]
+    expected = evidence.topic_articles(text, all_topics=True)
+    assert expected
+    for variant in variants:
+        assert evidence.topic_articles(variant, all_topics=True) == expected
+        assert evidence.topic_articles(variant) == evidence.topic_articles(text)
+
+
+def test_ocr_mixed_clause_keeps_termination_alongside_pay_and_private_leave_scope():
+    text = ("Điều 9. Quyền và nghĩa vụ\n"
+            "Công ty có quyền đơn phương chấm đứt hợp đồng.\n"
+            "Chỉ trả lương 5.300.000 đồng, 70%. Không làm thêm giờ.\n"
+            "Nghĩ việc riêng theo thỏa thuận.")
+    articles = evidence.topic_articles(text, all_topics=True)
+    assert {35, 48, 40, 94, 97, 95, 98, 107, 115, 113} <= set(articles)
+    assert 35 not in evidence.topic_articles("Nghĩ việc riêng theo thỏa thuận.")
+    assert "chấm đứt" in text and "5.300.000 đồng, 70%" in text
+
+
+def test_retrieval_matching_preserves_regex_escapes_and_does_not_guess_numbers():
+    assert evidence.retrieval_matches(r"\D+\s+\d+", "Lương 5300000")
+    assert not evidence.retrieval_matches(r"\D+", "5300000")
+    assert not evidence.retrieval_matches(r"70%", "703")
+    assert not evidence.retrieval_matches(r"35", "36")
+    assert evidence.topic_articles("Giá thuê căn hộ") == ()
 
 
 @pytest.mark.parametrize('wording', ['dùng phép', 'trừ phép', 'sử dụng phép'])
@@ -124,6 +167,7 @@ def test_clause_review_keeps_other_instruments_and_all_requested_articles(monkey
             return [(f"Điều {article}. Quy định.", f"law.D{article}")]
     monkeypatch.setattr(evidence, "resolve_labor_code_document", lambda date: law)
     monkeypatch.setattr(evidence, "get_legal_chunks", lambda: Repo())
+    monkeypatch.setattr(evidence, "get_legal_docs", lambda: None)
     privacy = Document(page_content="Quy định dữ liệu", metadata={"doc_number": "91/2025/QH15", "path": "privacy.D25"})
     result = evidence.augment_legal_evidence(
         [privacy], "HĐLĐ", "2026-11-16", articles=(33, 22, 34, 35, 36, 48),
@@ -137,6 +181,37 @@ def test_nonlabor_insurance_question_does_not_inject_labor_code(monkeypatch):
     monkeypatch.setattr(evidence, "resolve_labor_code_document", lambda date: (_ for _ in ()).throw(AssertionError("must not resolve labor code")))
     docs = [Document(page_content="Bảo hiểm ô tô", metadata={})]
     assert evidence.augment_legal_evidence(docs, "Bảo hiểm ô tô có bồi thường không?", None) is docs
+
+
+@pytest.mark.parametrize('article', [73, 214])
+def test_existing_base_article_is_updated_even_without_labor_topic_anchors(monkeypatch, article):
+    from types import SimpleNamespace
+    from datetime import date
+
+    base = {'doc_id': 'base', 'doc_num': '45/2019/QH14', 'status_flag': 1}
+    row = ('consolidated', 'SYNTHETIC/VBHN', 'Văn bản hợp nhất Bộ luật Lao động',
+           'Văn bản hợp nhất', 1, None, '2026-01-01', None, '2026-01-01', None)
+    lookups = []
+
+    class Chunks:
+        def find_article_chunks(self, doc_id, pattern, limit, **kwargs):
+            lookups.append((doc_id, pattern, kwargs))
+            return [(f'Điều {article}. Nội dung cập nhật.\n1. Quyền có điều kiện.\n2. Ngoại lệ.',
+                     f'consolidated.D{article}.K1')]
+
+    monkeypatch.setattr(evidence, 'resolve_labor_code_document', lambda date: base)
+    monkeypatch.setattr(evidence, 'get_legal_docs', lambda: SimpleNamespace(find_rows_by_title=lambda *a, **k: [row]))
+    monkeypatch.setattr(evidence, 'get_legal_chunks', lambda: Chunks())
+    old = Document(page_content=f'Điều {article}. Nội dung cũ.', metadata={
+        'doc_number': '45/2019/QH14', 'path': f'base.D{article}.K1', 'article': article})
+    insurance = Document(page_content='Quy định hưởng bảo hiểm.', metadata={'doc_number': 'INSURANCE'})
+    result = evidence.augment_legal_evidence(
+        [insurance, old], 'Điều kiện hưởng bảo hiểm xã hội?', '2026-08-01', articles=(), preserve_retrieved=True)
+    assert len(result) == 2 and result[-1] is insurance
+    assert result[0].metadata['doc_number'] == 'SYNTHETIC/VBHN'
+    assert 'Nội dung cập nhật' in result[0].page_content and 'Ngoại lệ' in result[0].page_content
+    assert lookups == [('consolidated', rf'\.D{article}(\.|$)', {'as_of_date': date(2026, 8, 1)})]
+    assert old.page_content == f'Điều {article}. Nội dung cũ.'
 
 
 def test_ip_ownership_retrieves_exact_provisions_and_retains_amendments(monkeypatch):

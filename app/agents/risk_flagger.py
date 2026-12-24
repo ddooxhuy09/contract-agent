@@ -1,12 +1,16 @@
 from typing import Any
+from copy import deepcopy
 from difflib import get_close_matches
+from os.path import commonprefix
 import json
 import re
+import time
 import unicodedata
+from langchain_core.documents import Document
 
 from app.agents.json_parsing import parse_json_object
 from app.agents.clause_text import split_segments
-from app.agents.qa_evidence import augment_contract_interpretation_evidence, augment_ip_evidence, augment_legal_evidence, topic_articles
+from app.agents.qa_evidence import augment_contract_interpretation_evidence, augment_ip_evidence, augment_legal_evidence, retrieval_matches, topic_articles
 from app.agents.labor_red_flags import revised_clause_problems
 from app.agents.labor_completeness import is_labor_contract
 from app.agents.legal_citations import (
@@ -150,6 +154,30 @@ def _build_recommendation_fallback(actions: list[str], revised: str | None) -> s
     return "\n".join(parts) if parts else None
 
 
+def _group_source_context(docs: list) -> list:
+    """Share identical source headers while retaining every path and complete text."""
+    fields = ('doc_id', 'doc_number', 'title', 'source_url', 'role', 'note', 'eff_flag',
+              'status_flag', 'doc_type', 'issue_date', 'provision_relations', 'evidence_paths')
+    groups = {}
+    for index, doc in enumerate(docs):
+        metadata = doc.metadata or {}
+        key = json.dumps({name: metadata.get(name) for name in fields}, sort_keys=True, default=str)
+        if not metadata.get('path') or not metadata.get('role'):
+            key = f'unshared:{index}'
+        groups.setdefault(key, []).append(doc)
+    result = []
+    for group in groups.values():
+        if len(group) == 1:
+            result.append(group[0])
+            continue
+        texts = {}
+        for doc in group:
+            texts.setdefault(doc.page_content, []).append(doc.metadata['path'])
+        body = '\n\n'.join(f"[{', '.join(dict.fromkeys(paths))}]\n{text}" for text, paths in texts.items())
+        result.append(Document(page_content=body, metadata={**group[0].metadata, 'path': ''}))
+    return result
+
+
 def _retrieve_legal(
     clause: Clause,
     scope_summary: str,
@@ -159,19 +187,17 @@ def _retrieve_legal(
     clause_text: str | None = None,
     referenced_text: str = "",
 ):
-    """Return ``(legal_docs, legal_context)``: GraphRAG when bound, else plain vector search.
-
-    Labour clauses on a known topic get the exact BLLĐ 2019 Điều (same index as QA) in place of vector hits.
-    """
-    legal_docs, _ = _retrieve_legal_raw(clause, scope_summary, contract_type, as_of_date)
+    """Retrieve, augment and date-check sources, then format their complete provisions."""
+    started = time.perf_counter()
+    legal_docs = _retrieve_legal_raw(clause, scope_summary, contract_type, as_of_date)
     focus = f"{clause.title or ''}\n{clause_text or clause.summary or ''}"
-    wage_review = is_labor_contract(analysis=None, text=f"{contract_type or ''}\n{focus}") and re.search(
-        r"mức\s*lương|lương\s*(?:cơ\s*bản|theo\s*(?:công\s*việc|chức\s*danh))", focus, re.I,
+    wage_review = is_labor_contract(analysis=None, text=f"{contract_type or ''}\n{focus}") and retrieval_matches(
+        r"mức\s*lương|lương\s*(?:cơ\s*bản|theo\s*(?:công\s*việc|chức\s*danh))", focus,
     )
     if wage_review:
         # A stated amount needs the dated wage-floor instrument, even without the words "tối thiểu".
         wage_clause = clause.model_copy(update={"title": "Mức lương tối thiểu"})
-        wage_docs, _ = _retrieve_legal_raw(
+        wage_docs = _retrieve_legal_raw(
             wage_clause, f"Mức lương tối thiểu tháng và phạm vi áp dụng. {scope_summary}",
             contract_type, as_of_date,
         )
@@ -180,15 +206,15 @@ def _retrieve_legal(
             "Mức lương tối thiểu tháng, địa bàn áp dụng và mức tiền tại ngày đối chiếu. " + scope_summary,
             ["Nghị định quy định mức lương tối thiểu"], as_of_date, requested_articles=(3, 6),
         )
-    if re.search(r"dữ\s*liệu\s*cá\s*nhân", focus, re.I):
+    if retrieval_matches(r"dữ\s*liệu\s*cá\s*nhân", focus):
         # Resolve instruments already in the corpus; do not rely on mixed-topic vector seeds alone.
         legal_docs = retrieve_general_legal(
             focus, ["Luật Bảo vệ dữ liệu cá nhân"], as_of_date,
         ) + legal_docs
     ip_topic = r"sở\s*hữu\s*trí\s*tuệ|quyền\s*(?:tác\s*giả|nhân\s*thân)|sáng\s*chế|tài\s*sản\s*trí\s*tuệ"
-    if re.search(ip_topic, focus, re.I):
+    if retrieval_matches(ip_topic, focus):
         # A mixed secrecy/IP clause must search the IP agreement, not only its opening secrecy paragraph.
-        ip_focus = "\n".join(line for line in focus.splitlines() if re.search(ip_topic, line, re.I))
+        ip_focus = "\n".join(line for line in focus.splitlines() if retrieval_matches(ip_topic, line))
         legal_docs = retrieve_general_legal(
             ip_focus, ["Luật Sở hữu trí tuệ"], as_of_date,
         ) + legal_docs
@@ -206,9 +232,9 @@ def _retrieve_legal(
         focus, re.I,
     ):
         native_references.extend(int(n) for n in re.findall(r"\d+", match[0]))
-    if re.search(r"đơn\s*phương\s*chấm\s*dứt", focus, re.I):
+    if retrieval_matches(r"đơn\s*phương\s*chấm\s*dứt", focus):
         references.extend((35, 36))
-    if re.search(r"buổi\s*tối|ban\s*đêm|làm\s*đêm", focus, re.I):
+    if retrieval_matches(r"buổi\s*tối|ban\s*đêm|làm\s*đêm", focus):
         references.append(106)
     if re.match(r"PL\d|PHỤ LỤC", str(clause.clause_number), re.I) or re.search(r"PHỤ\s+LỤC", referenced_text, re.I):
         references.extend((22, 90))
@@ -234,11 +260,10 @@ def _retrieve_legal(
         # The citation validator already rejects this conditional duty as a cap on general training costs.
         filtered = [doc for doc in filtered if not re.search(
             r"đơn\s*phương\s*chấm\s*dứt\s*hợp\s*đồng\s*lao\s*động\s*trái\s*pháp\s*luật", doc.page_content, re.I)]
-    logger.info("Clause evidence: clause=%s retrieved=%s augmented=%s scoped=%s articles=%s",
-                clause.clause_number, len(legal_docs), len(anchored), len(filtered), references)
+    logger.info("Clause evidence: clause=%s retrieved=%s augmented=%s scoped=%s articles=%s seconds=%.1f",
+                clause.clause_number, len(legal_docs), len(anchored), len(filtered), references,
+                time.perf_counter() - started)
     # Keep whole provisions: cutting an article mid-text can hide its exception or applicable khoản.
-    from langchain_core.documents import Document
-
     context_docs = []
     for doc in filtered:
         evidence = (doc.metadata or {}).get("evidence_chunks") or []
@@ -249,12 +274,11 @@ def _retrieve_legal(
             context_docs.append(Document(page_content=trim_to_provision(text, khoan_of_path(path), max_chars=10**6),
                                          metadata={**meta, "path": path}))
     if as_of_date:
-        from app.agents.effectivity import evaluate_document_effectivity
-
         context_docs = [Document(page_content=d.page_content, metadata={
             **d.metadata, "eff_flag": evaluate_document_effectivity(d.metadata, as_of_date).status_label,
         }) for d in context_docs]
-    return filtered, format_legal_context(context_docs, max_chars=sum(len(d.page_content) + 2000 for d in context_docs))
+    context_docs = _group_source_context(context_docs)
+    return filtered, format_legal_context(context_docs, max_chars=None)
 
 
 def _retrieve_legal_raw(
@@ -273,7 +297,7 @@ def _retrieve_legal_raw(
             contract_type=contract_type,
             as_of_date=as_of_date,
         )
-        return legal_docs, format_legal_context(legal_docs, max_chars=7000)
+        return legal_docs
 
     hits = rag.retrieve_for_clause(
         clause.title,
@@ -283,10 +307,7 @@ def _retrieve_legal_raw(
         max_total=10,
         as_of_date=as_of_date,
     )
-    from langchain_core.documents import Document
-
     legal_docs = [Document(page_content=h.content, metadata=h.metadata) for h in hits]
-    legal_context = rag.format_context(hits, max_chars=7000)
     logger.info(
         "Clause %s: legal=%s superseding=%s expired_seeds=%s assessing",
         clause.clause_number,
@@ -294,7 +315,7 @@ def _retrieve_legal_raw(
         sum(1 for h in hits if h.metadata.get("role") == "superseding"),
         sum(1 for h in hits if h.metadata.get("note") == "source_doc_may_be_repealed"),
     )
-    return legal_docs, legal_context
+    return legal_docs
 
 
 def _no_grounding_risk(clause: Clause, clause_ref: str, clause_text: str, *,
@@ -516,6 +537,21 @@ def _judgement_feedback(result: dict, contract_text: str, legal_text: str = "", 
             r"[^.;\n]{0,220}?[,;]\s*(?:nhưng|tuy\s*nhiên|song)\s*"
             r"(?=[^;\n]{0,650}(?:thấp\s*hơn|cao\s*hơn|vượt))", "", omission_issue, flags=re.I,
         )
+        context_checked = re.sub(
+            r'(?:HĐ|Hợp\s*đồng|Điều\s*khoản|Ngữ\s*cảnh)\s*[^.;\n]{0,140}?'
+            r'(?:không|chưa)\s*(?:nêu|ghi|thể\s*hiện)[^.;\n]{0,160}?'
+            r'(?:nên|vì\s*vậy|do\s*đó)\s*chưa\s*đủ\s*(?:dữ\s*kiện|căn\s*cứ|thông\s*tin)'
+            r'\s*để\s*(?:khẳng\s*định|kết\s*luận|xác\s*định)[^.;\n]*',
+            '', omission_issue, flags=re.I,
+        )
+        conflict = re.search(
+            r'\d+(?:[.,]\d+)?\s*%[^.;\n]{0,140}(?:thấp\s*hơn|cao\s*hơn|vượt)'
+            r'[^.;\n]{0,140}\d+(?:[.,]\d+)?\s*%', context_checked, re.I,
+        )
+        if (conflict and not re.search(r'chưa|không|có\s*thể|\bnếu\b', conflict[0], re.I)
+            and not re.search(r'thiếu|(?:không|chưa)\s*(?:nêu|ghi|quy\s*định)', str(result.get('title') or ''), re.I)):
+            # A separately proved rate conflict remains; the caveat explicitly withholds another conclusion.
+            omission_issue = context_checked
     omission_claims = str(result.get("title") or "") + " " + omission_issue
     omission_claims = re.sub(r"(?:Bộ\s*luật|BLLĐ|(?:pháp|nguồn)\s*luật)[^.;\n]*", "", omission_claims, flags=re.I)
     omission_claims = re.sub(
@@ -598,7 +634,7 @@ def _judgement_feedback(result: dict, contract_text: str, legal_text: str = "", 
 
 
 def _canonical_evidence_paths(result: dict, legal_docs: list) -> None:
-    """Accept a copied source label only when it identifies exactly one retrieved path."""
+    """Resolve source labels and exact multi-point quotes without inventing source text."""
     sources = {str((d.metadata or {}).get("path") or ""): d.page_content for d in legal_docs}
     sources.update({str(path): text for d in legal_docs for text, path in (d.metadata or {}).get("evidence_chunks") or []})
     paths = set(sources)
@@ -615,7 +651,9 @@ def _canonical_evidence_paths(result: dict, legal_docs: list) -> None:
         result["evidence_paths"] = [canonical(p) for p in result["evidence_paths"]]
     citations = result.get("legal_citations")
     aligned = False
+    expanded = []
     for citation in citations if isinstance(citations, list) else []:
+        expanded.append(citation)
         if isinstance(citation, dict):
             citation["evidence_path"] = canonical(citation.get("evidence_path"))
             path, quote = citation.get("evidence_path"), citation.get("quote")
@@ -632,6 +670,28 @@ def _canonical_evidence_paths(result: dict, legal_docs: list) -> None:
                 # Exact unique text within the same retrieved article; title/date checks still run afterwards.
                 citation["evidence_path"] = leaves[0]
                 aligned = True
+            elif not matches and not re.search(r'\b(?:điểm|diem)\b', str(citation.get('title') or ''), re.I):
+                parent = path.rsplit('.', 1)[0]
+                if not re.search(r'\.K\d+$', parent):
+                    continue
+                bodies = {
+                    p: re.sub(r'^\s*Điều[^\n]*\n', '', trim_to_provision(
+                        text, khoan_of_path(p), max_chars=10**6), count=1, flags=re.I).strip()
+                    for p, text in sources.items() if p.rsplit('.', 1)[0] == parent
+                }
+                normalized = {p: normalize(text) for p, text in bodies.items()}
+                prefix = commonprefix(list(normalized.values()))
+                quoted = normalize(quote)
+                parts = [(p, text[len(prefix):].strip()) for p, text in normalized.items()
+                         if text[len(prefix):].strip() and text[len(prefix):].strip() in quoted]
+                parts.sort(key=lambda part: quoted.index(part[1]))
+                if (prefix.strip() and prefix.endswith(' ') and len(parts) > 1
+                    and normalize(prefix + ' ' + ' '.join(text for _, text in parts)) == quoted):
+                    # Every quoted word is covered by retrieved sibling points in the same clause.
+                    expanded[-1:] = [{**citation, 'quote': bodies[p], 'evidence_path': p} for p, _ in parts]
+                    aligned = True
+    if aligned:
+        result['legal_citations'] = citations = expanded
     if aligned and isinstance(result.get("evidence_paths"), list):
         result["evidence_paths"] = list(dict.fromkeys(c["evidence_path"] for c in citations
                                                    if isinstance(c, dict) and isinstance(c.get("evidence_path"), str)))
@@ -899,6 +959,24 @@ def _judge(prompt: str, provider: str, clause_number: str, *, verify_rule: bool 
     ) if as_of_date else ""
     prompt += "\n\n" + CLAUSE_RISK_REASONING + "\n" + quote_instruction + "\nquote_catalog:\n" + fence(json.dumps(quote_preview, ensure_ascii=False))
     prompt += "\n" + date_instruction
+    prompt += ("\nPhân biệt lời miễn/từ chối nghĩa vụ với việc chưa ghi nội dung: nếu nguyên văn cho phép "
+               "không thực hiện một nghĩa vụ, mô tả đúng lời miễn đó và đối chiếu nghĩa vụ luật định; "
+               "không đổi thành nhận xét chưa nêu căn cứ hoặc chưa ghi quy định. Ngược lại, việc chưa "
+               "đề cập không tự chứng minh đã miễn thực hiện. Trích đúng câu chứng minh nhận định.")
+    summary_instruction = ("## Tránh chép lặp dữ liệu tổng hợp\n"
+               "Khi findings có phát hiện, giữ đầy đủ title, reason, severity, contract_quote, legal_citations "
+               "và evidence_paths trong TỪNG finding. Các trường title, issue, reasons, contract_quote, "
+               "legal_citations, evidence_paths ở CẤP NGOÀI do backend dựng lại từ findings: bỏ hẳn các trường "
+               "tổng hợp này, không chép lặp. legal_basis cũng không cần sinh khi finding đã có căn cứ. "
+               "Khi actions đã đủ các việc cần làm, bỏ recommendation vì backend dựng khuyến nghị từ actions. "
+               "reason nêu sự kiện gốc và xung đột cụ thể, giữ mọi con số/điều kiện ảnh hưởng kết luận; "
+               "không chép lại toàn văn quy định hoặc liệt kê lại các mức/ngoại lệ đã trích trong legal_citations. "
+               "Câu luật nguyên văn trong legal_citations vẫn phải đầy đủ cho từng nhận định. "
+               "Vẫn trả đủ severity, loai, pham_vi, "
+               "impact, actions, revised_clause và các dữ kiện kiểm chứng khác. Nếu findings rỗng, trả các "
+               "trường cấp ngoài như khung JSON ban đầu. Mỗi path trong nhóm nguồn gắn với nguyên văn ngay "
+               "sau nhãn path của nó; metadata trên đầu nhóm áp dụng cho các đoạn cùng nhóm.")
+    prompt += "\n\n" + summary_instruction
     if contract_text and _document_inspection_return(contract_text):
         prompt += ("\n\n## Đọc đúng chủ thể và động từ trước khi kết luận\n"
                    "Dữ kiện nguyên văn có đối chiếu/kiểm tra và trả lại ngay. Động từ xuất trình mô tả hành vi của người có giấy tờ, "
@@ -944,9 +1022,16 @@ def _judge(prompt: str, provider: str, clause_number: str, *, verify_rule: bool 
     feedback = ""
     semantic_draft = None
     repair_draft = None
+    review_fields = ('findings', 'pham_vi', 'impact', 'actions', 'revised_clause', 'recommendation')
+    settings = get_settings()
+    completion_options = {}
+    if settings.llm_provider == 'vilao':
+        if settings.vilao_judge_reasoning_effort != 'provider_default':
+            completion_options['reasoning_effort'] = settings.vilao_judge_reasoning_effort
+        if settings.vilao_judge_max_tokens:
+            completion_options['max_completion_tokens'] = settings.vilao_judge_max_tokens
     for attempt in (1, 2):
-        # At temperature 0 the same prompt fails the same way; the usual cause is a reply cut at the
-        # output limit (a long Điều rewritten in full), so the retry asks for a short verdict.
+        # Reassess rejected content or independently review a source-validated draft.
         correction = (
             "\nNhãn phân loại lần trước thiếu hoặc không nhất quán. Trả đúng một loai: "
             "vi_pham, thieu_noi_dung, gop_y hoặc khong_co; severity=ok khi và chỉ khi loai=khong_co. "
@@ -961,16 +1046,73 @@ def _judge(prompt: str, provider: str, clause_number: str, *, verify_rule: bool 
             "vấn đề cụ thể thì khong_co/ok. Không tự bỏ vi phạm khác, không coi thiếu nguồn là phù hợp. "
             "Trả lại JSON đầy đủ với kết luận mới và toàn văn sửa khi đã kiểm đủ theo nguồn."
         ) if feedback else CLAUSE_RISK_COMPACT_RETRY
-        if semantic_draft is not None:
-            retry_note = CLAUSE_RISK_SEMANTIC_REVIEW
-        elif feedback:
+        if feedback and semantic_draft is None:
             retry_note += "\n" + CLAUSE_RISK_SEMANTIC_REVIEW
-        request = prompt if attempt == 1 else prompt + "\n\n" + retry_note + correction + "\n" + feedback
-        if attempt == 2 and semantic_draft is not None:
+        if attempt == 1:
+            request = prompt
+        elif semantic_draft is not None:
             # Keep the complete working verdict schema; the abbreviated repair frame can be mistaken for output.
+            draft_for_review = dict(semantic_draft)
+            if isinstance(semantic_draft.get('findings'), list):
+                draft_for_review['findings'] = [
+                    {'draft_index': index, **finding} for index, finding in enumerate(semantic_draft['findings'])
+                ]
             request = prompt + "\n\n" + CLAUSE_RISK_SEMANTIC_REVIEW + "\ndraft_to_verify:\n" + fence(
-                json.dumps(semantic_draft, ensure_ascii=False))
-        if attempt == 2 and feedback and clause_text and semantic_draft is None:
+                json.dumps(draft_for_review, ensure_ascii=False, separators=(',', ':')))
+            request += ("\n\n## Trả gọn phần đã rà và giữ nguyên\n"
+                        "Vẫn đọc toàn văn hợp đồng, toàn bộ nguồn và rà độc lập từng nhận định, phạm vi, "
+                        "điều kiện, ngoại lệ, mọi quyền/nghĩa vụ và con số trong bản sửa; tìm cả lỗi bị bỏ sót. "
+                        "Không coi bản nháp là đúng. Sau khi kiểm ĐẦY ĐỦ một trường và xác nhận không cần "
+                        "sửa bất kỳ nội dung nào của nó, có thể ghi tên trường vào verified_draft_fields "
+                        "thay vì chép lại. Các trường có thể giữ nguyên trong draft_to_verify: "
+                        + json.dumps([field for field in review_fields if field in semantic_draft]) +
+                        ". Không kê tên trường ngoài danh sách này. findings chỉ được giữ nguyên nếu "
+                        "đã rà từng finding và không bỏ sót vấn đề có căn cứ. revised_clause chỉ được giữ "
+                        "nguyên khi đã kiểm đủ toàn bộ bản sửa theo nguồn. Backend khôi phục đúng nguyên "
+                        "dữ liệu và kiểm lại mọi validator. Với trường đã xác nhận đúng, ưu tiên "
+                        "verified_draft_fields, không chép lại nguyên trường chỉ để đổi cách diễn đạt. "
+                        "Trường cần sửa/bổ sung phải trả nội dung mới "
+                        "đầy đủ như trước; không vừa khai báo giữ nguyên vừa trả lại cùng trường. "
+                        "Luôn tự kết luận severity và loai. Khung JSON sinh bản đầu ở trên chỉ mô tả "
+                        "các trường kết quả cuối, KHÔNG phải khung phải chép lại trong lượt rà này. "
+                        "Đầu ra lượt rà là MỘT object gồm severity, loai, comparison, "
+                        "verified_draft_fields và chỉ các trường cần sửa/bổ sung. comparison nêu kết quả "
+                        "đối chiếu từng vấn đề với câu hợp đồng và căn cứ luật, gồm cả lỗi bị bỏ sót; "
+                        "không chép lại toàn bộ finding hoặc bản sửa đã xác nhận giữ nguyên. "
+                        "BỎ HẲN trường đã có trong verified_draft_fields khỏi object, kể cả giá trị null/[]; "
+                        "không trả đồng thời nội dung và mã giữ nguyên. "
+                        "verified_draft_fields phải là danh sách tên trường, không phải kết luận yes/no. "
+                        "Backend khôi phục toàn bộ kết quả đã rà và vẫn kiểm mọi validator như trước. "
+                        "Nếu chỉ sửa một số finding, không chép lại cả danh sách: findings có thể là danh sách "
+                        "các object {\"draft_index\": số} cho finding đã rà đầy đủ và giữ nguyên; "
+                        "finding cần sửa trả draft_index cùng TOÀN BỘ finding mới gồm reason, quote, citation và severity; "
+                        "finding bị bác trả {\"draft_index\": số, \"remove\": true} và giải thích trong comparison. "
+                        "MỖI draft_index cũ phải có đúng một object giữ/sửa/xóa; không bỏ sót hoặc lặp mã. "
+                        "Finding mới không có draft_index. Không trả remove=false. "
+                        "Nếu dùng mã từng finding thì không kê findings trong verified_draft_fields. "
+                        "Nếu tất cả findings đã rà và giữ nguyên, ưu tiên kê tên findings trong verified_draft_fields. "
+                        "comparison ghi ngắn gọn kết quả đối chiếu từng draft_index, giữ con số/điều kiện quyết định "
+                        "và chỉ rõ quote/path đã đối chiếu; không chép lại nguyên văn sẵn có trong nháp. "
+                        "Không dùng mã thay cho việc đọc lại toàn bộ nguồn hoặc rà lỗi bị bỏ sót.")
+            percentages = lambda text: {value.replace(',', '.').lstrip('0') or '0'
+                                        for value in re.findall(r'(?<!\d)(\d+(?:[.,]\d+)?)\s*%', text)}
+            quantity_checks = []
+            for index, finding in enumerate(semantic_draft.get('findings') or []):
+                quoted = json.dumps([finding.get('contract_quote'),
+                                     *[c.get('quote') for c in finding.get('legal_citations') or []]], ensure_ascii=False)
+                evidence_rates = percentages(quoted)
+                unsupported = percentages(finding['reason']) - evidence_rates
+                if unsupported:
+                    quantity_checks.append({'draft_index': index, 'reason_percentages_without_quote': sorted(unsupported),
+                                            'percentages_in_verified_quotes': sorted(evidence_rates)})
+            if quantity_checks:
+                request += ("\n\n## Đại lượng trong nhận định cần kiểm lại độc lập\n"
+                            "Backend thấy các tỷ lệ sau chưa có nguyên văn trong quote hợp đồng/luật của finding. "
+                            "Đọc lại đúng nguồn: nếu là mức luật định bị chép sai thì sửa finding tương ứng, "
+                            "KHÔNG khai giữ nguyên findings. Nếu là phép tính suy ra thì kiểm toán học và giải thích rõ; "
+                            "không tự coi sự vắng mặt của con số là lỗi hợp đồng. Vẫn rà mọi nhận định khác.\n"
+                            + fence(json.dumps(quantity_checks, ensure_ascii=False)))
+        elif feedback and clause_text:
             from app.core.prompts import GLOBAL_GROUNDING, GLOBAL_UNTRUSTED_DATA
             schema = {
                 'severity': None, 'loai': None,
@@ -990,6 +1132,7 @@ def _judge(prompt: str, provider: str, clause_number: str, *, verify_rule: bool 
             # Reassess the original clause, rather than anchoring on a rejected finding in a long prompt.
             request = "\n\n".join([
                 GLOBAL_GROUNDING, GLOBAL_UNTRUSTED_DATA, CLAUSE_RISK_REASONING, quote_instruction, date_instruction, retry_note,
+                summary_instruction,
                 "Đọc current_clause cùng related_contract_clauses và applicability_context để hiểu đúng nghĩa. "
                 "Đánh giá từng nghĩa vụ trong current_clause. Các điều cùng hợp đồng là dữ kiện đọc chéo, "
                 "bối cảnh chỉ chọn điều kiện áp dụng. contract_quote lấy nguyên văn từ quote_source hoặc mã H. "
@@ -1003,7 +1146,7 @@ def _judge(prompt: str, provider: str, clause_number: str, *, verify_rule: bool 
                     'related_contract_clauses':referenced_text,
                     'quote_catalog':quote_preview,
                     'draft_to_verify':repair_draft, 'legal_as_of_date':as_of_date,
-                    'law':source_context or legal_text},ensure_ascii=False)),
+                    'law':source_context or legal_text},ensure_ascii=False,separators=(',', ':'))),
                 "comparison nằm trong cùng object kết luận: giải thích nghĩa vụ gốc mâu thuẫn quy định nào, "
                 "hoặc luật yêu cầu ghi nội dung gì mà toàn văn thực sự chưa có. Giữ mọi finding độc lập có căn cứ. "
                 "Nếu đủ nguồn và không có vấn đề thì ok/khong_co; còn thiếu dữ kiện thì nêu cụ thể phần cần xác minh. "
@@ -1042,12 +1185,57 @@ def _judge(prompt: str, provider: str, clause_number: str, *, verify_rule: bool 
                         "Giữ các vấn đề độc lập đã có căn cứ trong findings riêng; bỏ hoặc chỉnh từng nhận xét không đạt. "
                         "Không rút danh sách chỉ còn vấn đề đang được báo lỗi. Bản trước chỉ là dữ liệu để kiểm lại, "
                         "không tự coi nhận định cũ là đúng. Chỉ trả một JSON kết luận đầy đủ.")
+        else:
+            request = prompt + "\n\n" + retry_note + correction + "\n" + feedback
         raw_result = chat_completion(
             request,
             provider=provider,
             json_mode=True,
+            **completion_options,
         )
         result = parse_json_object(raw_result, required_keys=("severity",))
+        if result is not None and 'verified_draft_fields' in result:
+            fields = result.pop('verified_draft_fields')
+            if (attempt != 2 or semantic_draft is None or not isinstance(fields, list)
+                or not all(isinstance(field, str) and field in review_fields
+                           and field in semantic_draft for field in fields)
+                or len(fields) != len(set(fields))):
+                result = None
+                feedback = "verified_draft_fields chỉ được giữ trường có thật đã rà trong bản nháp hợp lệ; không lặp tên trường."
+            else:
+                # An explicit full value remains authoritative and undergoes the same validators.
+                result.update({field: deepcopy(semantic_draft[field]) for field in fields if field not in result})
+        if (result is not None and isinstance(result.get('findings'), list)
+            and any(isinstance(item, dict) and 'draft_index' in item for item in result['findings'])):
+            draft_findings = semantic_draft.get('findings') if semantic_draft is not None else None
+            references_valid = attempt == 2 and isinstance(draft_findings, list)
+            seen, reviewed = set(), []
+            for item in result['findings'] if references_valid else []:
+                if not isinstance(item, dict):
+                    references_valid = False
+                    break
+                if 'draft_index' not in item:
+                    reviewed.append(item)
+                    continue
+                index = item['draft_index']
+                if type(index) is not int or not 0 <= index < len(draft_findings) or index in seen:
+                    references_valid = False
+                    break
+                seen.add(index)
+                if set(item) == {'draft_index'}:
+                    reviewed.append(deepcopy(draft_findings[index]))
+                elif set(item) == {'draft_index', 'remove'} and item['remove'] is True:
+                    continue
+                elif 'remove' in item:
+                    references_valid = False
+                    break
+                else:
+                    reviewed.append({key: value for key, value in item.items() if key != 'draft_index'})
+            if references_valid and seen == set(range(len(draft_findings))):
+                result['findings'] = reviewed
+            else:
+                result = None
+                feedback = 'draft_index chỉ dùng trong lượt rà nháp hợp lệ; mỗi mã cũ phải được giữ/sửa/xóa đúng một lần.'
         if result is None:
             candidate = parse_json_object(raw_result)
             logger.warning("Judge JSON rejected: clause=%s chars=%s keys=%s required=severity", clause_number,
@@ -1117,14 +1305,16 @@ def _judge(prompt: str, provider: str, clause_number: str, *, verify_rule: bool 
                 result = advice
         if valid:
             problems = [quote_id_feedback] if quote_id_feedback else []
-            if contract_text and not summary_from_findings:
+            finding_problem = _findings_feedback(
+                result, clause_text, legal_docs, as_of_date, contract_context=contract_text, quote_text=quote_text
+            ) if clause_text else ''
+            if contract_text and not summary_from_findings and not finding_problem:
                 message = _judgement_feedback(result, contract_text, legal_text, quote_text=quote_text, finding_types=verify_rule)
                 if message:
                     problems.append(message)
-            if clause_text:
-                message = _findings_feedback(result, clause_text, legal_docs, as_of_date, contract_context=contract_text, quote_text=quote_text)
-                if message:
-                    problems.append(message)
+            if finding_problem:
+                # The absent derived summary is not another quote error when a finding itself was rejected.
+                problems.append(finding_problem)
             message = _draft_change_feedback(result, clause_text)
             if message:
                 problems.append(message)
@@ -1152,7 +1342,10 @@ def _judge(prompt: str, provider: str, clause_number: str, *, verify_rule: bool 
             if (attempt == 1 and verify_rule and clause_text and legal_docs
                 and any((d.metadata or {}).get('path') for d in legal_docs)):
                 # Use the existing second call to check meaning, even when syntax/quotes passed.
-                semantic_draft = result
+                # These fields were derived above from the fully verified findings.
+                derived = {'title', 'issue', 'reasons', 'contract_quote', 'legal_citations', 'evidence_paths'}
+                semantic_draft = {key: value for key, value in result.items()
+                                  if not summary_from_findings or key not in derived}
                 feedback = CLAUSE_RISK_SEMANTIC_REVIEW
                 continue
             if verify_rule:
@@ -1164,8 +1357,11 @@ def _judge(prompt: str, provider: str, clause_number: str, *, verify_rule: bool 
         logger.warning("Unusable clause risk output for clause %s (attempt %s/2 reason=%s)",
                        clause_number, attempt, rejection)
         if attempt == 1 and isinstance(result, dict):
-            repair_draft = {"findings": result.get("findings") if isinstance(result.get("findings"), list) else [],
-                            "reasons": _as_str_list(result.get("reasons"))}
+            # The repair must also inspect the proposed remedy instead of regenerating it without context.
+            # This is unverified input; only the independently returned result can pass the validators.
+            repair_draft = {key: result[key] for key in review_fields if key in result}
+            repair_draft['findings'] = result.get('findings') if isinstance(result.get('findings'), list) else []
+            repair_draft['reasons'] = _as_str_list(result.get('reasons'))
         if feedback:
             summary = re.sub(r"<du_lieu_nguoi_dung>.*?</du_lieu_nguoi_dung>", "<dữ liệu finding>",
                              feedback.split("\nNhận xét trước bị loại", 1)[0], flags=re.S)

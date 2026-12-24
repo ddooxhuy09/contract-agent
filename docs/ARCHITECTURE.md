@@ -51,7 +51,7 @@ Sơ đồ: [`diagrams/api-request-lifecycle.md`](diagrams/api-request-lifecycle.
 
 **Phân tích** (`AnalyzeContract` → `LangGraphAnalyzePipeline` → `agents/workflow.py`): đồ thị supervisor điều phối ba subgraph `extract` (parse điều khoản, thử lại khi lỗi tạm thời), `evaluate` (bước xác định `deterministic` rồi fan-out `judge_clause` song song bằng `Send`, gom ở `aggregate`) và `review` (chỉ khi `review_mode`, dừng chờ người duyệt; tiếp tục bằng `/analyze/resume`). Kết quả lưu qua `contracts.save_analysis`.
 
-**Hỏi đáp** (`agents/qa_agent.py`): `retrieve` (hợp đồng + luật, có `as_of_date`) → `generate`, hoặc `rewrite` rồi `retrieve` lại, hoặc `refusal` khi không có ngữ cảnh; `generate` → `remember` hoặc `finalize`. Có checkpoint (rewind theo `checkpoint_id`) và bộ nhớ dài hạn (`agents/memory.py`).
+**Hỏi đáp** (`agents/qa_agent.py`): `retrieve` chạy hai task độc lập: `_retrieve_sources` (hợp đồng → planner → luật/augmentation, có `as_of_date`) và memory; đợi cả hai trước `generate`. I/O/embedding đồng bộ dùng worker và giữ ContextVar phiên bản/trace. Lỗi/cancel hủy và drain peer, giữ nguyên exception gốc. Cạnh `rewrite`/`refusal`, `generate` → `remember`/`finalize`, checkpointer và budget retry giữ nguyên. Thảo luận kiểm cả bảng từng phần nguồn đã viện dẫn và proposal; checker transport stream nội bộ vẫn phải ghép/kiểm đủ JSON trước đáp án cuối.
 
 Sơ đồ: [`diagrams/analysis-workflow.md`](diagrams/analysis-workflow.md), [`diagrams/qa-workflow.md`](diagrams/qa-workflow.md).
 
@@ -71,7 +71,7 @@ Gemini (cần `GEMINI_API_KEY`), Hugging Face (tải model embedding, tùy chọ
 
 - Port/adapter ở `domain/ports` cho phép test use case bằng fake; đổi lại `agents/` vẫn lấy repository qua service-locator `retrieval/context.py` thay vì nhận qua constructor (chọn cách này để tránh import vòng và để script/evaluation dùng được mà không phải truyền tham số).
 - Toàn bộ retrieval (vector, FTS, mở rộng cây và quan hệ văn bản) nằm trong một Postgres: một phụ thuộc runtime, không phải đồng bộ hai kho. Neo4j từng được dùng cho bước mở rộng và đã gỡ ngày 15/11/2026 sau khi benchmark cho thấy ltree cho kết quả bằng hoặc tốt hơn (`docs/NHAT_KY_THAY_DOI.md`). Schema lỗi chỉ ghi cảnh báo lúc khởi động, nên API lên được và lỗi lộ ra ở request đầu dùng đến nó.
-- Bước xác định (`deterministic`) chạy trước LLM và có thể bỏ qua LLM cho điều khoản đã có red-flag (`skip_llm_clauses`) để giảm chi phí và tăng tính lặp lại.
+- Bước xác định (`deterministic`) chạy trước LLM để bổ sung dấu hiệu và căn cứ. Mọi Điều đều qua `judge_clause`, chạy tối đa bốn Điều cùng lúc trên mỗi lượt phân tích.
 
 ## Phiên bản và tranh luận hợp đồng
 

@@ -309,7 +309,7 @@ class LegalGraphRag:
         return result
 
     @staticmethod
-    def format_context(chunks: list[RetrievedChunk], max_chars: int = 7000) -> str:
+    def format_context(chunks: list[RetrievedChunk], max_chars: int | None = 7000) -> str:
         _SF_MAP = {
             0: "chưa xác định",
             1: "còn hiệu lực",

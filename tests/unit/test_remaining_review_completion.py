@@ -180,7 +180,7 @@ def test_final_draft_survives_only_optional_advice_about_an_unchanged_verbatim_p
 
 def test_time_period_definition_is_retrieved_without_assuming_evening_is_night(monkeypatch):
     seen = []
-    monkeypatch.setattr(rf, '_retrieve_legal_raw', lambda *a: ([], ''))
+    monkeypatch.setattr(rf, '_retrieve_legal_raw', lambda *a: [])
     monkeypatch.setattr(rf, 'augment_legal_evidence', lambda docs, *a, **kw: seen.append(kw) or [])
     rf._retrieve_legal(Clause(clause_number='8', title='Lịch làm', summary='Làm thêm buổi tối.'),
                        'Làm thêm buổi tối.', 'HĐLĐ', '2026-01-02', clause_text='Làm thêm buổi tối.')
@@ -195,7 +195,7 @@ def test_judge_sources_exclude_instruments_invalid_at_review_date(monkeypatch, a
                 ('live', {'status_flag': 1, 'eff_from': '2018-01-01'}),
                 ('future', {'status_flag': 3, 'eff_from': '2025-01-01'}),
             ]]
-    monkeypatch.setattr(rf, '_retrieve_legal_raw', lambda *a: (docs, ''))
+    monkeypatch.setattr(rf, '_retrieve_legal_raw', lambda *a: docs)
     monkeypatch.setattr(rf, 'augment_legal_evidence', lambda sources, *a, **kw: sources)
     monkeypatch.setattr(rf, 'filter_sector_mismatches', lambda sources, *a, **kw: (sources, []))
     actual, context = rf._retrieve_legal(Clause(clause_number='9', summary='Một nghĩa vụ.'), '', 'HĐLĐ', as_of)
@@ -208,7 +208,7 @@ def test_judge_sources_exclude_instruments_invalid_at_review_date(monkeypatch, a
 def test_training_review_does_not_get_unusable_illegal_termination_cost_cap_source(monkeypatch, illegal):
     conditional = Document(page_content='Nghĩa vụ khi đơn phương chấm dứt hợp đồng lao động trái pháp luật. Phải hoàn trả chi phí đào tạo.', metadata={'path': 'law.D8'})
     general = Document(page_content='Chi phí đào tạo gồm các khoản chi có chứng từ hợp lệ.', metadata={'path': 'law.D9'})
-    monkeypatch.setattr(rf, '_retrieve_legal_raw', lambda *a: ([conditional, general], ''))
+    monkeypatch.setattr(rf, '_retrieve_legal_raw', lambda *a: [conditional, general])
     monkeypatch.setattr(rf, 'augment_legal_evidence', lambda docs, *a, **kw: docs)
     monkeypatch.setattr(rf, 'filter_sector_mismatches', lambda docs, *a, **kw: (docs, []))
     body = 'NLĐ đơn phương chấm dứt hợp đồng lao động ' + ('trái pháp luật ' if illegal else '') + 'thì hoàn trả chi phí đào tạo.'
@@ -275,7 +275,7 @@ def test_repair_keeps_system_legal_date_without_inventing_signature_date(monkeyp
     for prompt in prompts:
         assert '2023-09-17' in prompt
         assert 'không lấy ngày bắt đầu thay ngày ký' in prompt
-    assert '"legal_as_of_date": "2023-09-17"' in prompts[1]
+    assert '"legal_as_of_date":"2023-09-17"' in prompts[1].replace(': ', ':')
     for prompt in prompts:
         assert 'Phân biệt thời điểm huy động với số lượng' in prompt
 
