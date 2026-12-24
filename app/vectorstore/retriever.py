@@ -26,12 +26,8 @@ def retrieve_contract(query: str, contract_id: str, k: int | None = None) -> lis
     return _as_documents(hits)
 
 
-def retrieve_general_legal(query: str, instrument_names: list[str], as_of_date: str | None, *, requested_articles: tuple[int, ...] = (),
-                           topic_text: str | None = None) -> list[Document]:
-    """Resolve model-suggested names in the corpus; never accept invented article IDs.
-
-    ``topic_text``: the part of ``query`` that states the topic, when the rest is only background.
-    """
+def retrieve_general_legal(query: str, instrument_names: list[str], as_of_date: str | None, *, requested_articles: tuple[int, ...] = ()) -> list[Document]:
+    """Resolve model-suggested names in the corpus; never accept invented article IDs."""
     dated = {"as_of_date": parse_as_of(as_of_date)} if as_of_date else {}
     repo = get_legal_docs()
     resolved = [repo.find_rows_by_title(name, parse_as_of(as_of_date)) for name in instrument_names[:4]]
@@ -52,8 +48,7 @@ def retrieve_general_legal(query: str, instrument_names: list[str], as_of_date: 
     # Keep an independent statutory search so that choice cannot exclude the governing law.
     recovered = search.search(query, k=4, min_score=0.0, doc_type_hint="Luật", as_of_date=as_of_date)
     # A framework statute alone may omit coercive powers or implementation/transition rules.
-    if re.search(r'cưỡng\s*chế|áp\s*giải|thẩm\s*quyền|chuyển\s*tiếp|tên\s*gọi|thuật\s*ngữ',
-                 query if topic_text is None else topic_text, re.I):
+    if re.search(r'cưỡng\s*chế|áp\s*giải|thẩm\s*quyền|chuyển\s*tiếp|tên\s*gọi|thuật\s*ngữ', query, re.I):
         for kind in ("Nghị định", "Thông tư"):
             recovered += search.search(query, k=2, min_score=0.0, doc_type_hint=kind, as_of_date=as_of_date)
     regimes = {re.sub(r'\s+', ' ', name.casefold()) for name in re.findall(r'\b(?:viên|công)\s*chức\b', query, re.I)}

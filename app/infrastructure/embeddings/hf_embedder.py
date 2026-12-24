@@ -28,17 +28,13 @@ def _build_embeddings() -> HuggingFaceEmbeddings:
         device,
         settings.embedding_max_seq_length,
     )
-    encode_kwargs = {"normalize_embeddings": settings.embedding_normalize}
-    if device == "cpu":
-        # A batch is padded to its longest text; on CPU that padding costs more than batching saves.
-        encode_kwargs["batch_size"] = 1
     emb = HuggingFaceEmbeddings(
         model_name=settings.embedding_model,
         model_kwargs={
             "device": device,
             "trust_remote_code": settings.embedding_trust_remote_code,
         },
-        encode_kwargs=encode_kwargs,
+        encode_kwargs={"normalize_embeddings": settings.embedding_normalize},
     )
     # HuggingFaceEmbeddings does not expose max_seq_length as a constructor kwarg.
     client = getattr(emb, "_client", None)

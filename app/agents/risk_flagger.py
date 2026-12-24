@@ -4,7 +4,6 @@ from difflib import get_close_matches
 from os.path import commonprefix
 import json
 import re
-import time
 import unicodedata
 from langchain_core.documents import Document
 
@@ -188,7 +187,6 @@ def _retrieve_legal(
     referenced_text: str = "",
 ):
     """Retrieve, augment and date-check sources, then format their complete provisions."""
-    started = time.perf_counter()
     legal_docs = _retrieve_legal_raw(clause, scope_summary, contract_type, as_of_date)
     focus = f"{clause.title or ''}\n{clause_text or clause.summary or ''}"
     wage_review = is_labor_contract(analysis=None, text=f"{contract_type or ''}\n{focus}") and retrieval_matches(
@@ -205,7 +203,6 @@ def _retrieve_legal(
         legal_docs += retrieve_general_legal(
             "Mức lương tối thiểu tháng, địa bàn áp dụng và mức tiền tại ngày đối chiếu. " + scope_summary,
             ["Nghị định quy định mức lương tối thiểu"], as_of_date, requested_articles=(3, 6),
-            topic_text=focus,  # scope_summary also carries job context, e.g. "người có thẩm quyền"
         )
     if retrieval_matches(r"dữ\s*liệu\s*cá\s*nhân", focus):
         # Resolve instruments already in the corpus; do not rely on mixed-topic vector seeds alone.
@@ -261,9 +258,8 @@ def _retrieve_legal(
         # The citation validator already rejects this conditional duty as a cap on general training costs.
         filtered = [doc for doc in filtered if not re.search(
             r"đơn\s*phương\s*chấm\s*dứt\s*hợp\s*đồng\s*lao\s*động\s*trái\s*pháp\s*luật", doc.page_content, re.I)]
-    logger.info("Clause evidence: clause=%s retrieved=%s augmented=%s scoped=%s articles=%s seconds=%.1f",
-                clause.clause_number, len(legal_docs), len(anchored), len(filtered), references,
-                time.perf_counter() - started)
+    logger.info("Clause evidence: clause=%s retrieved=%s augmented=%s scoped=%s articles=%s",
+                clause.clause_number, len(legal_docs), len(anchored), len(filtered), references)
     # Keep whole provisions: cutting an article mid-text can hide its exception or applicable khoản.
     context_docs = []
     for doc in filtered:

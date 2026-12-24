@@ -2,7 +2,6 @@ from app.domain.revisions import selected_revision
 
 import re
 import threading
-import time
 
 from app.core.logging import logger
 from app.core.settings import get_settings
@@ -247,11 +246,8 @@ class PgLegalVectorSearch:
             ref = parse_as_of(as_of_date)
             provision_params = [ref, ref]
         candidate_limit = max(n * 4, 32)
-        started = time.perf_counter()
         with get_db() as conn:
             with conn.cursor() as cur:
-                # The gist <@ estimates cross jit_above_cost; compiling costs more than it saves here.
-                cur.execute("SET LOCAL jit = off")
                 cur.execute(
                     f"""
                     WITH candidates AS MATERIALIZED (
@@ -275,10 +271,6 @@ class PgLegalVectorSearch:
                     [*params, vector, candidate_limit, vector, *provision_params, vector, n],
                 )
                 rows = cur.fetchall()
-        elapsed = time.perf_counter() - started
-        if elapsed >= 2:
-            logger.warning("Slow legal vector search: %.1fs hint=%s doc_ids=%s doc_nums=%s as_of=%s",
-                           elapsed, doc_type_hint, len(doc_ids or []), len(doc_nums or []), as_of_date)
         return [_row_to_chunk(r) for r in rows]
 
     def _fts_search(

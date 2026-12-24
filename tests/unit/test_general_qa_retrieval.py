@@ -194,19 +194,3 @@ def test_unresolved_instrument_does_not_trigger_unscoped_coverage_search(monkeyp
     monkeypatch.setattr(retriever, 'get_legal_chunks', lambda: None)
     assert retriever.retrieve_general_legal('q', ['Luật X'], None) == []
     assert len(calls) == 1 and calls[0]['doc_type_hint'] == 'Luật'
-
-
-@pytest.mark.parametrize('topic,kinds', [
-    (None, ['Luật', 'Nghị định', 'Thông tư']),
-    ('Mức lương 5.000.000 đồng/tháng', ['Luật']),
-    ('Thẩm quyền quyết định mức lương', ['Luật', 'Nghị định', 'Thông tư']),
-])
-def test_background_text_does_not_trigger_decree_and_circular_search(monkeypatch, topic, kinds):
-    hints = []
-    monkeypatch.setattr(retriever, 'get_legal_docs', lambda: SimpleNamespace(find_rows_by_title=lambda *a: []))
-    monkeypatch.setattr(retriever, 'get_legal_search', lambda: SimpleNamespace(
-        search=lambda query, k, **kwargs: hints.append(kwargs.get('doc_type_hint')) or []))
-    monkeypatch.setattr(retriever, 'get_legal_chunks', lambda: None)
-    retriever.retrieve_general_legal(
-        'Mức lương tối thiểu. Làm việc dưới sự quản lý của người có thẩm quyền.', [], '2026-01-15', topic_text=topic)
-    assert hints == kinds
