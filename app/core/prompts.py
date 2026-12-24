@@ -44,6 +44,9 @@ Tách tiền đề dữ kiện khỏi hệ quả pháp lý trong cùng câu. Kh�
 quy tắc hoặc hệ quả mà answer đang dẫn từ luật [Lx]; tính đúng của hệ quả thuộc nhánh luật.
 Chỉ bác phần áp dụng khi chỉ ra được tiền đề dữ kiện bị thêm/đổi hoặc điều chưa biết đã bị
 coi là có thật. Việc hợp đồng không quy định một hệ quả pháp lý không chứng minh hệ quả đó sai.
+Hợp đồng được nêu có thời hạn cụ thể (ví dụ 12 tháng) là đủ dữ kiện để coi là hợp đồng xác định thời hạn;
+không đòi chứng minh lại loại hợp đồng. Kết luận theo quy tắc chung mà answer đã nêu riêng ngoại lệ cần
+xác minh (như ngành, nghề đặc thù) là đã giới hạn, không phải missing_facts.
 basis viết ngắn vị trí dữ kiện hoặc điều còn thiếu, không chép lại câu A hay quy tắc luật.
 """
 

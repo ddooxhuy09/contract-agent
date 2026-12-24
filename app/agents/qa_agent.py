@@ -322,6 +322,26 @@ def _best_score(docs) -> float | None:
     return max(scores) if scores else None
 
 
+def _job_background_docs(contract_id: str, docs: list[Document]) -> list[Document]:
+    """The Điều stating the job and term, which decide the legal limits of the clauses in ``docs``."""
+    repo = get_contract_chunks()
+    if repo is None:
+        return []
+    numbers = {str(d.metadata.get("clause_number")) for d in docs}
+    background = []
+    for number, text in repo.list_clauses(contract_id):
+        if not re.fullmatch(r"\d+", str(number)) and str(number) not in numbers:
+            # Only the qualification lines: the party block also holds ID numbers and addresses.
+            text = "\n".join(re.findall(r"(?im)^.*(?:trình\s*độ\s*chuyên\s*môn|chuyên\s*ngành\s*đào\s*tạo).*$", text))
+            if text:
+                background.append(Document(page_content=text, metadata={"clause_number": str(number), "qa_background": True}))
+                numbers.add(str(number))
+        elif str(number) not in numbers and extract_job_context(text):
+            background.append(Document(page_content=text, metadata={"clause_number": str(number), "qa_background": True}))
+            numbers.add(str(number))
+    return background
+
+
 def _retrieve_contract_docs(question: str, contract_id: str) -> list[Document]:
     docs = retrieve_contract(question, contract_id)
     refs = contract_clause_references(question)
@@ -337,11 +357,8 @@ def _retrieve_contract_docs(question: str, contract_id: str) -> list[Document]:
             exact.append(Document(page_content=text, metadata={"clause_number": number}))
     if not exact:
         return docs
+    exact += _job_background_docs(contract_id, exact)
     numbers = {d.metadata["clause_number"] for d in exact}
-    for number, text in repo.list_clauses(contract_id):
-        if str(number) not in numbers and re.fullmatch(r"\d+", str(number)) and extract_job_context(text):
-            exact.append(Document(page_content=text, metadata={"clause_number": str(number), "qa_background": True}))
-            numbers.add(str(number))
     return (exact + [d for d in docs if d.metadata.get("clause_number") not in numbers])[:max(len(docs), len(exact))]
 
 
@@ -653,6 +670,9 @@ async def _retrieve_sources(state: QAState) -> dict:
             str(d.metadata.get('clause_number')) for d in contract_docs if d.metadata.get('qa_background')
         }
         contract_docs = [d for d in contract_docs if str(d.metadata.get('clause_number')) in selected]
+        if contract_docs and not refs:
+            # "90 ngày trong hợp đồng này" depends on the job even when the user names no Điều.
+            contract_docs += await asyncio.to_thread(_job_background_docs, state['contract_id'], contract_docs)
     diagnostic_event('retrieval_selected', contract_docs=len(contract_docs), legal_docs=len(legal_docs),
                      selected_clauses=[d.metadata.get('clause_number') for d in contract_docs],
                      has_topic_anchors=has_anchors, report_context_used=bool((plan or {}).get('use_report_context')))
@@ -1000,7 +1020,15 @@ def _focused_answer_note(question: str) -> str:
             and not re.search(r"đúng\s*(?:hay|/)\s*sai|nhận\s*định", question, re.I)):
         notes.append("Trả lời riêng phần bàn giao: nếu hợp đồng hoặc nội quy hợp pháp có yêu cầu, người lao động vẫn cần phối hợp bàn giao hợp lý trong thời gian còn làm việc. Không chỉ nêu chung nghĩa vụ thực hiện hợp đồng rồi bỏ nội dung bàn giao đang hỏi. Phân biệt trách nhiệm đó với yêu cầu làm thêm sau ngày chấm dứt; không tự tạo thời hạn hoặc nghĩa vụ ngoài nguồn. Viết thành hai vế khẳng định, không mở đầu bằng 'chưa đủ căn cứ': trong thời gian còn làm việc, người lao động thực hiện bàn giao theo hợp đồng lao động, thỏa thuận hợp pháp và nội quy lao động (dẫn nguồn về nghĩa vụ người lao động); khi hợp đồng đã chấm dứt hợp pháp, công ty không được đơn phương kéo dài thời gian làm việc để bàn giao, trừ khi hai bên có thỏa thuận.")
     if re.search(r"duyệt|chấp\s*thuận|đồng\s*ý", question, re.I) and re.search(r"báo\s*trước", question, re.I) and re.search(r"nghỉ\s*việc|tôi\s*nghỉ|chấm\s*dứt|thôi\s*việc", question, re.I) and not re.search(r"đúng\s*(?:hay|/)\s*sai|nhận\s*định", question, re.I):
-        notes.append("Về việc công ty chưa duyệt đơn: diễn đạt đúng nguồn là người lao động có quyền đơn phương chấm dứt khi báo trước đủ số ngày luật định, và điều luật được dẫn chỉ đặt điều kiện báo trước, không nêu điều kiện công ty phải duyệt. Không viết hợp đồng tự động chấm dứt khi hết số ngày đó.")
+        notes.append("Về việc công ty chưa duyệt đơn: diễn đạt đúng nguồn là người lao động có quyền đơn phương chấm dứt khi báo trước đủ số ngày luật định, và điều luật được dẫn chỉ đặt điều kiện báo trước, không nêu điều kiện công ty phải duyệt. Không viết hợp đồng tự động chấm dứt khi hết số ngày đó. "
+                     "Nêu ngắn, mỗi ý một dòng: số ngày theo thời hạn hợp đồng trong câu hỏi; ngoại lệ ngành, nghề đặc thù; "
+                     "và luật còn có các trường hợp được chấm dứt không cần báo trước (dẫn khoản, không chép danh sách).")
+    if (re.search(r"\d\s*(?:ngày|tháng|giờ|%|đồng)", question, re.I)
+            and re.search(r"(?:đúng|trái|sai|phạm)\s*luật|hợp\s*pháp", question, re.I)):
+        notes.append("Khi luật đặt nhiều mức theo nhóm: dùng dữ kiện hợp đồng loại các nhóm chắc chắn không áp dụng "
+                     "(điều dưỡng, nhân viên, công nhân không phải người quản lý doanh nghiệp), rồi so con số với TẤT CẢ nhóm còn lại. "
+                     "Nếu vượt ở mọi nhóm còn lại thì mở đầu bằng kết luận trái luật; nếu đạt ở mọi nhóm thì kết luận phù hợp. "
+                     "Chưa biết chính xác nhóm nào không phải lý do để nói chưa đủ căn cứ; chỉ nói vậy khi các nhóm còn lại cho kết quả khác nhau.")
     if re.search(r"giả\s*định", question, re.I):
         notes.append("Trả lời đúng tình huống giả định trong câu hỏi. Không thay loại hợp đồng/bên hành động bằng hợp đồng đang mở; không hỏi lại dữ kiện đã nêu. Không viện dẫn Điều 1/5 hợp đồng hiện tại như căn cứ của giả định; cited_clauses=[] nếu không thực sự phân tích hợp đồng hiện tại.")
     if _asks_contract_writing_only(question):

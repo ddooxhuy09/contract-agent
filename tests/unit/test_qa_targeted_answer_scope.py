@@ -1,4 +1,7 @@
+import asyncio
 from types import SimpleNamespace
+
+from langchain_core.messages import HumanMessage
 
 from app.agents import qa_agent as qa
 from app.vectorstore import retriever
@@ -55,3 +58,43 @@ def test_generator_and_checker_share_handover_and_working_time_checks():
     hours = '\n'.join(qa._question_checks('Lịch ghi 8 giờ/ngày, 26 công/tháng. Cần kiểm tra thêm gì?'))
     assert 'giờ làm thêm tách riêng' in hours
     assert 'giờ làm thêm tách riêng' not in '\n'.join(qa._question_checks('Làm 8 giờ/ngày đúng hay sai?'))
+
+
+def _selected_clauses(monkeypatch, question, relevant):
+    clauses = [('Bên B', 'BÊN B: Nguyễn Thị B\nSố CCCD: 012345678901\nTrình độ chuyên môn: Cao đẳng'),
+               ('1', 'Điều 1. Công việc và thời hạn hợp đồng\nVị trí: Điều dưỡng.'), ('2', 'Điều 2. Tiền lương\nThử việc 90 ngày.')]
+
+    async def no_memory(_):
+        return ''
+
+    monkeypatch.setattr(qa, 'get_contract_chunks', lambda: SimpleNamespace(
+        list_clauses=lambda _: clauses, get_text_by_clause=lambda _, n: dict(clauses).get(n)))
+    monkeypatch.setattr(qa, 'retrieve_contract', lambda *a: [
+        qa.Document(page_content=clauses[2][1], metadata={'clause_number': '2', 'score': 0.9})])
+    monkeypatch.setattr(qa, 'retrieve_legal', lambda *a, **k: [])
+    monkeypatch.setattr(qa, 'load_qa_memory', no_memory)
+    monkeypatch.setattr(qa, '_general_legal_query', lambda *a: {
+        'instrument_names': [], 'query': question, 'relevant_contract_clauses': relevant})
+    return asyncio.run(qa._retrieve_node({
+        'messages': [HumanMessage(content=question)], 'contract_id': 'c', 'as_of_date': '2026-01-15'}))
+
+
+def test_contract_question_without_clause_number_still_reads_the_job(monkeypatch):
+    result = _selected_clauses(monkeypatch, 'Thời gian thử việc 90 ngày trong hợp đồng này có đúng luật không?', ['2'])
+    assert result['_valid_clause_numbers'] == ['2', 'Bên B', '1'] and 'Điều dưỡng' in result['_contract_context']
+    assert 'Cao đẳng' in result['_contract_context'] and '012345678901' not in result['_contract_context']
+
+
+def test_general_question_does_not_pull_in_the_open_contract(monkeypatch):
+    result = _selected_clauses(monkeypatch, 'Thời gian thử việc tối đa là bao nhiêu ngày?', [])
+    assert 'Điều dưỡng' not in (result.get('_contract_context') or '')
+
+
+def test_unapproved_resignation_note_asks_for_the_no_notice_exception():
+    question = 'Tôi muốn nghỉ việc nhưng công ty chưa duyệt đơn. Tôi cần báo trước bao lâu?'
+    assert 'không cần báo trước' in qa._focused_answer_note(question)
+
+
+def test_group_limit_note_applies_to_a_stated_amount_only():
+    assert 'TẤT CẢ nhóm còn lại' in qa._focused_answer_note('Thời gian thử việc 90 ngày trong hợp đồng này có đúng luật không?')
+    assert 'TẤT CẢ nhóm còn lại' not in qa._focused_answer_note('Thời gian thử việc tối đa là bao nhiêu ngày?')
