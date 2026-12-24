@@ -11,7 +11,7 @@ from typing import Annotated, TypedDict
 from langgraph.graph import StateGraph, START, END
 from langgraph.types import Command, Send, interrupt
 
-from app.schemas.contract import ContractAnalysis, Clause, RiskItem
+from app.schemas.contract import ContractAnalysis, Clause, RiskFinding, RiskItem
 from app.core.logging import diagnostic_event, diagnostic_stage, diagnostic_step, error_metadata, logger
 from app.domain.errors import AnalysisFailedError
 from app.domain.errors import NotFoundError
@@ -224,6 +224,30 @@ def _detection_summary(analysis: ContractAnalysis, risks: list[RiskItem], skippe
     }
 
 
+def _fold_duplicate_findings(rules: list[RiskFinding], judged: list[RiskFinding]) -> list[RiskFinding]:
+    """One finding when a rule and the judge quote the same sentence and cite the same khoản."""
+    text = lambda f: " ".join(re.findall(r"\w+", (f.violated_text or "").casefold()))
+    basis = lambda f: {(c.doc_number, c.article, c.clause) for c in f.legal_citations or [] if c.article}
+    rank = {"ok": 0, "info": 1, "warning": 2, "critical": 3}
+    judged, out = list(judged), []
+    for rule in rules:
+        quote = text(rule)
+        same = next((f for f in judged if quote and text(f) and (quote in text(f) or text(f) in quote)
+                     and basis(rule) & basis(f)), None)
+        if same is not None:
+            judged.remove(same)
+            citations = list(same.legal_citations or [])
+            citations.extend(c for c in rule.legal_citations or []
+                             if (c.doc_number, c.article, c.clause) not in basis(same))
+            # The judge names the violation precisely; the rule keeps its key and confidence.
+            rule = rule.model_copy(update={
+                "title": same.title, "reason": same.reason, "legal_citations": citations,
+                "severity": max(rule.severity, same.severity, key=rank.__getitem__),
+            })
+        out.append(rule)
+    return out + judged
+
+
 def _merge_rule_findings(risks: list[RiskItem]) -> list[RiskItem]:
     """Attach rule evidence to the full judgement without losing additional issues."""
     is_rule = lambda r: bool(r.findings) and any(not f.key.startswith("judge:") for f in r.findings)
@@ -242,12 +266,15 @@ def _merge_rule_findings(risks: list[RiskItem]) -> list[RiskItem]:
         citations = list(risk.legal_citations or [])
         citations.extend(c for c in rule.legal_citations or [] if c not in citations)
         topics = list(dict.fromkeys([*(rule.summary_topics or []), *(risk.summary_topics or [])]))
-        reasons = list(dict.fromkeys([*(rule.reasons or [rule.issue]), *(risk.reasons or [risk.issue])]))
+        findings = _fold_duplicate_findings(rule.findings or [], risk.findings or [])
+        # A folded rule's wording would be shown and counted as one more problem.
+        folded = {f.reason for f in rule.findings or []} - {f.reason for f in findings}
+        reasons = list(dict.fromkeys([*(r for r in rule.reasons or rule.issue.splitlines() if r not in folded), *(risk.reasons or [risk.issue])]))
         severity = max((rule.severity, risk.severity), key=rank.__getitem__)
         out.append(risk.model_copy(update={
             "title": " · ".join(dict.fromkeys(filter(None, [rule.title, risk.title]))) or None,
             "issue": "\n".join(reasons), "reasons": reasons, "summary_topics": topics or None,
-            "severity": severity, "findings": [*(rule.findings or []), *(risk.findings or [])], "actions": actions or None,
+            "severity": severity, "findings": findings, "actions": actions or None,
             "legal_citations": citations or None,
             "legal_basis": "; ".join(dict.fromkeys(filter(None, [rule.legal_basis, risk.legal_basis]))) or None,
             "impact": list(dict.fromkeys([*(rule.impact or []), *(risk.impact or [])])) or None,

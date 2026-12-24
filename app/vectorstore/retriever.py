@@ -51,7 +51,17 @@ def retrieve_general_legal(query: str, instrument_names: list[str], as_of_date: 
     if re.search(r'cưỡng\s*chế|áp\s*giải|thẩm\s*quyền|chuyển\s*tiếp|tên\s*gọi|thuật\s*ngữ', query, re.I):
         for kind in ("Nghị định", "Thông tư"):
             recovered += search.search(query, k=2, min_score=0.0, doc_type_hint=kind, as_of_date=as_of_date)
+            if (re.search(r'xét\s*nghiệm', query, re.I) and re.search(r'ma\s*túy', query, re.I)
+                    and re.search(r'cưỡng\s*chế|áp\s*giải|không\s*(?:đồng\s*ý|chấp\s*hành)|từ\s*chối', query, re.I)):
+                recovered += search.search(
+                    'Trình tự thủ tục xét nghiệm chất ma túy người không chấp hành yêu cầu áp giải',
+                    k=2, min_score=0.0, doc_type_hint=kind, as_of_date=as_of_date)
     regimes = {re.sub(r'\s+', ' ', name.casefold()) for name in re.findall(r'\b(?:viên|công)\s*chức\b', query, re.I)}
+    if regimes and re.search(r'không\s*hoàn\s*thành\s*nhiệm\s*vụ|xếp\s*loại|phân\s*loại\s*đánh\s*giá', query, re.I):
+        # Evaluation consequences may be contractual termination, not disciplinary dismissal.
+        recovered += search.search(
+            query + '\nHậu quả đánh giá không hoàn thành nhiệm vụ và đơn phương chấm dứt hợp đồng làm việc',
+            k=2, min_score=0.0, **({'doc_ids': doc_ids} if doc_ids else {'doc_type_hint': 'Luật'}), as_of_date=as_of_date)
     authority_articles = []
     if regimes and re.search(r'thẩm\s*quyền|thanh\s*tra|kiểm\s*tra', query, re.I):
         # Framework statutes can leave management/inspection powers to implementing decrees.
@@ -129,7 +139,7 @@ def retrieve_general_legal(query: str, instrument_names: list[str], as_of_date: 
                 "evidence_paths": [p for _, p in parts], "evidence_chunks": parts,
             }))
     # Calendar calculations need the general counting rule as well as the sector's duration.
-    if (re.search('thời\\s*hạn', query, re.I) and re.search('Bộ\\s*luật\\s*Dân\\s*sự|\\bBLDS\\b|(?:hợp\\s*đồng|giao\\s*dịch)\\s*dân\\s*sự|thỏa\\s*thuận\\s+(?:có\\s+)?thời\\s*hạn', query, re.I)):
+    if (re.search('thời\\s*hạn', query, re.I) and re.search('Bộ\\s*luật\\s*Dân\\s*sự|\\bBLDS\\b|(?:hợp\\s*đồng|giao\\s*dịch)\\s*dân\\s*sự|thỏa\\s*thuận\\s+(?:có\\s+)?thời\\s*hạn|thỏa\\s*thuận(?:(?!lao\\s*động|bảo\\s*hiểm)[^.?!\\n]){0,180}\\bcó\\s*thời\\s*hạn', query, re.I)):
         for row in repo.find_rows_by_title("Bộ luật Dân sự", parse_as_of(as_of_date)):
             if len(row) < 10 or row[1] != "91/2015/QH13":
                 continue

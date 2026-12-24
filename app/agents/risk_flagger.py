@@ -549,6 +549,15 @@ def _judgement_feedback(result: dict, contract_text: str, legal_text: str = "", 
             and not re.search(r'thiếu|(?:không|chưa)\s*(?:nêu|ghi|quy\s*định)', str(result.get('title') or ''), re.I)):
             # A separately proved rate conflict remains; the caveat explicitly withholds another conclusion.
             omission_issue = context_checked
+        # An unstated exception is commentary once the clause does what a cited provision forbids.
+        beyond_exception = re.sub(
+            r"[^.;\n]*(?:không|chưa)\s*(?:nêu|ghi|quy\s*định|liệt\s*kê)[^.;\n]{0,60}ngoại\s*lệ[^.;\n]*",
+            "", omission_issue, flags=re.I,
+        )
+        if (quotes_valid and not re.search(r"không\s*được|\bcấm\b", quote, re.I)
+            and re.search(r"(?:Điều\s*\d+|luật|BLLĐ)[^.;\n]{0,80}(?:\bcấm\b|không\s*(?:được|cho\s*phép))",
+                          beyond_exception, re.I)):
+            omission_issue = beyond_exception
     omission_claims = str(result.get("title") or "") + " " + omission_issue
     omission_claims = re.sub(r"(?:Bộ\s*luật|BLLĐ|(?:pháp|nguồn)\s*luật)[^.;\n]*", "", omission_claims, flags=re.I)
     omission_claims = re.sub(

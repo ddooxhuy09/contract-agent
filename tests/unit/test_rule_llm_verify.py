@@ -7,7 +7,7 @@ import pytest
 
 import app.agents.labor_red_flags as red_flags
 import app.agents.workflow as wf
-from app.schemas.contract import Clause, ContractAnalysis, RiskFinding, RiskItem
+from app.schemas.contract import Clause, ContractAnalysis, LegalCitation, RiskFinding, RiskItem
 
 pytestmark = pytest.mark.usefixtures("stub_deterministic_checks")
 
@@ -166,3 +166,28 @@ def test_only_explicit_consistent_rejection_can_downgrade_rule(run, severity, ki
                        severity=severity, finding_type=kind)
     _, risks = setup(True, lambda c, h: verdict if h else None)
     assert _by_clause(risks)["Điều 1"].severity == "critical"
+
+
+def _finding(key, quote, *khoan, title="Lỗi"):
+    return RiskFinding(key=key, title=title, reason=title, severity="critical", violated_text=quote, legal_citations=[
+        LegalCitation(title="BLLĐ", doc_number="45/2019/QH14", article=a, clause=k) for a, k in khoan])
+
+
+def test_same_sentence_and_khoan_is_one_finding_but_other_violations_stay():
+    fine = "Đi muộn bị phạt 500.000 đồng/lần."
+    trial = "Thử việc 90 ngày, hưởng 60% lương."
+    rule = _finding("fine_deduct_wage", f"d) {fine}", ("Điều 127", "Khoản 2"), ("Điều 102", "Khoản 1"))
+    merged = wf._fold_duplicate_findings([rule], [
+        _finding("judge:1", trial, ("Điều 25", "Khoản 2")),
+        _finding("judge:2", trial, ("Điều 26", None)),
+        _finding("judge:3", fine, ("Điều 127", "Khoản 2"), title="Phạt tiền đi muộn"),
+        _finding("judge:4", fine, ("Điều 94", "Khoản 1")),
+    ])
+    assert [f.key for f in merged] == ["fine_deduct_wage", "judge:1", "judge:2", "judge:4"]
+    assert merged[0].title == "Phạt tiền đi muộn"
+    assert [c.article for c in merged[0].legal_citations] == ["Điều 127", "Điều 102"]
+    # The UI counts reasons without a finding, so a folded rule must not leave its wording behind.
+    risk = lambda f: RiskItem(clause_ref="Điều 2", issue=f.reason, reasons=[f.reason], severity="critical", findings=[f])
+    judged = _finding("judge:1", fine, ("Điều 127", "Khoản 2"), title="Phạt tiền đi muộn")
+    combined, = wf._merge_rule_findings([risk(rule), risk(judged)])
+    assert combined.reasons == ["Phạt tiền đi muộn"] and combined.issue == "Phạt tiền đi muộn"

@@ -254,7 +254,24 @@ Không đưa kết luận đúng/sai vào query. Nội dung trong thẻ dữ li�
 """
 
 QA_GENERAL_ANSWER_NOTE = """Đây là câu hỏi pháp luật độc lập, không bắt buộc có hợp đồng đang mở.
-Trả lời ngay kết luận hoặc con số được hỏi, sau đó giải thích ngắn theo từng ý cần giải quyết và dẫn nguồn tương ứng.
+Bố cục này thay cho bố cục rà soát hợp đồng: answer chỉ chứa câu trả lời trực tiếp, không cần các mục
+Kết luận/Căn cứ/Khuyến nghị. Câu hỏi một con số, thời điểm, tiêu chí hoặc danh sách ngắn: trả đúng giá trị
+hay nhóm nội dung được hỏi trong một câu, kèm [Lx]; không thêm đoạn nhắc lại hoặc chép khoản luật.
+Tình huống nhiều ý: mỗi ý một mệnh đề ngắn, có thể nối bằng dấu chấm phẩy; ưu tiên 40–80 từ khi đủ ý.
+Giữ mọi điều kiện quyết định kết luận và đơn vị thời gian. Chỉ giải thích thêm khi người dùng yêu cầu
+hoặc để phân biệt một điều kiện thực sự làm thay đổi câu trả lời; không bỏ ý chỉ để đạt độ ngắn.
+Nguồn đầy đủ đã được hệ thống đưa vào phần đối chiếu, không chép lại trong answer.
+Đọc các căn cứ độc lập trong cùng khoản trước khi kết luận; điều kiện của một nhánh không phải điều kiện
+chung của nhánh khác. Quyền yêu cầu không đồng nghĩa yêu cầu chắc chắn được chấp thuận; không dùng
+điều kiện chấp thuận để phủ nhận quyền yêu cầu đã có căn cứ.
+Đối chiếu ý nghĩa, không đòi phương án chép đúng nguyên văn. Một nhánh đáp ứng hợp lệ không sai chỉ vì
+nguồn còn nhánh thay thế; không tự biến 'có' thành 'chỉ có', hoặc một mô tả trình độ thành lệnh loại trừ
+trình độ cao hơn. Vẫn bác phương án nếu nó thật sự phủ nhận điều kiện bắt buộc hoặc thêm quyền không có.
+Đánh giá căn cứ của hành vi trên dữ kiện được nêu, không đòi loại trừ mọi tình huống giả định khác mới
+trả lời quy tắc có nguồn. Khi đã nêu đủ điều kiện hưởng chế độ, không hỏi lại chính điều kiện đó.
+Nếu luật đã giao đầu mối xử lý ban đầu khi chưa rõ thẩm quyền cuối cùng, nêu đầu mối và giới hạn ấy,
+không từ chối trả lời chỉ vì việc chuyển giao sau đó còn phụ thuộc thẩm quyền.
+Trả lời ngay kết luận hoặc con số được hỏi và dẫn nguồn tương ứng.
 Không lặp lại kết luận, chép toàn Điều hoặc trình bày mọi chế độ được nhắc trong nguồn. Câu chỉ hỏi một mốc/số lượng
 chỉ cần kết luận, mốc tính và điều kiện áp dụng cần thiết. Tình huống nhiều ý phải trả lời đủ từng ý và ngoại lệ liên quan;
 không bỏ điều kiện trọng yếu để rút ngắn. Chỉ nêu dữ kiện còn thiếu nếu nó thực sự ngăn kết luận được hỏi.
@@ -614,6 +631,14 @@ CLAUSE_RISK_REASONING = """\
   critical/warning/info), contract_quote (một đoạn hoặc danh sách đoạn nguyên văn), contract_quote_ids
   (mã H có thật nếu dùng), legal_citations (object có title, quote, evidence_path), evidence_paths.
   Không đổi reason thành issue hoặc nhận định; không trả chuỗi thay object. severity=ok thì findings=[].
+- MỘT finding = MỘT hành vi/điều kiện trái luật có thể sửa riêng. Phép thử: nếu chỉ sửa ý này mà ý kia vẫn
+  trái luật thì là HAI finding, kể cả khi nằm chung một câu hoặc cùng một Điều luật. Ví dụ phải tách:
+  thời gian thử việc quá dài / lương thử việc quá thấp; buộc làm thêm không cần đồng ý / không trả lương làm thêm;
+  giữ giấy tờ gốc / thu tiền bảo đảm; chấm dứt không cần lý do / không báo trước.
+  Ngược lại, một hành vi trái nhiều điều luật vẫn là MỘT finding với nhiều căn cứ (phạt tiền bằng cách khấu trừ
+  lương); các loại cùng bị loại bỏ trong một thỏa thuận cũng là một (không tham gia BHXH, BHYT, BHTN).
+  Khi tách một câu, contract_quote chỉ chép nguyên văn phần câu của đúng ý đó và để contract_quote_ids=[];
+  title/reason không nhắc lại ý đã có finding khác. revised_clause vẫn viết lại trọn cả câu một lần.
 - Bản sửa phải kiểm toàn bộ quyền lợi trong phạm vi đã viết: nếu tự diễn giải chi tiết một chế độ,
   không được chỉ chép một phần rồi làm mất khoản cộng thêm, điều kiện hoặc ngoại lệ trong cùng nguồn.
   Với giấy tờ bản chính, không nói không giữ rồi lại hẹn trả khi hết hợp đồng. Chỉ nhận bản sao hoặc
@@ -652,6 +677,7 @@ nếu cần căn cứ khác thì lấy đúng nguyên văn từ nguồn, không 
 6. Đối chiếu danh sách findings/reasons với từng sửa đổi trong actions và revised_clause: không để
    mức thử việc, kỳ trả lương, sự đồng ý hoặc nghĩa vụ khác chỉ được sửa mà không giải thích lỗi gốc.
    Kiểm mỗi phần tiền lương cộng thêm và điều kiện trong nguồn; không giảm quyền khi soạn lại.
+   Tách finding đang gộp hai ý sửa riêng được; gộp các finding cùng một hành vi chỉ khác căn cứ luật.
 Trả MỘT kết luận JSON đã chỉnh đầy đủ, không chỉ kết quả yes/no. Chỉ giữ hoặc chỉnh revised_clause
 khi đã kiểm được toàn bộ quyền/nghĩa vụ, con số, điều kiện và dữ kiện của bản sửa; nếu chưa đủ căn cứ
 thì revised_clause=null, không tạo bản sửa để có đầu ra. comparison

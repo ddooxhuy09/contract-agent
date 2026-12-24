@@ -393,3 +393,18 @@ def test_aligned_path_does_not_overwrite_a_conflicting_provision_title():
     assert result['legal_citations'][0]['evidence_path'] == 'law.D127.K2'
     assert result['legal_citations'][0]['title'].startswith('Khoản 1')
     assert rf._citation_feedback(result, docs, as_of_date='2026-01-02')
+
+
+def test_unstated_exception_does_not_discard_a_prohibited_act():
+    body = 'Trường hợp Bên B mang thai, Bên A có quyền chấm dứt hợp đồng ngay lập tức.'
+    unstated = 'Điều khoản không nêu các ngoại lệ này và cho quyền chấm dứt vô điều kiện.'
+    result = {'severity': 'critical', 'loai': 'vi_pham', 'contract_quote': body, 'missing_content': [],
+              'title': 'Chấm dứt hợp đồng ngay khi người lao động mang thai',
+              'issue': 'Khoản 3 Điều 4 cho Bên A quyền chấm dứt hợp đồng ngay lập tức khi Bên B mang thai. Điều 137 khoản 3 '
+                       'BLLĐ 2019 cấm người sử dụng lao động đơn phương chấm dứt vì lý do mang thai, trừ trường hợp đặc biệt. '
+                       + unstated}
+    assert not rf._judgement_feedback(result, body)
+    # Still rejected: nothing but the omission, or a clause that already contains the prohibition.
+    assert rf._judgement_feedback({**result, 'issue': unstated}, body)
+    lawful = 'Bên A không được chấm dứt hợp đồng khi Bên B mang thai.'
+    assert rf._judgement_feedback({**result, 'contract_quote': lawful}, lawful)

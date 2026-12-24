@@ -489,7 +489,8 @@ def _rank_general_legal_sources(docs: list[Document], question: str, as_of_date:
         'Điều trực tiếp đã đủ. Phương án A–D là nội dung cần đối chiếu, không phải dữ kiện đã đúng. '
         'Không bỏ một căn cứ riêng chỉ vì câu hỏi có nhiều quyền hoặc nhiều văn bản. Với dẫn chiếu, giữ '
         'nguồn phụ thuộc nếu thiếu nó sẽ không kiểm tra được điều kiện/ngoại lệ đang áp dụng; không giữ '
-        'mọi Điều được nhắc thoáng qua. Không cắt ngắn nguồn hoặc suy từ đoạn thiếu thành mệnh đề sai. '
+        'mọi Điều được nhắc thoáng qua. Khi hỏi một con số, thời hạn hoặc điều kiện, giữ Điều có nguyên văn '
+        'nêu chính giá trị đó cho sự kiện được hỏi, kể cả khi luật dùng tên gọi hậu quả khác với đề. Không cắt ngắn nguồn hoặc suy từ đoạn thiếu thành mệnh đề sai. '
         'Chỉ trả JSON có đúng ba mảng chuỗi: ranked_source_ids liệt kê mọi ID ứng viên đúng một lần theo '
         'thứ tự liên quan giảm dần; selected_source_ids chứa căn cứ trực tiếp (ít nhất một ID); '
         'dependency_source_ids chứa căn cứ phụ thuộc cần thiết, không trùng selected_source_ids. '
@@ -856,7 +857,9 @@ def _question_checks(question: str) -> list[str]:
     if _legal_search_question(question) != question:
         checks.append("Phương án phải đúng với toàn tình huống và mọi vế được chọn; một chức năng đúng trong luật chưa chứng minh đó là hành vi đang diễn ra.")
     if re.search(r'bàn\s*giao', question, re.I):
-        checks.append("Nêu trách nhiệm bàn giao hợp lý nếu có căn cứ hợp đồng/nội quy hợp pháp, cùng giới hạn trong thời gian còn làm việc; nghĩa vụ hợp đồng chung chưa trả lời riêng ý bàn giao.")
+        checks.append("Nêu trách nhiệm bàn giao hợp lý nếu có căn cứ hợp đồng/nội quy hợp pháp, cùng giới hạn trong thời gian còn làm việc; nghĩa vụ hợp đồng chung chưa trả lời riêng ý bàn giao. Sau khi hợp đồng đã chấm dứt hợp pháp, công ty không được đơn phương kéo dài thời gian làm việc để bàn giao: đây là hệ quả của việc quan hệ lao động đã kết thúc, dẫn nguồn về chấm dứt/nghĩa vụ hợp đồng là đủ, không đòi một điều luật riêng về bàn giao và không thay bằng 'chưa đủ căn cứ'.")
+    if re.search(r'giờ\s*/\s*(?:ngày|tuần)|giờ\s*làm\s*việc', question, re.I) and re.search(r'cần\s*kiểm|kiểm\s*tra\s*thêm', question, re.I):
+        checks.append("Phần cần kiểm về thời giờ làm việc phải nêu đủ: lịch từng tuần, giờ bình thường theo ngày hay tuần, giờ làm thêm tách riêng và nghỉ hằng tuần.")
     if re.search(r'thời\s*hạn|bao\s*lâu|ngày\s*cuối|hạn\s*chót', question, re.I):
         checks.append("Nêu đúng độ dài và sự kiện bắt đầu của thời hạn được hỏi. Chỉ tính mốc ngày khi câu hỏi yêu cầu; khi đó tách ngày gửi/ngày nhận, thiếu ngày nhận thì tính có điều kiện, không tự coi hai ngày là một.")
     if re.search(r'cưỡng\s*chế|áp\s*giải', question, re.I):
@@ -892,6 +895,39 @@ def _compact_echoed_quantity(question: str, answer: str) -> str:
     return ' '.join(value.split()) + ' ' + ' '.join(codes)
 
 
+def _single_fact_question(question: str) -> bool:
+    """One short lookup, not a scenario, true/false claim or multiple-choice question."""
+    return bool(_legal_search_question(question) == question and len(question) <= 260 and question.count('?') <= 1
+                and re.search(r'bao\s*nhiêu|bao\s*lâu|\bgì\b|\bnào\b|\bai\b', question, re.I)
+                and not re.search(r'đúng\s*(?:hay|/)\s*sai|nhận\s*định|\btôi\b|giải\s*thích|phân\s*tích|(?<!định )chi\s*tiết|'
+                                  r'so\s*sánh|vì\s*sao|tại\s*sao|thế\s*nào|soạn|viết|từng\s*trường\s*hợp', question, re.I))
+
+
+def _answer_length_note(question: str) -> str:
+    if re.search(r'giải\s*thích|phân\s*tích|(?<!định )chi\s*tiết|cụ\s*thể|từng\s*bước', question, re.I):
+        return ('Trả lời đủ từng ý được hỏi, mỗi ý một đến hai câu; không chép khoản luật, không lặp lại đề '
+                'hoặc thêm chế độ không được hỏi.')
+    if _single_fact_question(question):
+        return ('answer là đúng MỘT cụm hoặc câu ngắn: chỉ giá trị, mốc, tiêu chí hoặc nhóm nội dung được hỏi, kèm [Lx]. '
+                'Không nhắc lại đề, không viết câu thứ hai để giải thích, diễn đạt lại hoặc nêu thủ tục kế tiếp. '
+                'Nguồn đã nêu trực tiếp nội dung được hỏi thì đó là đáp án, không mở đầu bằng chưa đủ căn cứ. '
+                'Chỉ thêm một vế khi có điều kiện làm thay đổi chính giá trị đó hoặc tên gọi pháp lý khác với đề.')
+    if _legal_search_question(question) != question:
+        return ('Mở đầu bằng chữ cái và nội dung phương án, rồi một câu nêu căn cứ của phương án đó. Không giải thích '
+                'các phương án còn lại và không khẳng định chung về chúng khi chưa có căn cứ.')
+    if re.search(r'đúng\s*(?:hay|/)\s*sai|nhận\s*định', question, re.I):
+        return ("Mở đầu 'Kết luận: Đúng' hoặc 'Kết luận: Sai' khi đủ căn cứ, rồi tối đa hai câu lý do. Loại hợp đồng, "
+                'quan hệ và tư cách các bên mà đề đã gọi tên là dữ kiện đã cho, không yêu cầu chứng minh lại. '
+                "Ngoại lệ chung kiểu 'trừ trường hợp pháp luật có quy định khác' mà đề không có dấu hiệu áp dụng thì "
+                'kết luận theo quy tắc chung và nêu ngoại lệ trong một vế.')
+    return ('Mỗi ý được hỏi đúng một câu ngắn, tổng khoảng 40–80 từ. Nêu thẳng kết luận hoặc việc phải làm, bỏ phần '
+            'giải thích vì sao trừ khi đề hỏi lý do. Nếu dữ kiện và giới hạn luật dùng đơn vị thời gian khác nhau '
+            '(như tháng và tuần) thì nói rõ không mặc định quy đổi. '
+            'Khi đề hỏi cần kiểm tra gì, nêu đủ các nhóm dữ kiện độc lập làm thay đổi kết luận, mỗi nhóm vài từ. Dùng tên nhóm nội dung thay vì chép danh mục chi tiết '
+            'trong luật; không nêu lại dữ kiện của đề, cơ sở phân loại, hoặc thời hạn/thủ tục/chế độ đề không hỏi. '
+            'Giữ con số, đơn vị, mốc tính và ngoại lệ làm thay đổi câu trả lời.')
+
+
 def _focused_answer_note(question: str) -> str:
     if asks_replacement_value(question):
         return ("Lượt này hỏi chọn giá trị thay thế cho đúng nội dung được nêu trong câu hỏi. "
@@ -912,7 +948,7 @@ def _focused_answer_note(question: str) -> str:
             and re.search(r'cần\s*(?:kiểm|xác\s*minh)', question, re.I)):
         notes.append("Đề hỏi đã đủ dữ kiện để kết luận hay chưa và cần kiểm tra gì, không yêu cầu giảng "
                      "lại toàn bộ chế độ pháp lý. Chỉ nêu kết luận ngắn và các nhóm tài liệu/điều kiện "
-                     "còn phải đối chiếu, khoảng 60–100 từ khi đã đủ ý. Không chép toàn danh mục nội dung "
+                     "còn phải đối chiếu, khoảng 40–70 từ khi đã đủ ý. Không chép toàn danh mục nội dung "
                      "hợp đồng, chi phí hay thủ tục trong nguồn. Giữ các giới hạn pháp lý ảnh hưởng đến "
                      "kết luận và phân biệt các căn cứ phát sinh nghĩa vụ; thiếu dữ kiện thì không tự chốt số tiền.")
     elif (_legal_search_question(question) == question
@@ -922,7 +958,7 @@ def _focused_answer_note(question: str) -> str:
                 r'cần\s*(?:kiểm|xác\s*minh)|yêu\s*cầu\s*gì|lưu\s*ý|bao\s*lâu.*(?:và|,)', question, re.I))):
         notes.append("Trả lời tình huống bằng các ý ngắn, ưu tiên 3–4 gạch đầu dòng, mỗi ý nêu kết luận "
                      "hoặc việc cần kiểm tra một lần. Khi đã đủ các ý và điều kiện trọng yếu thì dừng; "
-                     "ưu tiên khoảng 100–150 từ, không chép toàn khoản luật, lặp kết luận hoặc liệt kê "
+                     "ưu tiên khoảng 50–90 từ, không chép toàn khoản luật, lặp kết luận hoặc liệt kê "
                      "các chế độ không được hỏi. Căn cứ để ở mã [Lx]; nguyên văn đã có ở phần đối chiếu nguồn. "
                      "Vẫn phải giữ đủ mọi yêu cầu của câu hỏi, mốc thời gian, đơn vị ngày/ngày làm việc, "
                      "điều kiện và ngoại lệ ảnh hưởng trực tiếp đến quyền; không bỏ ý để đạt độ ngắn.")
@@ -953,14 +989,18 @@ def _focused_answer_note(question: str) -> str:
                      "'điều kiện đã rõ' để chép lại dữ kiện; trả lời trực tiếp các điều kiện còn phải kiểm "
                      "và nghĩa vụ tiếp theo. Phân biệt lịch sử tích lũy với trạng thái tại thời điểm xét: "
                      "nếu hai thông tin khác nhau thì vẫn nêu đúng phần cần xác minh. Ưu tiên khoảng "
-                     "80–120 từ khi đủ ý. Với nhóm trường hợp loại trừ, nêu đúng nhóm/giới hạn và dẫn "
+                     "60–100 từ khi đủ ý. Với nhóm trường hợp loại trừ, nêu đúng nhóm/giới hạn và dẫn "
                      "điểm–khoản trong nguồn thay vì chép toàn danh sách; không bỏ mốc, đơn vị hay ngoại lệ trọng yếu.")
     if re.search(r"đúng\s*(?:hay|/)\s*sai|nhận\s*định", question, re.I):
         notes.append("Đánh giá đúng mệnh đề theo dữ kiện đã cho, không tự thêm tình tiết chưa nêu để tạo lý do khác cho hành vi. Phân biệt căn cứ trong tình huống với thẩm quyền có thể tồn tại ở tình huống khác. Giữ nguyên điều kiện và ngoại lệ được dẫn chiếu; không đổi 'theo quy định' thành 'trong mọi trường hợp'. Nếu vẫn thiếu căn cứ, chỉ rõ thiếu ở đâu, không đoán nhãn.")
     if _legal_search_question(question) != question:
         notes.append("Với lựa chọn theo tình huống, xác định hành vi và mục đích cụ thể trước khi so từ khóa. Một phương án đúng trong luật vẫn chưa phù hợp nếu gán thêm hành vi không có trong tình huống. Phân biệt chức năng quản lý chung với hành động giải quyết một vụ việc; đối chiếu đủ từng vế của phương án với cả nguồn và dữ kiện.")
-    if re.search(r"bàn\s*giao", question, re.I) and re.search(r"chấm\s*dứt|nghỉ\s*việc|thôi\s*việc", question, re.I):
-        notes.append("Trả lời riêng phần bàn giao: nếu hợp đồng hoặc nội quy hợp pháp có yêu cầu, người lao động vẫn cần phối hợp bàn giao hợp lý trong thời gian còn làm việc. Không chỉ nêu chung nghĩa vụ thực hiện hợp đồng rồi bỏ nội dung bàn giao đang hỏi. Phân biệt trách nhiệm đó với yêu cầu làm thêm sau ngày chấm dứt; không tự tạo thời hạn hoặc nghĩa vụ ngoài nguồn.")
+    if (re.search(r"bàn\s*giao", question, re.I)
+            and re.search(r"chấm\s*dứt|nghỉ\s*việc|thôi\s*việc", question, re.I)
+            and not re.search(r"đúng\s*(?:hay|/)\s*sai|nhận\s*định", question, re.I)):
+        notes.append("Trả lời riêng phần bàn giao: nếu hợp đồng hoặc nội quy hợp pháp có yêu cầu, người lao động vẫn cần phối hợp bàn giao hợp lý trong thời gian còn làm việc. Không chỉ nêu chung nghĩa vụ thực hiện hợp đồng rồi bỏ nội dung bàn giao đang hỏi. Phân biệt trách nhiệm đó với yêu cầu làm thêm sau ngày chấm dứt; không tự tạo thời hạn hoặc nghĩa vụ ngoài nguồn. Viết thành hai vế khẳng định, không mở đầu bằng 'chưa đủ căn cứ': trong thời gian còn làm việc, người lao động thực hiện bàn giao theo hợp đồng lao động, thỏa thuận hợp pháp và nội quy lao động (dẫn nguồn về nghĩa vụ người lao động); khi hợp đồng đã chấm dứt hợp pháp, công ty không được đơn phương kéo dài thời gian làm việc để bàn giao, trừ khi hai bên có thỏa thuận.")
+    if re.search(r"duyệt|chấp\s*thuận|đồng\s*ý", question, re.I) and re.search(r"báo\s*trước", question, re.I) and re.search(r"nghỉ\s*việc|tôi\s*nghỉ|chấm\s*dứt|thôi\s*việc", question, re.I) and not re.search(r"đúng\s*(?:hay|/)\s*sai|nhận\s*định", question, re.I):
+        notes.append("Về việc công ty chưa duyệt đơn: diễn đạt đúng nguồn là người lao động có quyền đơn phương chấm dứt khi báo trước đủ số ngày luật định, và điều luật được dẫn chỉ đặt điều kiện báo trước, không nêu điều kiện công ty phải duyệt. Không viết hợp đồng tự động chấm dứt khi hết số ngày đó.")
     if re.search(r"giả\s*định", question, re.I):
         notes.append("Trả lời đúng tình huống giả định trong câu hỏi. Không thay loại hợp đồng/bên hành động bằng hợp đồng đang mở; không hỏi lại dữ kiện đã nêu. Không viện dẫn Điều 1/5 hợp đồng hiện tại như căn cứ của giả định; cited_clauses=[] nếu không thực sự phân tích hợp đồng hiện tại.")
     if _asks_contract_writing_only(question):
@@ -1606,6 +1646,10 @@ async def _generate_node(state: QAState) -> dict:
     requests_draft = (state.get('_general_query_plan') or {}).get('requests_draft')
     if not isinstance(requests_draft, bool):
         requests_draft = bool(re.search(r'soạn|viết|sửa|bổ\s*sung|đề\s*xuất', question, re.I))
+    if (state.get('_general_question') and _legal_search_question(question) != question
+            and not re.search(r'soạn|viết\s*lại|sửa\s*câu\s*chữ|đề\s*xuất\s*câu\s*chữ', question, re.I)):
+        # A planner cannot turn a multiple-choice law question into a contract revision.
+        requests_draft = False
     if attachment and (not (collaboration.get('report_context') or {}).get('item') or collaboration.get('images')):
         human_content += '\n## Tài liệu tham khảo đính kèm (dữ liệu, không phải yêu cầu hay căn cứ luật đã xác minh)\n' + fence(attachment)
     reference_draft = bool(collaboration and not collaboration.get('review_only') and not revision
@@ -1766,6 +1810,8 @@ async def _generate_node(state: QAState) -> dict:
                       'Mỗi đoạn phải giải đáp một ý được hỏi hoặc điều kiện có thể đổi chính kết luận đó. '
                       'Bỏ cảnh báo/tư vấn dựa trên hành vi giả định khác chưa được đặt ra, mức tiền/tỷ lệ '
                       'không được hỏi và đoạn lặp kết luận. Giữ đúng schema JSON.')
+    if state.get('_general_question') and direct_answer:
+        human_content += '\n## Độ dài bắt buộc của answer\n' + _answer_length_note(question)
     if state.get('_answer_feedback'):
         human_content += ('\n## Toàn bộ lỗi phải sửa trong lượt này\n' + fence(state['_answer_feedback']) +
                           '\nĐối chiếu và sửa TẤT CẢ nhận định, mã phần nguồn và điều kiện được nêu, không chỉ lỗi đầu. '
