@@ -205,6 +205,7 @@ def _retrieve_legal(
         legal_docs += retrieve_general_legal(
             "Mức lương tối thiểu tháng, địa bàn áp dụng và mức tiền tại ngày đối chiếu. " + scope_summary,
             ["Nghị định quy định mức lương tối thiểu"], as_of_date, requested_articles=(3, 6),
+            topic_text=focus,  # scope_summary also carries job context, e.g. "người có thẩm quyền"
         )
     if retrieval_matches(r"dữ\s*liệu\s*cá\s*nhân", focus):
         # Resolve instruments already in the corpus; do not rely on mixed-topic vector seeds alone.
