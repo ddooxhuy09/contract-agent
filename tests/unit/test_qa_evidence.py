@@ -19,7 +19,7 @@ def test_topic_index_selects_same_evidence_for_prohibition_and_compliance():
     assert evidence.topic_articles("Điều 7. Kỷ luật\nĐi muộn trừ 200.000 đồng") == (127, 124, 102, 122, 129, 125)
     assert evidence.topic_articles("Điều 8. Đào tạo\nNộp chứng chỉ và hoàn phí đào tạo") == (62, 40)
     assert evidence.topic_articles("Điều 40. Tranh chấp\nGiải quyết trong 30 ngày") == (190, 187, 188)
-    assert evidence.topic_articles("Điều 2. Thử việc") == (24, 25, 26)
+    assert evidence.topic_articles("Điều 2. Thử việc") == (24, 25, 26, 27)
     assert evidence.topic_articles("Giá thuê căn hộ") == ()
 
 
@@ -82,6 +82,16 @@ def test_pregnancy_overtime_retrieves_special_protection_before_general_rules():
         assert 137 in articles and 107 in articles
         assert articles.index(137) < articles.index(107)
     assert 137 not in evidence.topic_articles('Ngày nghỉ\nNghỉ kết hôn theo quy định.')
+
+
+def test_ending_probation_retrieves_the_right_to_cancel_beside_the_termination_grounds():
+    # Without Điều 27 the judge measured a lawful probation exit against Điều 36 alone.
+    text = ('Điều 4. Tạm hoãn, chấm dứt hợp đồng\nTrong thời gian thử việc, nếu bên B không đáp ứng được yêu cầu '
+            'thì bên A có quyền chấm dứt hợp đồng lao động trước thời hạn.')
+    assert {27, 35} <= set(evidence.topic_articles(text, all_topics=True))
+    # Chat keeps the first five articles: the wage articles must stay ahead of Điều 27.
+    assert evidence.topic_articles('Thử việc thì trả lương khi nào?') == (24, 25, 26, 97, 95, 94, 27)
+    assert 27 not in evidence.topic_articles('Điều 4. Chấm dứt hợp đồng\nBên A báo trước 30 ngày.', all_topics=True)
 
 
 def test_article_merge_removes_next_article_and_duplicate_overlap():

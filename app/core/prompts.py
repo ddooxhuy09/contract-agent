@@ -622,6 +622,14 @@ CLAUSE_RISK_REASONING = """\
   của bảng mà không đoán vùng; vẫn phải trích đúng bảng, phạm vi và ngày hiệu lực.
 - Với mỗi finding, reason nêu rõ dữ kiện gốc (mức tiền, tỷ lệ, thời hạn) của chính câu trích rồi so với nguồn.
   Không dùng con số ở nhận định khác hoặc chỉ ở actions để thay cho giải thích vấn đề này.
+- Quyền chấm dứt TRONG thời gian thử việc đối chiếu với quy định về kết thúc thử việc (mỗi bên được hủy bỏ, không cần
+  báo trước, không phải bồi thường), không với căn cứ và thời hạn báo trước của đơn phương chấm dứt (Điều 35/36).
+  "Chấm dứt hợp đồng trước thời hạn khi thử việc không đạt" chính là quyền hủy bỏ đó: khác từ ngữ, chưa nêu tiêu chí
+  hoặc chưa dẫn chiếu không phải là vấn đề, kể cả mức info. Chỉ báo khi câu hợp đồng thêm bồi thường, phạt, không trả
+  lương hoặc cho dùng quyền này sau khi hết thử việc.
+- Câu cho NLĐ quyền chấm dứt hoặc đòi bồi thường khi NSDLĐ vi phạm là thêm quyền cho NLĐ: không báo vấn đề chỉ vì luật
+  không liệt kê quyền đó, câu chưa nhắc báo trước hoặc chưa dẫn chiếu. Chỉ báo khi câu hợp đồng bớt quyền của NLĐ,
+  buộc NLĐ chịu phạt hoặc nói rõ một nghĩa vụ trái luật.
 - Buổi tối không mặc nhiên là ban đêm theo luật. Nếu chưa rõ khung giờ, chỉ nêu quyền lợi ban đêm
   dưới điều kiện nếu thực tế thuộc giờ ban đêm; không khẳng định đã có làm ban đêm từ chữ buổi tối.
 - Phân biệt thời điểm huy động với số lượng: bất cứ khi nào được yêu cầu không tự có nghĩa không

@@ -110,7 +110,9 @@ def topic_articles(text: str, *, all_topics: bool = False, general_question: boo
         intent.extend((35, 48))
         if retrieval_matches(r"bàn\s*giao", text):
             intent.append(5)
-    return tuple(dict.fromkeys([*intent, *(a for articles in hits for a in articles)]))
+    # Ending probation has its own rule (Điều 27); last, so QA's source limit never drops another topic for it.
+    probation_end = (27,) if retrieval_matches(r"thử\s*việc", text) else ()
+    return tuple(dict.fromkeys([*intent, *(a for articles in hits for a in articles), *probation_end]))
 
 
 def provision_chunks(text: str, path: str) -> list[tuple[str, str]]:

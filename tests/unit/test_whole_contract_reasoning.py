@@ -323,3 +323,72 @@ def test_termination_right_broader_than_listed_grounds_survives_an_unstated_noti
               'issue': reason, 'contract_quote': quote, 'missing_content': [],
               'legal_citations': [{'title': 'Điều 36 khoản 1', 'quote': law, 'evidence_path': 'law.D36.K1'}]}
     assert (not rf._judgement_feedback(result, quote, law)) is kept
+
+
+def test_repair_request_keeps_the_probation_reading_rule(monkeypatch):
+    # The repair request drops the main prompt, so the rule must live in the shared reasoning text.
+    body = '4. Trong thời gian thử việc, nếu bên B không đáp ứng được yêu cầu thì bên A có quyền chấm dứt hợp đồng trước thời hạn.'
+    prompts, outputs = [], iter([
+        {'severity': 'warning', 'loai': 'vi_pham', 'issue': 'Không nêu thời hạn báo trước.', 'contract_quote': body,
+         'missing_content': [], 'findings': []},
+        {'severity': 'ok', 'loai': 'khong_co', 'issue': '', 'findings': []}])
+    monkeypatch.setattr(rf, 'chat_completion',
+                        lambda prompt, **kw: prompts.append(prompt) or json.dumps(next(outputs), ensure_ascii=False))
+    result = rf._judge('Đánh giá', 'fake', '4', verify_rule=True, clause_text=body, contract_text=body, quote_text=body)
+    assert result['severity'] == 'ok'
+    assert len(prompts) == 2 and all('Quyền chấm dứt TRONG thời gian thử việc' in p for p in prompts)
+
+
+_VAGUE = '4. Trong thời gian thử việc, nếu bên B không đáp ứng được yêu cầu thì bên A có quyền chấm dứt hợp đồng trước thời hạn.'
+
+
+def _final_review(monkeypatch, final, first=None):
+    """Run the judge with a rejected or given first answer, then the final review."""
+    first = first or {'severity': 'warning', 'loai': 'vi_pham', 'issue': 'Hợp đồng chưa nêu tiêu chí đánh giá.',
+                      'contract_quote': _VAGUE, 'missing_content': [], 'findings': []}
+    outputs = iter([first, final])
+    monkeypatch.setattr(rf, 'chat_completion', lambda *a, **k: json.dumps(next(outputs), ensure_ascii=False))
+    law = 'Trong thời gian thử việc, mỗi bên có quyền hủy bỏ hợp đồng mà không cần báo trước và không phải bồi thường.'
+    docs = [Document(page_content=law, metadata={'path': 'x.D27.K2', 'doc_number': '45/2019/QH14', 'article': 27})]
+    return rf._judge('Đánh giá', 'fake', '4', verify_rule=True, clause_text=_VAGUE, contract_text=_VAGUE,
+                     quote_text=_VAGUE, legal_text=law, legal_docs=docs)
+
+
+def _advice(**changes):
+    return {'severity': 'info', 'loai': 'gop_y', 'title': 'Làm rõ tiêu chí', 'issue': 'Khoản 4 chưa nêu tiêu chí đánh giá.',
+            'contract_quote': _VAGUE, 'missing_content': [], 'findings': [], 'actions': ['Bổ sung tiêu chí.'], **changes}
+
+
+def test_clause_is_reviewed_when_the_final_review_leaves_only_unsupported_advice(monkeypatch):
+    result = _final_review(monkeypatch, _advice())
+    assert (result['severity'], result['loai'], result['issue'], result['actions']) == ('ok', 'khong_co', '', [])
+
+
+@pytest.mark.parametrize('final', [
+    _advice(severity='warning', loai='vi_pham'),
+    _advice(severity='warning'),
+    _advice(missing_content=['tiêu chí đánh giá']),
+    _advice(findings=[{'severity': 'warning', 'title': 'Thiếu tiêu chí', 'reason': 'Khoản 4 chưa nêu tiêu chí đánh giá.',
+                       'contract_quote': _VAGUE}]),
+    _advice(contract_quote_ids=['H99']),
+])
+def test_rejected_violation_or_omission_never_clears_the_clause(monkeypatch, final):
+    with pytest.raises(rf.JudgeUnparsable):
+        _final_review(monkeypatch, final)
+
+
+@pytest.mark.parametrize('reason,citations,severity,cleared', [
+    ('Định nghĩa quá rộng; đây là rủi ro hợp đồng chứ chưa phải vi phạm pháp luật.', [], 'warning', True),
+    ('Định nghĩa quá rộng, trái quy định về thử việc.', [], 'warning', False),
+    ('Đây chưa phải vi phạm pháp luật.', [{'title': 'Điều 27', 'quote': 'x', 'evidence_path': 'x.D27.K2'}], 'warning', False),
+    ('Đây chưa phải vi phạm pháp luật.', [], 'critical', False),
+])
+def test_only_a_finding_that_disclaims_a_violation_without_law_counts_as_advice(reason, citations, severity, cleared):
+    result = _advice(severity=severity, loai='vi_pham', findings=[
+        {'severity': severity, 'title': 'Định nghĩa rộng', 'reason': reason, 'contract_quote': _VAGUE, 'legal_citations': citations}])
+    assert (rf._without_unsupported_advice(result, None, _VAGUE) is not None) is cleared
+
+
+def test_verified_critical_draft_is_not_cleared_by_rejected_advice():
+    assert rf._without_unsupported_advice(_advice(), {'severity': 'critical'}, _VAGUE) is None
+    assert rf._without_unsupported_advice(_advice(), {'severity': 'warning'}, _VAGUE)['severity'] == 'ok'

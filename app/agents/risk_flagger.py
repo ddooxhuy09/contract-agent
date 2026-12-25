@@ -817,6 +817,27 @@ def _citation_feedback(result: dict, legal_docs: list, *, as_of_date: str | None
     return ""
 
 
+def _without_unsupported_advice(result: dict, draft: dict | None, contract_text: str) -> dict | None:
+    """The final review found no violation, only advice that failed the checks: the clause is still reviewed.
+
+    A rejected violation or alleged omission is not cleared here; that clause stays unchecked.
+    """
+    findings = result.get("findings") or []
+    if (result.get("missing_content") or (draft or {}).get("severity") == "critical"
+        or not isinstance(findings, list) or any(not isinstance(item, dict) for item in findings)):
+        return None
+    # Mislabelled advice: the finding cites no law and says itself that it is not a legal violation.
+    disclaimed = [item.get("severity") == "warning" and not item.get("legal_citations") and re.search(
+        r"(?:chưa|không)\s*phải\s*(?:là\s*)?vi\s*phạm\s*pháp\s*luật", str(item.get("reason") or ""), re.I) for item in findings]
+    advice = result.get("loai") == "gop_y" and result.get("severity") == "info"
+    if not ((advice or (findings and result.get("severity") == "warning"))
+            and all(item.get("severity") == "info" or own for item, own in zip(findings, disclaimed))):
+        return None
+    cleared = {**result, "severity": "ok", "loai": "khong_co", "title": "", "issue": "", "findings": [], "reasons": [],
+               "impact": [], "actions": [], "revised_clause": None, "recommendation": None}
+    return None if _judgement_feedback(cleared, contract_text) else cleared
+
+
 def _findings_feedback(result: dict, clause_text: str, legal_docs: list | None, as_of_date: str | None,
                        *, contract_context: str = "", quote_text: str = "") -> str:
     """Validate each independent finding with the same quote/source checks as the overall verdict."""
@@ -1404,6 +1425,10 @@ def _judge(prompt: str, provider: str, clause_number: str, *, verify_rule: bool 
                              feedback.split("\nNhận xét trước bị loại", 1)[0], flags=re.S)
             logger.warning("Final clause validation: clause=%s detail=%s", clause_number, mask_for_log(summary, 700))
             filtered = _verified_finding_subset(result, clause_text, legal_docs, as_of_date, contract_text, quote_text=quote_text)
+            if filtered is None and verify_rule and legal_docs and not quote_id_feedback:
+                filtered = _without_unsupported_advice(result, semantic_draft, contract_text)
+                if filtered is not None:
+                    logger.info("Unsupported drafting advice dropped: clause=%s", clause_number)
             if filtered is not None:
                 result, valid = filtered, True
         if valid:
