@@ -9,7 +9,7 @@ import pytest
 from langchain_core.messages import AIMessage
 from langchain_core.outputs import ChatGeneration, LLMResult
 
-from app.application.use_cases.report import BuildContractReport, BuildRevisedContract, render_markdown
+from app.application.use_cases.report import BuildContractReport, BuildRevisedContract, BuildWorkingContract, render_markdown
 from app.document.export import contract_blocks, markdown_blocks, to_docx, to_html
 from app.core.usage import UsageCallback, track_usage
 from app.core.dates import format_display_dates
@@ -134,6 +134,16 @@ def test_revised_contract_needs_a_suggested_fix():
     contract.full_text = _TEXT
     with pytest.raises(NotFoundError):
         BuildRevisedContract(_Repo(contract)).execute("abcd1234-0000", _USER)
+
+
+def test_working_contract_merges_suggestions_and_keeps_the_text_without_them():
+    fix = {**_RISK, "original_clause": "Thời gian thử việc là 90 ngày.", "revised_clause": "Thời gian thử việc là 60 ngày."}
+    contract = _contract({"clauses": []}, [fix])
+    contract.full_text = _TEXT
+    text = BuildWorkingContract(_Repo(contract)).execute("abcd1234-0000", _USER)["text"]
+    assert "60 ngày" in text and "90 ngày" not in text and "PHỤ LỤC" not in text
+    contract.risks = [_RISK]
+    assert BuildWorkingContract(_Repo(contract)).execute("abcd1234-0000", _USER)["text"] == _TEXT
 
 
 def test_exports_render_report_markdown_and_contract_text():

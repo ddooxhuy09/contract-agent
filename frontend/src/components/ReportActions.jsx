@@ -6,7 +6,7 @@ import ExportPreview from "./ExportPreview";
 // [kind, title, hint, icon] for the document picker.
 const EXPORTS = [
   ["report", "Báo cáo rà soát hợp đồng", "Kết quả rà soát, đề xuất sửa và căn cứ pháp luật.", "fact_check"],
-  ["working", "Hợp đồng đã chốt", "Bản đang xem, chỉ gồm thay đổi đã duyệt.", "task_alt"],
+  ["working", "Hợp đồng đã chốt", "Bản đang xem, đã ghép sẵn gợi ý sửa của AI.", "task_alt"],
   ["revised", "Bản đề xuất chưa duyệt", "Ghép các gợi ý để xem thử, chưa được duyệt.", "edit_document"],
 ];
 

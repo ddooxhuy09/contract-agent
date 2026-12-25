@@ -547,9 +547,9 @@ Mỗi lần áp dụng chạy lại toàn hợp đồng và tạo báo cáo mớ
 
 Bộ chọn **Phiên bản báo cáo** cho xem, so sánh văn bản/rủi ro và mở cuộc thảo luận nguồn. Xem bản cũ không đổi bản hiện hành. Lịch sử chat ghi phiên bản từng câu trả lời và mốc áp dụng. Chat cũ giữ nguyên thread theo `contract_id`; chat mới có thread riêng. Khi đổi phiên bản, prompt và bộ nhớ không coi kết luận bản cũ là dữ kiện bản mới.
 
-Xuất **Hợp đồng đã chốt** (`kind=working`) lấy đúng văn bản đang xem. **Bản đề xuất chưa duyệt** (`kind=revised`) vẫn giữ chức năng xem thử ghép mọi gợi ý cũ. Cả hai hỗ trợ DOCX/HTML in PDF; bố cục file gốc không được bảo toàn hoàn toàn.
+Xuất **Hợp đồng đã chốt** (`kind=working`) lấy văn bản của phiên bản đang xem và ghép sẵn gợi ý sửa của AI trong báo cáo, không cần duyệt; không có gợi ý thì giữ nguyên văn bản. **Bản đề xuất chưa duyệt** (`kind=revised`) vẫn giữ chức năng xem thử ghép mọi gợi ý cũ. Cả hai hỗ trợ DOCX/HTML in PDF; bố cục file gốc không được bảo toàn hoàn toàn.
 
-Trong **Xuất tài liệu**, chọn một trong ba loại tài liệu để mở thẳng bản xem trước. Trong khung xem, nút **Xuất tài liệu** gộp các lựa chọn **In / Lưu PDF**, **Word (.docx)** và **Markdown/JSON** (riêng báo cáo). Nội dung lấy theo báo cáo đang chọn; bản đề xuất chưa duyệt vẫn được ghi rõ để phân biệt với hợp đồng đã chốt.
+Trong **Xuất tài liệu**, chọn một trong ba loại tài liệu để mở thẳng bản xem trước. Trong khung xem, nút **Xuất tài liệu** gộp các lựa chọn **In / Lưu PDF**, **Word (.docx)** và **Markdown/JSON** (riêng báo cáo). Nội dung lấy theo báo cáo đang chọn.
 
 Schema bổ sung được nạp khi khởi động API từ `schema.sql` (mirror tại `schemas/empty/contractlens_postgres.sql`): `contract_versions`, `contract_reports`, `contract_version_chunks`, `contract_conversations`, `contract_proposals`, `contract_applications` và view `contract_revision_chunks`. Migration chạy lại được; tạo bản đầu từ văn bản/báo cáo đang lưu và giữ checkpoint cũ. Không phục hồi được báo cáo đã bị ghi đè trước nâng cấp. Chạy migration/khởi động thành công trước khi dùng UI mới; không chỉ reload frontend.
 

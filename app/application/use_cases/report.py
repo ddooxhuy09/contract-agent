@@ -49,6 +49,15 @@ def revise_contract_text(full_text: str, risks: list[dict]) -> tuple[str, list[d
     return text, unplaced
 
 
+def _merge_suggestions(full_text: str, risks: list[dict]) -> str:
+    text, unplaced = revise_contract_text(full_text, risks)
+    if unplaced:  # never drop a fix silently: list it where the reader will see it
+        text += "\n\nPHỤ LỤC: ĐIỀU KHOẢN SỬA ĐỔI CHƯA GHÉP ĐƯỢC VÀO VĂN BẢN\n" + "\n\n".join(
+            r["revised_clause"].strip() for r in unplaced
+        )
+    return text
+
+
 class BuildRevisedContract:
     """The contract text with every suggested rewrite applied, ready to export."""
 
@@ -61,21 +70,18 @@ class BuildRevisedContract:
         risks = [r for r in contract.risks or [] if r.get("revised_clause")]
         if not contract.full_text or not risks:
             raise NotFoundError("Hợp đồng này không có điều khoản nào được đề xuất sửa.")
-        text, unplaced = revise_contract_text(contract.full_text, risks)
-        if unplaced:  # never drop a fix silently: list it where the reader will see it
-            text += "\n\nPHỤ LỤC: ĐIỀU KHOẢN SỬA ĐỔI CHƯA GHÉP ĐƯỢC VÀO VĂN BẢN\n" + "\n\n".join(
-                r["revised_clause"].strip() for r in unplaced
-            )
-        return {"filename": contract.filename, "text": text}
+        return {"filename": contract.filename, "text": _merge_suggestions(contract.full_text, risks)}
 
 
 class BuildWorkingContract:
+    """The viewed version with the report's suggested rewrites merged in, no approval needed; unchanged if there are none."""
+
     def __init__(self, contracts: ContractRepository, versions=None):
         self._contracts, self._versions = contracts, versions
 
     def execute(self, contract_id: str, user_id: UUID, report_id: str | None = None):
         contract = _analysed(self._contracts,contract_id,user_id,self._versions,report_id)
-        return dict(filename=contract.filename,text=contract.full_text or '')
+        return dict(filename=contract.filename,text=_merge_suggestions(contract.full_text or '',contract.risks or []))
 
 
 class BuildContractReport:
