@@ -30,6 +30,7 @@ from app.core.prompt_guard import fence, looks_like_prompt_injection
 from app.core.prompts import (
     CLAUSE_RISK_COMPACT_RETRY,
     CLAUSE_RISK_FINDING_TYPES,
+    CLAUSE_RISK_PAPER_CUSTODY,
     CLAUSE_RISK_PROMPT,
     CLAUSE_RISK_REASONING,
     CLAUSE_RISK_SEMANTIC_REVIEW,
@@ -390,6 +391,22 @@ def _retention_feedback(result: dict, contract_text: str) -> str:
     return ""
 
 
+def _paper_custody_gap(clause_text: str) -> list[str]:
+    """Lines that show an original and move/keep the file, when nothing says it is returned or only copied."""
+    if _document_inspection_return(clause_text) or re.search(
+        r"chỉ\s*(?:gồm|lưu|nhận|giữ)[^.;\n]{0,20}bản\s*(?:sao|photo)|không\s*(?:được\s*)?(?:lưu\s*)?giữ[^.;\n]{0,20}bản\s*(?:chính|gốc)",
+        clause_text, re.I,
+    ):
+        return []
+    lines = [line.strip() for line in clause_text.splitlines()]
+    papers = r"(?:hồ\s*sơ|giấy\s*tờ|văn\s*bằng|chứng\s*chỉ)"
+    shown = [x for x in lines if re.search(papers, x, re.I)
+             and re.search(r"(?:nộp|xuất\s*trình|giao|cung\s*cấp)[^.;]{0,60}bản\s*(?:chính|gốc)", x, re.I)]
+    kept = [x for x in lines if x not in shown
+            and re.search(papers + r"[^.;]{0,60}(?:chuyển|lưu|quản\s*lý|bảo\s*quản)", x, re.I)]
+    return [*shown, *kept] if shown and kept else []
+
+
 def _positive_period_commitments(contract_text: str) -> list[str]:
     """Find a stated initial-period duty without treating it as an exclusive limit."""
     if re.search(r"(?:không|ngừng|dừng|miễn)\s+(?:thực\s*hiện\s*)?(?:đóng|trả|thanh\s*toán)", contract_text, re.I):
@@ -470,6 +487,37 @@ def _contract_requirement_supported(requirement: str | None, legal_text: str, co
                     continue
                 return True
     return False
+
+
+def _cited_law(citations: Any) -> str:
+    return "\n".join(str(c.get("quote") or "") for c in citations if isinstance(c, dict)) if isinstance(citations, list) else ""
+
+
+def _broader_termination_right(quote: str, claims: str, citations: Any, *, advice: bool) -> bool:
+    """The employer's right to terminate has no legal limit in its own line, while the cited law lists the only grounds."""
+    if not re.search(r"người\s*sử\s*dụng\s*lao\s*động\s*có\s*quyền\s*đơn\s*phương\s*chấm\s*dứt[^.;\n]{0,60}trường\s*hợp\s*sau",
+                     _cited_law(citations), re.I):
+        return False
+    granted = any(
+        re.search(r"quyền\s*đơn\s*phương\s*chấm\s*dứt", line, re.I)
+        and not re.search(r"luật|Điều\s*\d+|không\s*(?:được|có\s*quyền)|(?:người\s*lao\s*động|NLĐ|nhân\s*viên)\s*(?:có|được)\s*quyền",
+                          line, re.I)
+        for line in quote.splitlines()
+    )
+    broader = (r"(?:không|chưa)\s*(?:được\s*|bị\s*)?giới\s*hạn|mở\s*rộng|rộng\s*hơn|vượt|ngoài\s*(?:các\s*)?trường\s*hợp"
+               + (r"|không\s*dẫn\s*chiếu\s*(?:các\s*)?(?:trường\s*hợp|căn\s*cứ)" if advice else ""))
+    return granted and re.search(broader, claims, re.I) is not None
+
+
+def _exceeds_cited_cap(quote: str, claims: str, citations: Any) -> bool:
+    """A duration in the contract excerpt is longer than the cap in the law excerpt, and the claim compares both."""
+    law = _cited_law(citations)
+    # A rate such as "26 ngày/tháng" is not a duration.
+    duration = r"(?<![\d.,])(\d+)\s*(ngày|tháng)\b(?!\s*(?:/|mỗi|một))"
+    durations = lambda text, prefix="": {(int(n), unit.lower()) for n, unit in re.findall(prefix + duration, text, re.I)}
+    stated = durations(quote) & durations(claims)
+    caps = durations(law, r"(?:không\s*(?:được\s*)?(?:chậm\s*)?quá|tối\s*đa)\s*") & durations(claims)
+    return any(unit == cap_unit and n > cap for n, unit in stated for cap, cap_unit in caps)
 
 
 def _judgement_feedback(result: dict, contract_text: str, legal_text: str = "", *, quote_text: str = "", finding_types: bool = True) -> str:
@@ -558,6 +606,16 @@ def _judgement_feedback(result: dict, contract_text: str, legal_text: str = "", 
             and re.search(r"(?:Điều\s*\d+|luật|BLLĐ)[^.;\n]{0,80}(?:\bcấm\b|không\s*(?:được|cho\s*phép))",
                           beyond_exception, re.I)):
             omission_issue = beyond_exception
+        citations = result.get("legal_citations")
+        if quotes_valid and (_exceeds_cited_cap(quote, claims, citations) or _broader_termination_right(
+                quote, claims, citations, advice=result.get("severity") == "info")):
+            # The excerpts prove the conflict; an unstated condition is commentary unless said to be required wording.
+            omission_issue = re.sub(
+                r"[^.;\n]*(?:không|chưa)\s*(?:nêu|ghi|quy\s*định)[^.;\n]*",
+                lambda m: m[0] if re.search(r"(?:phải|buộc|yêu\s*cầu)\s*(?:nêu|ghi)|thiếu|nội\s*dung\s*(?:bắt\s*buộc|chủ\s*yếu)",
+                                            m[0], re.I) else "",
+                omission_issue, flags=re.I,
+            )
     omission_claims = str(result.get("title") or "") + " " + omission_issue
     omission_claims = re.sub(r"(?:Bộ\s*luật|BLLĐ|(?:pháp|nguồn)\s*luật)[^.;\n]*", "", omission_claims, flags=re.I)
     omission_claims = re.sub(
@@ -593,10 +651,10 @@ def _judgement_feedback(result: dict, contract_text: str, legal_text: str = "", 
         return "Không coi việc hợp đồng không chép/trích luật hoặc ngữ cảnh thiếu nguồn là thiếu nội dung hợp đồng."
     advice = claims + " " + " ".join(_as_str_list(result.get("actions")))
     paper_clarification = (
-        result.get('loai') == 'gop_y' and not missing
+        (result.get('loai') == 'gop_y' or result.get('severity') == 'info') and not missing
         and quotes_valid
         and re.search(r"văn\s*bằng|chứng\s*chỉ|giấy\s*tờ", quote, re.I)
-        and not re.search(r"bản\s*chính|bản\s*gốc", contract_text, re.I)
+        and (not re.search(r"bản\s*chính|bản\s*gốc", contract_text, re.I) or _paper_custody_gap(quote))
         and re.search(r"nếu|cần\s*(?:xác\s*minh|làm\s*rõ|đối\s*chiếu)", claims, re.I)
     )
     documented_cost_clarification = (
@@ -982,6 +1040,10 @@ def _judge(prompt: str, provider: str, clause_number: str, *, verify_rule: bool 
                "impact, actions, revised_clause và các dữ kiện kiểm chứng khác. Nếu findings rỗng, trả các "
                "trường cấp ngoài như khung JSON ban đầu. Mỗi path trong nhóm nguồn gắn với nguyên văn ngay "
                "sau nhãn path của nó; metadata trên đầu nhóm áp dụng cho các đoạn cùng nhóm.")
+    papers = _paper_custody_gap(clause_text) if verify_rule and re.search(r"giữ\s*bản\s*chính", legal_text, re.I) else []
+    if papers:
+        # Part of the shared instruction so the repair request, which drops the main prompt, keeps it too.
+        summary_instruction += "\n\n" + CLAUSE_RISK_PAPER_CUSTODY.format(lines=fence("\n".join(papers)))
     prompt += "\n\n" + summary_instruction
     if contract_text and _document_inspection_return(contract_text):
         prompt += ("\n\n## Đọc đúng chủ thể và động từ trước khi kết luận\n"

@@ -199,3 +199,127 @@ def test_equivalent_prohibited_wording_and_lawful_counterexamples(key,text,hit):
     from app.agents.labor_red_flags import _FLAGS,_hits
     flag = next(f for f in _FLAGS if f.key==key)
     assert _hits(flag,text) is hit
+
+
+PAPER_LAW = 'Giữ bản chính giấy tờ tùy thân, văn bằng, chứng chỉ của người lao động.'
+
+
+def _judge_papers(monkeypatch, body, answer):
+    prompts = []
+    monkeypatch.setattr(rf, 'chat_completion',
+                        lambda prompt, **kw: prompts.append(prompt) or json.dumps(answer, ensure_ascii=False))
+    docs = [Document(page_content=PAPER_LAW, metadata={'path': 'law.D17.K1', 'status_flag': 1})]
+    result = rf._judge('Đánh giá', 'fake', '2', verify_rule=True, clause_text=body, contract_text=body,
+                       quote_text=body, legal_text=PAPER_LAW, legal_docs=docs, as_of_date='2024-12-02')
+    return prompts, result
+
+
+def _paper_finding(body, severity, reason):
+    return {'title': 'Hồ sơ xác minh và bản chính văn bằng', 'reason': reason, 'severity': severity,
+            'contract_quote': body.splitlines(), 'evidence_paths': ['law.D17.K1'],
+            'legal_citations': [{'title': '', 'quote': PAPER_LAW, 'evidence_path': 'law.D17.K1'}]}
+
+
+SHOWN = 'b) Khi cần kiểm tra, bên B xuất trình bản chính văn bằng để đối chiếu.'
+MOVED = 'i) Hồ sơ xác minh được chuyển đến bộ phận nhân sự quản lý tập trung trong thời gian xử lý.'
+RETURNED = 'b) Bên B xuất trình bản chính văn bằng để đối chiếu; bên A đối chiếu và trả lại ngay.'
+COPIES = 'i) Hồ sơ xác minh chỉ gồm bản sao, do bộ phận nhân sự quản lý.'
+NOTE = 'Cần đọc ghép: bản chính giấy tờ'
+
+
+@pytest.mark.parametrize('lines,gap', [
+    ([SHOWN, MOVED], True),
+    ([SHOWN], False),
+    ([MOVED], False),
+    ([RETURNED, MOVED], False),
+    ([SHOWN, COPIES], False),
+    ([SHOWN, MOVED, 'k) Bên A không lưu giữ bản chính văn bằng.'], False),
+])
+def test_paper_custody_gap_needs_both_lines_and_no_return_or_copy_only_wording(lines, gap):
+    assert rf._paper_custody_gap('\n'.join(lines)) == (lines if gap else [])
+
+
+def test_original_shown_then_file_moved_to_hr_is_reported_as_unclear(monkeypatch):
+    body = SHOWN + '\n' + MOVED
+    # Wording the live judge used; it was discarded as an unsupported omission claim.
+    finding = _paper_finding(body, 'info', 'Điều khoản không ghi rõ bản chính được trả ngay sau đối chiếu, '
+                             'nên chưa rõ có bị giữ lại hay không; cần làm rõ.')
+    prompts, result = _judge_papers(monkeypatch, body, {
+        'severity': 'info', 'loai': 'gop_y', 'issue': finding['reason'], 'missing_content': [], 'findings': [finding]})
+    assert result['severity'] == 'info' and result['findings'][0]['contract_quote'] == [SHOWN, MOVED]
+    assert len(prompts) == 2 and all(NOTE in p for p in prompts)
+    # The same advice must survive beside a real violation, but not when it is raised to a violation itself.
+    check = {**finding, 'issue': finding['reason'], 'loai': 'vi_pham', 'missing_content': []}
+    assert not rf._judgement_feedback(check, body, PAPER_LAW)
+    assert rf._judgement_feedback({**check, 'severity': 'warning'}, body, PAPER_LAW)
+
+
+def test_original_returned_at_once_and_copies_kept_is_not_called_retention(monkeypatch):
+    body = RETURNED + '\n' + COPIES
+    finding = _paper_finding(body, 'warning', 'Bệnh viện giữ bản chính văn bằng của người lao động.')
+    with pytest.raises(rf.JudgeUnparsable):
+        _judge_papers(monkeypatch, body, {
+            'severity': 'warning', 'loai': 'vi_pham', 'issue': finding['reason'], 'missing_content': [], 'findings': [finding]})
+    prompts, result = _judge_papers(monkeypatch, body, {'severity': 'ok', 'loai': 'khong_co', 'issue': '', 'findings': []})
+    assert result['severity'] == 'ok' and not any(NOTE in p for p in prompts)
+
+
+DELAY = 'Kỳ hạn trả lương: từ 01 đến 15 hàng tháng; Bệnh viện được tạm hoãn thanh toán không quá 45 ngày.'
+DELAY_LAW = ('4. Trường hợp vì lý do bất khả kháng mà người sử dụng lao động đã tìm mọi biện pháp khắc phục nhưng không thể '
+             'trả lương đúng hạn thì không được chậm quá 30 ngày.')
+# Both reasons are shortened from live judge findings that were discarded.
+LIVE_1 = ('Hợp đồng cho phép tạm hoãn thanh toán không quá 45 ngày. Luật chỉ cho phép chậm trả lương không quá 30 ngày. '
+          'Điều khoản không nêu điều kiện bất khả kháng và đã tìm mọi biện pháp khắc phục, nên mức 45 ngày vượt giới hạn luật định.')
+LIVE_2 = ('Luật chỉ cho phép chậm tối đa 30 ngày, và chỉ khi vì lý do bất khả kháng; hợp đồng không nêu điều kiện bất khả kháng '
+          'và đặt mốc 45 ngày cao hơn trần luật định.')
+
+
+@pytest.mark.parametrize('quote,law,reason,kept', [
+    (DELAY, DELAY_LAW, LIVE_1, True),
+    (DELAY, DELAY_LAW, LIVE_2, True),
+    # The contract stays within the cap, so only the absence claim is left.
+    (DELAY.replace('45', '20'), DELAY_LAW, LIVE_2.replace('45', '20'), False),
+    # The cited law contains no cap.
+    (DELAY, 'Người sử dụng lao động phải trả lương đúng hạn.', LIVE_2, False),
+    # The number is not in the contract excerpt.
+    ('Bệnh viện được tạm hoãn thanh toán.', DELAY_LAW, LIVE_2, False),
+    # A monthly rate is not a duration.
+    ('Người lao động làm việc 45 ngày/tháng.', DELAY_LAW, LIVE_2, False),
+    # Proven numbers do not excuse a separate claim that wording is mandatory.
+    (DELAY, DELAY_LAW, LIVE_1 + ' Hợp đồng không nêu lãi chậm trả là thiếu nội dung bắt buộc.', False),
+])
+def test_unstated_condition_does_not_discard_a_duration_over_the_cited_cap(quote, law, reason, kept):
+    result = {'severity': 'critical', 'loai': 'vi_pham', 'title': 'Tạm hoãn trả lương quá thời hạn', 'issue': reason,
+              'contract_quote': quote, 'missing_content': [],
+              'legal_citations': [{'title': 'Điều 97 khoản 4', 'quote': law, 'evidence_path': 'law.D97.K4'}]}
+    assert (not rf._judgement_feedback(result, quote, law)) is kept
+
+
+QUIT = 'b) Trường hợp bên B vi phạm nghĩa vụ thì bên A có quyền đơn phương chấm dứt thực hiện hợp đồng và yêu cầu bồi thường.'
+QUIT_LAW = '1. Người sử dụng lao động có quyền đơn phương chấm dứt hợp đồng lao động trong trường hợp sau đây:'
+# Shortened from live judge findings that were discarded.
+QUIT_LIVE = ('Bên A được đơn phương chấm dứt khi bên B vi phạm nghĩa vụ, không giới hạn vào các trường hợp tại khoản 1 Điều 36 '
+             'và không nêu thời hạn báo trước.')
+QUIT_ADVICE = ("Quyền chấm dứt khi bên B 'vi phạm nghĩa vụ' không dẫn chiếu các trường hợp tại khoản 1 Điều 36. "
+               'Hợp đồng không nêu các căn cứ này; cần sửa để dẫn chiếu đầy đủ.')
+
+
+@pytest.mark.parametrize('quote,law,reason,severity,kept', [
+    (QUIT, QUIT_LAW, QUIT_LIVE, 'warning', True),
+    (QUIT, QUIT_LAW, QUIT_ADVICE, 'info', True),
+    # Missing references alone are advice, never a violation.
+    (QUIT, QUIT_LAW, QUIT_ADVICE, 'warning', False),
+    (QUIT, QUIT_LAW, 'Điều khoản không nêu thời hạn báo trước.', 'warning', False),
+    # The contract already limits the right by law.
+    ('Bên A có quyền đơn phương chấm dứt hợp đồng trong các trường hợp do pháp luật quy định.', QUIT_LAW, QUIT_LIVE, 'warning', False),
+    # The right belongs to the employee.
+    ('Người lao động có quyền đơn phương chấm dứt hợp đồng khi Công ty vi phạm nghĩa vụ.', QUIT_LAW, QUIT_LIVE, 'warning', False),
+    # The cited law does not list the grounds.
+    (QUIT, 'Hợp đồng lao động chấm dứt khi hết hạn.', QUIT_LIVE, 'warning', False),
+    (QUIT, QUIT_LAW, QUIT_LIVE + ' Hợp đồng không nêu báo trước là thiếu nội dung bắt buộc.', 'warning', False),
+])
+def test_termination_right_broader_than_listed_grounds_survives_an_unstated_notice_remark(quote, law, reason, severity, kept):
+    result = {'severity': severity, 'loai': 'gop_y' if severity == 'info' else 'vi_pham', 'title': 'Căn cứ đơn phương chấm dứt',
+              'issue': reason, 'contract_quote': quote, 'missing_content': [],
+              'legal_citations': [{'title': 'Điều 36 khoản 1', 'quote': law, 'evidence_path': 'law.D36.K1'}]}
+    assert (not rf._judgement_feedback(result, quote, law)) is kept

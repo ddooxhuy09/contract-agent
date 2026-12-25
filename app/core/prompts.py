@@ -652,6 +652,18 @@ CLAUSE_RISK_REASONING = """\
   ban đêm. Nếu không thể viết đầy đủ chính xác, dẫn chiếu đầy đủ quy định thay vì ghi một công thức thiếu.
 """
 
+# Added by the judge only when _paper_custody_gap finds such lines; {lines} is filled by the caller.
+CLAUSE_RISK_PAPER_CUSTODY = """\
+## Cần đọc ghép: bản chính giấy tờ của người lao động
+{lines}
+Các câu trên cho xuất trình/nộp bản chính và cho chuyển, quản lý hoặc lưu hồ sơ. Đọc ghép chúng, không xét riêng từng câu.
+Nếu cùng nói về một bộ hồ sơ của người lao động thì findings phải có MỘT finding severity=info, contract_quote gồm
+các câu đó, căn cứ là điều cấm giữ bản chính trong nguồn; reason viết: "Chưa rõ sau khi đối chiếu bản chính có bị
+giữ lại hay không; cần làm rõ là trả ngay và chỉ lưu bản sao." revised_clause (nếu có) làm rõ đúng hai ý này.
+Không khẳng định đang giữ bản chính, không dùng critical/warning cho ý này. Nếu các câu nói về hồ sơ khác nhau
+thì bỏ qua. Vẫn kiểm đầy đủ mọi vấn đề khác của Điều.
+"""
+
 CLAUSE_RISK_SEMANTIC_REVIEW = """\
 ## Rà soát ngữ nghĩa độc lập trước khi dùng kết luận
 draft_to_verify là bản nháp AI, không phải dữ kiện hay nguồn luật. Đọc lại nguyên văn và từng nguồn
